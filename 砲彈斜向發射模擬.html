@@ -1,791 +1,1255 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>斜拋運動模擬器</title>
-    <!-- 使用 Tailwind CSS 作為 UI 框架 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* 自訂卷軸樣式 */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
-        input[type=range] { accent-color: #3b82f6; }
-        
-        /* 拖曳時的游標樣式 */
-        .cursor-grab { cursor: grab; }
-        .cursor-grabbing { cursor: grabbing !important; }
-
-        /* 防止手機端拖曳與雙指縮放畫布時觸發頁面滾動與縮放 */
-        #simCanvas { touch-action: none; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>大砲斜拋模擬（雙砲比較）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+#app canvas{display:block}
+#panel{--acc:#e8913a;position:fixed;bottom:12px;left:12px;width:290px;max-height:calc(100vh - 24px);overflow-y:auto;background:rgba(15,22,34,.82);color:#e8eef6;border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 20px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none}
+#title{position:fixed;top:14px;left:18px;color:#fff;font-size:22px;font-weight:700;letter-spacing:2px;text-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
+.speedrow{margin-top:6px}
+.slabel{font-size:13px;color:#9fb3c8;white-space:nowrap}
+.group{margin-top:10px}
+.group:first-child{margin-top:0}
+.label{font-size:12px;color:#9fb3c8;margin-bottom:5px;display:flex;justify-content:space-between}
+.seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid #3a4a60}
+.seg button{flex:1;border:none;border-radius:0;background:#223047}
+.seg button+button{border-left:1px solid #3a4a60}
+.seg button.on{background:#e8913a;color:#fff;font-weight:700}
+#segGun{margin-top:7px}
+#segGun button.on[data-g="0"]{background:#d9862c}
+#segGun button.on[data-g="1"]{background:#2f86d9}
+button{font:inherit;font-size:14px;color:#e8eef6;background:#2b3c57;border:1px solid #3a4a60;border-radius:8px;padding:7px 6px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+.row{display:flex;gap:6px;align-items:center}
+.row>button{flex:1}
+.row .seg{flex:1.7}
+label{font-size:14px;display:flex;align-items:center;gap:4px;cursor:pointer;margin-right:12px}
+sub{font-size:.72em}
+.srow{display:flex;align-items:center;gap:6px;margin-top:7px}
+.sname{font-size:13px;color:#cfe0f2;width:64px;white-space:nowrap}
+.srow input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}
+.srow input[type=number]{width:62px;font:inherit;font-size:14px;color:#fff;background:#1a2638;border:1px solid #3a4a60;border-radius:6px;padding:3px 4px;text-align:right}
+.unit{font-size:12px;color:#9fb3c8;width:26px}
+#derived{font-size:12px;color:#ffd27a;margin-top:7px;min-height:16px}
+#btnFire{flex:1.6;background:#c9502f;font-weight:700;font-size:16px;padding:9px 6px}
+#btnDual.active{background:#2f4f7a}
+.g-preset button{font-size:13px;padding:6px 3px}
+.chks{display:flex;flex-wrap:wrap;row-gap:4px}
+.note{font-size:11px;color:#8296ab;margin-top:8px}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#credit{position:fixed;right:12px;bottom:10px;color:rgba(255,255,255,.9);font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#result{position:fixed;top:14px;right:14px;background:rgba(15,22,34,.82);color:#e8eef6;border-radius:10px;padding:8px 14px;font-size:14px;line-height:1.65;display:none;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+#result .rt{font-size:12px;color:#9fb3c8}
+#result table{border-collapse:collapse}
+#result td,#result th{padding:0 4px;white-space:nowrap}
+#result th{font-size:13px;text-align:right}
+#result td.v{text-align:right}
+#result td.eq{color:#7dff5a;font-weight:700;text-align:center;min-width:18px}
+#result td.u{font-size:12px;color:#9fb3c8}
+#result b{color:#ffd27a;font-size:16px}
+@media (max-width:700px){
+  #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55vh;border-radius:12px 12px 0 0;padding:6px 10px 10px;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+  .note{display:none}
+  #title{top:8px;left:10px;font-size:15px;letter-spacing:1px}
+  .group,.group:first-child{margin-top:6px}
+  .g-input{order:1;grid-column:1/3}.g-preset{order:2;grid-column:1/3}.g-h{order:3}.g-scene{order:4}.g-view{order:5;grid-column:1/3}.g-fire{order:6;grid-column:1/3}.g-show{order:7;grid-column:1/3}.g-play{order:8;grid-column:1/3}
+  .label{margin-bottom:3px}
+  button{font-size:13px;padding:6px 3px}
+  #btnFire{font-size:15px;padding:7px 3px}
+  label{font-size:13px;margin-right:10px}
+  .srow{margin-top:5px}
+  .sname{width:56px;font-size:12px}
+  #derived{margin-top:4px}
+  #credit{top:8px;bottom:auto;font-size:11px}
+  #toast{top:30px;font-size:13px}
+  #result{top:28px;right:8px;font-size:12px;padding:5px 10px;line-height:1.5}
+  #result b{font-size:14px}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
-<body class="bg-gray-900 text-gray-100 h-[100dvh] w-screen overflow-hidden flex flex-row font-sans">
+<body>
+<div id="app"></div>
 
-    <!-- 左側控制面板 (手機端佔 1/3，桌面端固定 320px) -->
-    <div class="w-1/3 md:w-80 flex-none h-full bg-gray-800 p-2 sm:p-4 md:p-5 flex flex-col gap-2 sm:gap-3 md:gap-4 overflow-y-auto border-r border-gray-700 shadow-xl z-10">
-        <div class="shrink-0 mt-1 sm:mt-0">
-            <h1 class="text-[13px] sm:text-xl md:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-1 leading-tight">斜拋模擬器</h1>
-            <p class="text-[9px] sm:text-xs text-emerald-400 font-bold tracking-wider">g = 10 m/s²</p>
-        </div>
+<div id="title">大砲斜拋模擬</div>
 
-        <!-- 系統全域控制 -->
-        <div class="bg-gray-700/50 p-2 sm:p-3 md:p-4 rounded-lg border border-gray-600 shrink-0">
-            <h2 class="text-[11px] sm:text-sm font-semibold text-gray-300 mb-2 sm:mb-3 flex items-center">
-                <svg class="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                系統設定
-            </h2>
-            
-            <label class="flex items-center cursor-pointer mb-2 sm:mb-3">
-                <input type="checkbox" id="slowMoToggle" class="sr-only peer">
-                <div class="w-8 h-4 sm:w-11 sm:h-6 shrink-0 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 sm:after:h-5 sm:after:w-5 after:transition-all peer-checked:bg-blue-500 relative"></div>
-                <span class="ml-2 sm:ml-3 text-[9px] sm:text-sm font-medium text-gray-200">1/5 慢動作</span>
-            </label>
-
-            <div class="mb-1">
-                <div class="flex justify-between text-[9px] sm:text-xs text-gray-400 mb-1">
-                    <span>空間縮放</span>
-                    <span id="scaleLabel">15.0</span>
-                </div>
-                <input type="range" id="scaleSlider" min="2" max="50" step="0.5" value="15" class="w-full h-1.5 sm:h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-            </div>
-            
-            <div class="text-[8px] sm:text-[10px] text-gray-400 mt-2 sm:mt-3 text-center bg-gray-800 p-1.5 sm:p-2 rounded">
-                💡 可雙指縮放，或拉動最高點/落點改變參數
-            </div>
-        </div>
-
-        <!-- 播放控制按鈕 -->
-        <div class="flex gap-1 sm:gap-2 shrink-0">
-            <button id="btnPlay" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 sm:py-3 px-1 sm:px-4 rounded sm:rounded-lg shadow-lg transition-colors flex justify-center items-center text-[10px] sm:text-base leading-tight">
-                <svg class="w-3 h-3 sm:w-5 sm:h-5 sm:mr-1 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
-                <span class="hidden sm:inline">發射/繼續</span><span class="sm:hidden ml-1">發射</span>
-            </button>
-            <button id="btnPause" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 sm:py-3 px-1 sm:px-4 rounded sm:rounded-lg shadow-lg transition-colors hidden justify-center items-center text-[10px] sm:text-base leading-tight">
-                <svg class="w-3 h-3 sm:w-5 sm:h-5 sm:mr-1 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-                <span class="hidden sm:inline">暫停</span><span class="sm:hidden ml-1">暫停</span>
-            </button>
-            <button id="btnReset" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 sm:py-3 px-2 sm:px-4 rounded sm:rounded-lg shadow-lg transition-colors flex justify-center items-center">
-                <svg class="w-3 h-3 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path></svg>
-            </button>
-        </div>
-
-        <!-- 產生兩個物體的控制面板 -->
-        <div id="projectilesControls" class="flex flex-col gap-2 sm:gap-3"></div>
+<div id="panel">
+  <div class="group g-input">
+    <div class="label">起始條件</div>
+    <div class="seg" id="segInput">
+      <button data-m="1" class="on">初速＋仰角</button><button data-m="2">水平＋鉛直初速</button>
     </div>
-
-    <!-- 右側畫布區域 (手機端佔 2/3，桌面端佔滿剩餘區域) -->
-    <div class="w-2/3 md:flex-1 h-full relative bg-gray-950 shrink-0">
-        <canvas id="simCanvas" class="absolute top-0 left-0 w-full h-full cursor-default"></canvas>
-        
-        <!-- 即時時間顯示 -->
-        <div class="absolute top-2 right-2 md:top-4 md:right-4 bg-gray-800/80 backdrop-blur border border-gray-700 p-1.5 sm:p-2 md:p-3 rounded sm:rounded-lg shadow-2xl pointer-events-none z-20">
-            <div class="text-[9px] md:text-sm text-gray-400 mb-0 md:mb-1">經過時間 (t)</div>
-            <div class="text-sm sm:text-xl md:text-3xl font-mono text-white" id="timeDisplay">0.00 s</div>
-        </div>
+    <div class="seg" id="segGun" style="display:none">
+      <button data-g="0" class="on">調整 A 砲</button><button data-g="1">調整 B 砲</button>
     </div>
-
-    <script>
-        /**
-         * 物理老師的程式核心筆記：
-         * 1. 重力加速度改為 10，方便快速計算檢驗。
-         * 2. 新增滑鼠拖曳軌跡反推 (H, R) -> (v0, θ) 的強大功能。
-         * 3. 嚴格限制 simTime <= 飛行時間，避免幀數溢位。
-         * 4. 飛過最高點時，自動標記並顯示最大高度 (字體放大2倍為 24px)。
-         * 5. [新增] 支援「極座標 (初速/仰角)」與「笛卡爾座標 (水平/鉛直)」兩種參數設定模式！
-         * 6. [新增] 強制所有裝置維持橫排 (左側1/3，右側2/3)。
-         * 7. [新增] 右側 Canvas 支援雙指 Pinch-to-zoom 畫面縮放！
-         */
-
-        const G = 10.0; // 重力加速度 m/s^2
-
-        // 高中物理常用的角度簡化 (37度、53度直角三角形)
-        function getSin(angle) {
-            if (Math.abs(angle - 37) < 0.5) return 0.6;
-            if (Math.abs(angle - 53) < 0.5) return 0.8;
-            return Math.sin(angle * Math.PI / 180);
-        }
-
-        function getCos(angle) {
-            if (Math.abs(angle - 37) < 0.5) return 0.8;
-            if (Math.abs(angle - 53) < 0.5) return 0.6;
-            return Math.cos(angle * Math.PI / 180);
-        }
-
-        // 物體狀態與設定資料
-        const projectiles = [
-            { id: 1, active: true,  v0: 25, angle: 37, inputMode: 'polar', color: '#FFFF00', label: '物體 1 (黃)' },
-            { id: 2, active: false, v0: 20, angle: 53, inputMode: 'polar', color: '#00FF00', label: '物體 2 (綠)' }
-        ];
-
-        // 系統變數
-        let simTime = 0;       
-        let isRunning = false; 
-        let lastTimestamp = 0; 
-        
-        // 畫面參數
-        let scale = 15;        
-        let isSlowMo = false;
-        const originX = 30;    // 微調手機上的原點偏移
-        const originY = 30;    
-
-        // 拖曳互動與縮放變數
-        let hoveredHandle = null; 
-        let draggingHandle = null; 
-        let dragInitialH = 0;
-        
-        // 雙指縮放專用變數
-        let initialPinchDistance = null;
-        let initialScale = 15;
-
-        // DOM 元素擷取
-        const canvas = document.getElementById('simCanvas');
-        const ctx = canvas.getContext('2d');
-        const timeDisplay = document.getElementById('timeDisplay');
-        const scaleSlider = document.getElementById('scaleSlider');
-        const scaleLabel = document.getElementById('scaleLabel');
-        const slowMoToggle = document.getElementById('slowMoToggle');
-        
-        const btnPlay = document.getElementById('btnPlay');
-        const btnPause = document.getElementById('btnPause');
-        const btnReset = document.getElementById('btnReset');
-        const controlsContainer = document.getElementById('projectilesControls');
-
-        // ==========================================
-        // 初始化 UI 控制面板
-        // ==========================================
-        function initUI() {
-            projectiles.forEach((p, index) => {
-                const isChecked = p.active ? 'checked' : '';
-                const opacityClass = p.active ? 'opacity-100' : 'opacity-50';
-                
-                // 計算初始的 vx, vy
-                const initialVx = p.v0 * getCos(p.angle);
-                const initialVy = p.v0 * getSin(p.angle);
-                
-                const html = `
-                    <div class="bg-gray-700/40 p-2 sm:p-3 rounded-lg border-l-4 transition-opacity duration-300 ${opacityClass}" id="card-${p.id}" style="border-color: ${p.color}">
-                        <div class="flex justify-between items-center mb-2 sm:mb-3">
-                            <span class="font-bold text-[11px] sm:text-sm truncate mr-1" style="color: ${p.color}">${p.label}</span>
-                            <label class="flex items-center cursor-pointer shrink-0">
-                                <input type="checkbox" class="sr-only peer" data-id="${p.id}" ${isChecked} onchange="toggleActive(${p.id}, this.checked)">
-                                <div class="w-7 h-4 sm:w-9 sm:h-5 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 sm:after:h-4 sm:after:w-4 after:transition-all relative" style="${p.active ? 'background-color:'+p.color : ''}"></div>
-                            </label>
-                        </div>
-                        
-                        <!-- 模式切換按鈕 -->
-                        <div class="flex bg-gray-800 rounded p-0.5 mb-2 sm:mb-3 border border-gray-600 shadow-inner">
-                            <button id="btn-polar-${p.id}" class="flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-blue-600 text-white transition-colors font-medium truncate" onclick="switchInputMode(${p.id}, 'polar')">初速/仰角</button>
-                            <button id="btn-cartesian-${p.id}" class="flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-transparent text-gray-400 hover:text-gray-200 transition-colors font-medium truncate" onclick="switchInputMode(${p.id}, 'cartesian')">水平/鉛直</button>
-                        </div>
-                        
-                        <!-- 極座標輸入 (初速、仰角) -->
-                        <div id="polar-inputs-${p.id}" class="space-y-2 sm:space-y-3">
-                            <div>
-                                <div class="flex justify-between items-center text-[9px] sm:text-xs text-gray-300 mb-1">
-                                    <span class="truncate">初速 v₀</span>
-                                    <input type="number" id="v0-input-${p.id}" value="${p.v0.toFixed(1)}" step="0.1" min="0.1" max="100" class="w-10 sm:w-16 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-right focus:outline-none focus:border-blue-500" onchange="updateParam(${p.id}, 'v0', this.value)">
-                                </div>
-                                <input type="range" id="v0-${p.id}" min="1" max="100" step="0.1" value="${p.v0}" class="w-full h-1 sm:h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer" oninput="updateParam(${p.id}, 'v0', this.value)" style="accent-color: ${p.color}">
-                            </div>
-                            
-                            <div>
-                                <div class="flex justify-between items-center text-[9px] sm:text-xs text-gray-300 mb-1">
-                                    <span class="truncate">仰角 θ</span>
-                                    <div class="flex items-center">
-                                        <input type="number" id="angle-input-${p.id}" value="${p.angle.toFixed(1)}" step="0.1" min="0.1" max="89.9" class="w-10 sm:w-16 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-right focus:outline-none focus:border-blue-500" onchange="updateParam(${p.id}, 'angle', this.value)">
-                                        <span class="ml-1 hidden sm:inline">°</span>
-                                    </div>
-                                </div>
-                                <input type="range" id="angle-${p.id}" min="0.1" max="89.9" step="0.1" value="${p.angle}" class="w-full h-1 sm:h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer" oninput="updateParam(${p.id}, 'angle', this.value)" style="accent-color: ${p.color}">
-                            </div>
-                        </div>
-
-                        <!-- 笛卡爾座標輸入 (水平、鉛直) -->
-                        <div id="cartesian-inputs-${p.id}" class="space-y-2 sm:space-y-3 hidden">
-                            <div>
-                                <div class="flex justify-between items-center text-[9px] sm:text-xs text-gray-300 mb-1">
-                                    <span class="truncate">初速 vₓ</span>
-                                    <input type="number" id="vx-input-${p.id}" value="${initialVx.toFixed(1)}" step="0.1" min="0.1" max="100" class="w-10 sm:w-16 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-right focus:outline-none focus:border-blue-500" onchange="updateParam(${p.id}, 'vx', this.value)">
-                                </div>
-                                <input type="range" id="vx-${p.id}" min="0.1" max="100" step="0.1" value="${initialVx}" class="w-full h-1 sm:h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer" oninput="updateParam(${p.id}, 'vx', this.value)" style="accent-color: ${p.color}">
-                            </div>
-                            
-                            <div>
-                                <div class="flex justify-between items-center text-[9px] sm:text-xs text-gray-300 mb-1">
-                                    <span class="truncate">初速 vᵧ</span>
-                                    <input type="number" id="vy-input-${p.id}" value="${initialVy.toFixed(1)}" step="0.1" min="0.1" max="100" class="w-10 sm:w-16 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-right focus:outline-none focus:border-blue-500" onchange="updateParam(${p.id}, 'vy', this.value)">
-                                </div>
-                                <input type="range" id="vy-${p.id}" min="0.1" max="100" step="0.1" value="${initialVy}" class="w-full h-1 sm:h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer" oninput="updateParam(${p.id}, 'vy', this.value)" style="accent-color: ${p.color}">
-                            </div>
-                        </div>
-                    </div>
-                `;
-                controlsContainer.insertAdjacentHTML('beforeend', html);
-            });
-        }
-
-        // ==========================================
-        // 參數與狀態更新
-        // ==========================================
-        window.switchInputMode = function(id, mode) {
-            const p = projectiles.find(p => p.id === id);
-            p.inputMode = mode;
-            
-            const polarDiv = document.getElementById(`polar-inputs-${id}`);
-            const cartesianDiv = document.getElementById(`cartesian-inputs-${id}`);
-            const btnPolar = document.getElementById(`btn-polar-${id}`);
-            const btnCartesian = document.getElementById(`btn-cartesian-${id}`);
-            
-            if (mode === 'polar') {
-                polarDiv.classList.remove('hidden');
-                cartesianDiv.classList.add('hidden');
-                
-                btnPolar.className = "flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-blue-600 text-white transition-colors font-medium truncate";
-                btnCartesian.className = "flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-transparent text-gray-400 hover:text-gray-200 transition-colors font-medium truncate";
-            } else {
-                polarDiv.classList.add('hidden');
-                cartesianDiv.classList.remove('hidden');
-                
-                btnCartesian.className = "flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-blue-600 text-white transition-colors font-medium truncate";
-                btnPolar.className = "flex-1 text-[9px] sm:text-[11px] py-1 rounded bg-transparent text-gray-400 hover:text-gray-200 transition-colors font-medium truncate";
-            }
-            
-            syncUIFromData(p);
-        }
-
-        window.toggleActive = function(id, isActive) {
-            const p = projectiles.find(p => p.id === id);
-            p.active = isActive;
-            const card = document.getElementById(`card-${id}`);
-            
-            if (isActive) {
-                card.classList.remove('opacity-50');
-                card.classList.add('opacity-100');
-                card.querySelector('.peer').nextElementSibling.style.backgroundColor = p.color;
-            } else {
-                card.classList.add('opacity-50');
-                card.classList.remove('opacity-100');
-                card.querySelector('.peer').nextElementSibling.style.backgroundColor = '';
-            }
-            if(!isRunning && simTime === 0) draw(); 
-        }
-
-        window.updateParam = function(id, param, value) {
-            const p = projectiles.find(p => p.id === id);
-            let val = parseFloat(value);
-            
-            if (param === 'angle') {
-                if (val > 89.9) val = 89.9;
-                if (val < 0.1) val = 0.1;
-                p.angle = val;
-            } else if (param === 'v0') {
-                if (val > 100) val = 100;
-                if (val < 0.1) val = 0.1;
-                p.v0 = val;
-            } else if (param === 'vx') {
-                if (val > 100) val = 100;
-                if (val < 0.1) val = 0.1;
-                let vyCalc = p.v0 * getSin(p.angle);
-                p.v0 = Math.sqrt(val * val + vyCalc * vyCalc);
-                p.angle = Math.atan2(vyCalc, val) * (180 / Math.PI);
-            } else if (param === 'vy') {
-                if (val > 100) val = 100;
-                if (val < 0.1) val = 0.1;
-                let vxCalc = p.v0 * getCos(p.angle);
-                p.v0 = Math.sqrt(vxCalc * vxCalc + val * val);
-                p.angle = Math.atan2(val, vxCalc) * (180 / Math.PI);
-            }
-
-            if (p.angle > 89.9) p.angle = 89.9;
-            if (p.angle < 0.1) p.angle = 0.1;
-            if (p.v0 > 100) p.v0 = 100;
-
-            syncUIFromData(p);
-            
-            if (!isRunning && simTime === 0) {
-                draw();
-            } else if (!isRunning) {
-                resetSimulation();
-            }
-        }
-
-        function syncUIFromData(p) {
-            const v0Slider = document.getElementById(`v0-${p.id}`);
-            const angleSlider = document.getElementById(`angle-${p.id}`);
-            const v0Input = document.getElementById(`v0-input-${p.id}`);
-            const angleInput = document.getElementById(`angle-input-${p.id}`);
-            
-            if (v0Slider) v0Slider.value = p.v0.toFixed(1);
-            if (v0Input) v0Input.value = p.v0.toFixed(1);
-            if (angleSlider) angleSlider.value = p.angle.toFixed(1);
-            if (angleInput) angleInput.value = p.angle.toFixed(1);
-
-            const vx = p.v0 * getCos(p.angle);
-            const vy = p.v0 * getSin(p.angle);
-
-            const vxSlider = document.getElementById(`vx-${p.id}`);
-            const vxInput = document.getElementById(`vx-input-${p.id}`);
-            const vySlider = document.getElementById(`vy-${p.id}`);
-            const vyInput = document.getElementById(`vy-input-${p.id}`);
-            
-            if (vxSlider) vxSlider.value = vx.toFixed(1);
-            if (vxInput) vxInput.value = vx.toFixed(1);
-            if (vySlider) vySlider.value = vy.toFixed(1);
-            if (vyInput) vyInput.value = vy.toFixed(1);
-        }
-
-        // ==========================================
-        // 畫布座標轉換與互動邏輯
-        // ==========================================
-        function getCanvasX(physicsX) { return originX + (physicsX * scale); }
-        function getCanvasY(physicsY) { return canvas.height - originY - (physicsY * scale); }
-        function getPhysicsX(canvasX) { return (canvasX - originX) / scale; }
-        function getPhysicsY(canvasY) { return (canvas.height - originY - canvasY) / scale; }
-
-        function getMousePos(evt) {
-            const rect = canvas.getBoundingClientRect();
-            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-            return {
-                x: (clientX - rect.left) * (canvas.width / rect.width),
-                y: (clientY - rect.top) * (canvas.height / rect.height)
-            };
-        }
-
-        function checkHover(mousePos) {
-            if (simTime > 0 || isRunning) return null; 
-            
-            let foundHandle = null;
-            const threshold = 20; // 加大觸控判定區
-
-            for (let i = projectiles.length - 1; i >= 0; i--) {
-                const p = projectiles[i];
-                if (!p.active) continue;
-
-                const vx = p.v0 * getCos(p.angle);
-                const vy = p.v0 * getSin(p.angle);
-                const H = (vy * vy) / (2 * G);
-                const flightTime = (2 * vy) / G;
-                const R = vx * flightTime;
-
-                const cxPeak = getCanvasX(R / 2);
-                const cyPeak = getCanvasY(H);
-                const distPeak = Math.hypot(mousePos.x - cxPeak, mousePos.y - cyPeak);
-
-                const cxLand = getCanvasX(R);
-                const cyLand = getCanvasY(0);
-                const distLand = Math.hypot(mousePos.x - cxLand, mousePos.y - cyLand);
-
-                if (distPeak < threshold) {
-                    foundHandle = { id: p.id, type: 'peak', H: H };
-                    break;
-                }
-                if (distLand < threshold) {
-                    foundHandle = { id: p.id, type: 'landing', H: H };
-                    break;
-                }
-            }
-            return foundHandle;
-        }
-
-        function handlePointerDown(e) {
-            const pos = getMousePos(e);
-            hoveredHandle = checkHover(pos);
-            
-            if (hoveredHandle) {
-                draggingHandle = hoveredHandle;
-                dragInitialH = hoveredHandle.H;
-                canvas.classList.add('cursor-grabbing');
-            }
-        }
-
-        function handlePointerMove(e) {
-            const pos = getMousePos(e);
-
-            if (draggingHandle) {
-                const p = projectiles.find(proj => proj.id === draggingHandle.id);
-                let physX = Math.max(0.1, getPhysicsX(pos.x)); 
-                let physY = Math.max(0.1, getPhysicsY(pos.y)); 
-
-                let newR, newH;
-
-                if (draggingHandle.type === 'peak') {
-                    newR = physX * 2;
-                    newH = physY;
-                } else {
-                    newR = physX;
-                    newH = dragInitialH;
-                }
-
-                const vy = Math.sqrt(2 * G * newH);
-                const vx = (newR * G) / (2 * vy);
-
-                let newV0 = Math.sqrt(vx*vx + vy*vy);
-                let newAngle = Math.atan2(vy, vx) * (180 / Math.PI);
-
-                if (newV0 > 100) newV0 = 100; 
-                if (newAngle > 89.9) newAngle = 89.9;
-                if (newAngle < 0.1) newAngle = 0.1;
-
-                p.v0 = newV0;
-                p.angle = newAngle;
-
-                syncUIFromData(p);
-                draw();
-
-            } else {
-                hoveredHandle = checkHover(pos);
-                if (hoveredHandle) {
-                    canvas.classList.add('cursor-grab');
-                } else {
-                    canvas.classList.remove('cursor-grab');
-                }
-                draw(); 
-            }
-        }
-
-        function handlePointerUp() {
-            draggingHandle = null;
-            canvas.classList.remove('cursor-grabbing');
-            draw();
-        }
-
-        // 電腦端滑鼠綁定
-        canvas.addEventListener('mousedown', handlePointerDown);
-        canvas.addEventListener('mousemove', handlePointerMove);
-        window.addEventListener('mouseup', handlePointerUp);
-        
-        // 手機觸控綁定 (包含兩指縮放 Pinch-to-Zoom 功能)
-        canvas.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 2) {
-                e.preventDefault();
-                initialPinchDistance = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                initialScale = scale;
-            } else if (e.touches.length === 1) {
-                if(e.type === 'touchstart') e.preventDefault(); 
-                handlePointerDown(e);
-            }
-        }, {passive: false});
-
-        canvas.addEventListener('touchmove', (e) => {
-            if (e.cancelable && e.type === 'touchmove') e.preventDefault();
-            
-            if (e.touches.length === 2) {
-                if (initialPinchDistance) {
-                    const currentDistance = Math.hypot(
-                        e.touches[0].clientX - e.touches[1].clientX,
-                        e.touches[0].clientY - e.touches[1].clientY
-                    );
-                    let newScale = initialScale * (currentDistance / initialPinchDistance);
-                    // 限定縮放範圍在滑桿的區間內 (2 ~ 50)
-                    newScale = Math.max(2, Math.min(50, newScale));
-                    
-                    scale = newScale;
-                    document.getElementById('scaleSlider').value = scale;
-                    document.getElementById('scaleLabel').innerText = scale.toFixed(1);
-                    draw();
-                }
-            } else if (e.touches.length === 1) {
-                handlePointerMove(e);
-            }
-        }, {passive: false});
-
-        window.addEventListener('touchend', (e) => {
-            if (e.touches.length < 2) {
-                initialPinchDistance = null;
-            }
-            if (e.touches.length === 0) {
-                handlePointerUp();
-            }
-        });
-
-        // ==========================================
-        // 全域控制監聽
-        // ==========================================
-        scaleSlider.addEventListener('input', (e) => {
-            scale = parseFloat(e.target.value);
-            scaleLabel.innerText = scale.toFixed(1);
-            draw();
-        });
-
-        slowMoToggle.addEventListener('change', (e) => {
-            isSlowMo = e.target.checked;
-        });
-
-        btnPlay.addEventListener('click', () => {
-            isRunning = true;
-            lastTimestamp = performance.now();
-            btnPlay.classList.add('hidden');
-            btnPause.classList.remove('hidden');
-            btnPause.classList.add('flex');
-            
-            hoveredHandle = null;
-            canvas.classList.remove('cursor-grab', 'cursor-grabbing');
-            
-            requestAnimationFrame(gameLoop);
-        });
-
-        btnPause.addEventListener('click', () => {
-            isRunning = false;
-            btnPause.classList.add('hidden');
-            btnPause.classList.remove('flex');
-            btnPlay.classList.remove('hidden');
-        });
-
-        btnReset.addEventListener('click', () => {
-            resetSimulation();
-        });
-
-        function resetSimulation() {
-            isRunning = false;
-            simTime = 0;
-            timeDisplay.innerText = "0.00 s";
-            
-            btnPause.classList.add('hidden');
-            btnPause.classList.remove('flex');
-            btnPlay.classList.remove('hidden');
-            
-            draw();
-        }
-
-        // ==========================================
-        // 畫布與視窗處理
-        // ==========================================
-        function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
-            draw();
-        }
-        window.addEventListener('resize', resizeCanvas);
-
-        // ==========================================
-        // 繪圖與核心邏輯
-        // ==========================================
-        function drawGrid() {
-            ctx.strokeStyle = '#374151'; 
-            ctx.lineWidth = 1;
-            ctx.font = '10px sans-serif';
-            ctx.fillStyle = '#9ca3af';
-
-            const widthMeters = (canvas.width - originX) / scale;
-            const heightMeters = (canvas.height - originY) / scale;
-            
-            let stepMeters = 10;
-            if (scale > 20) stepMeters = 5;
-            if (scale > 40) stepMeters = 1;
-            if (scale < 5) stepMeters = 50;
-
-            for (let x = 0; x <= widthMeters; x += stepMeters) {
-                const cx = getCanvasX(x);
-                ctx.beginPath();
-                ctx.moveTo(cx, 0);
-                ctx.lineTo(cx, canvas.height - originY + 5);
-                ctx.stroke();
-                if (x > 0) ctx.fillText(x + 'm', cx - 10, canvas.height - originY + 20);
-            }
-
-            for (let y = 0; y <= heightMeters; y += stepMeters) {
-                const cy = getCanvasY(y);
-                ctx.beginPath();
-                ctx.moveTo(originX - 5, cy);
-                ctx.lineTo(canvas.width, cy);
-                ctx.stroke();
-                if (y > 0) ctx.fillText(y + 'm', originX - 35, cy + 4);
-            }
-
-            ctx.strokeStyle = '#9ca3af';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(originX, 0);
-            ctx.lineTo(originX, canvas.height);
-            ctx.moveTo(0, canvas.height - originY);
-            ctx.lineTo(canvas.width, canvas.height - originY);
-            ctx.stroke();
-            
-            ctx.fillText('0', originX - 15, canvas.height - originY + 15);
-        }
-
-        function drawHandlePoint(cx, cy, color, isHovered) {
-            ctx.beginPath();
-            ctx.arc(cx, cy, isHovered ? 8 : 5, 0, Math.PI * 2);
-            ctx.fillStyle = isHovered ? '#fff' : color;
-            ctx.fill();
-            ctx.strokeStyle = '#fff';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            drawGrid();
-
-            projectiles.forEach(p => {
-                if (!p.active) return;
-
-                const vx = p.v0 * getCos(p.angle);
-                const vy = p.v0 * getSin(p.angle);
-                
-                const flightTime = (2 * vy) / G;
-                const H = (vy * vy) / (2 * G);
-                const R = vx * flightTime;
-
-                if (simTime === 0 && !isRunning) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = p.color;
-                    ctx.setLineDash([5, 5]); 
-                    ctx.lineWidth = 1.5;
-                    ctx.globalAlpha = 0.6;
-                    
-                    ctx.moveTo(getCanvasX(0), getCanvasY(0));
-                    for (let i = 1; i <= 50; i++) {
-                        const t_temp = (i / 50) * flightTime;
-                        const xt = vx * t_temp;
-                        const yt = vy * t_temp - 0.5 * G * t_temp * t_temp;
-                        ctx.lineTo(getCanvasX(xt), getCanvasY(yt));
-                    }
-                    ctx.stroke();
-                    ctx.setLineDash([]); 
-                    ctx.globalAlpha = 1.0;
-
-                    const isPeakHovered = hoveredHandle && hoveredHandle.id === p.id && hoveredHandle.type === 'peak';
-                    drawHandlePoint(getCanvasX(R / 2), getCanvasY(H), p.color, isPeakHovered);
-
-                    const isLandHovered = hoveredHandle && hoveredHandle.id === p.id && hoveredHandle.type === 'landing';
-                    drawHandlePoint(getCanvasX(R), getCanvasY(0), p.color, isLandHovered);
-                }
-
-                let currentT = simTime;
-                
-                if (currentT >= flightTime) {
-                    currentT = flightTime;
-                }
-
-                const curX = vx * currentT;
-                const curY = vy * currentT - 0.5 * G * currentT * currentT;
-
-                if (currentT > 0) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = p.color;
-                    ctx.lineWidth = 3;
-                    ctx.moveTo(getCanvasX(0), getCanvasY(0));
-                    
-                    const stepT = 0.05; 
-                    for (let t = stepT; t < currentT; t += stepT) {
-                        const xt = vx * t;
-                        const yt = vy * t - 0.5 * G * t * t;
-                        ctx.lineTo(getCanvasX(xt), getCanvasY(yt));
-                    }
-                    ctx.lineTo(getCanvasX(curX), getCanvasY(curY));
-                    ctx.stroke();
-                }
-
-                const cx = getCanvasX(curX);
-                const cy = getCanvasY(curY);
-                
-                ctx.beginPath();
-                ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-                ctx.fillStyle = p.color;
-                ctx.fill();
-                ctx.strokeStyle = '#fff';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                const t_peak = vy / G;
-                if (currentT >= t_peak && simTime > 0) {
-                    const peakX = getCanvasX(R / 2);
-                    const peakY = getCanvasY(H);
-                    
-                    ctx.beginPath();
-                    ctx.arc(peakX, peakY, 4, 0, Math.PI * 2);
-                    ctx.fillStyle = p.color;
-                    ctx.fill();
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-                    ctx.lineWidth = 1.5;
-                    ctx.stroke();
-
-                    // 字體放大兩倍 (24px) 且將偏移距離拉長以防止遮住白點
-                    ctx.fillStyle = p.color;
-                    ctx.font = 'bold 24px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(`最大高度：${H.toFixed(1)} 公尺`, peakX, peakY - 24);
-                    ctx.textAlign = 'left'; 
-                }
-
-                if (simTime > 0) {
-                    ctx.fillStyle = 'rgba(17, 24, 39, 0.8)'; 
-                    ctx.roundRect(cx + 15, cy - 40, 95, 45, 4);
-                    ctx.fill();
-                    
-                    ctx.fillStyle = p.color;
-                    ctx.font = '12px monospace';
-                    ctx.textAlign = 'left'; 
-                    ctx.fillText(`x: ${curX.toFixed(1)} m`, cx + 22, cy - 22);
-                    ctx.fillText(`y: ${Math.max(0, curY).toFixed(1)} m`, cx + 22, cy - 8); 
-                }
-            });
-        }
-
-        function gameLoop(timestamp) {
-            if (!isRunning) return;
-
-            let dt = (timestamp - lastTimestamp) / 1000;
-            lastTimestamp = timestamp;
-
-            if (dt > 0.1) dt = 0.1;
-
-            if (isSlowMo) {
-                dt *= 0.2; 
-            }
-
-            let maxFlightTime = 0;
-            let hasActive = false;
-            projectiles.forEach(p => {
-                if (!p.active) return;
-                hasActive = true;
-                const vy = p.v0 * getSin(p.angle); 
-                const flightTime = (2 * vy) / G;
-                if (flightTime > maxFlightTime) {
-                    maxFlightTime = flightTime;
-                }
-            });
-
-            if (!hasActive) {
-                isRunning = false;
-                btnPause.classList.add('hidden');
-                btnPause.classList.remove('flex');
-                btnPlay.classList.remove('hidden');
-                return;
-            }
-
-            simTime += dt;
-
-            if (simTime >= maxFlightTime) {
-                simTime = maxFlightTime;
-                isRunning = false; 
-            }
-
-            timeDisplay.innerText = simTime.toFixed(2) + " s";
-            draw();
-
-            if (!isRunning) {
-                btnPause.classList.add('hidden');
-                btnPause.classList.remove('flex');
-                btnPlay.classList.remove('hidden');
-            } else {
-                requestAnimationFrame(gameLoop);
-            }
-        }
-
-        // 初始化
-        initUI();
-        resizeCanvas();
-
-    </script>
+    <div id="inMode1">
+      <div class="srow"><span class="sname">初速 v<sub>0</sub></span><input type="range" id="rV0" min="0" max="60" step="1"><input type="number" id="nV0" min="0" max="60" step="any"><span class="unit">m/s</span></div>
+      <div class="srow"><span class="sname">仰角 θ</span><input type="range" id="rTh" min="0" max="90" step="1"><input type="number" id="nTh" min="0" max="90" step="any"><span class="unit">°</span></div>
+    </div>
+    <div id="inMode2" style="display:none">
+      <div class="srow"><span class="sname">水平 v<sub>x</sub></span><input type="range" id="rVx" min="0" max="50" step="1"><input type="number" id="nVx" min="0" max="50" step="any"><span class="unit">m/s</span></div>
+      <div class="srow"><span class="sname">鉛直 v<sub>y</sub></span><input type="range" id="rVy" min="0" max="50" step="1"><input type="number" id="nVy" min="0" max="50" step="any"><span class="unit">m/s</span></div>
+    </div>
+    <div id="derived"></div>
+  </div>
+  <div class="group g-preset" id="grpPreset" style="display:none">
+    <div class="label">教學情境（雙砲比較）</div>
+    <div class="row">
+      <button data-p="0">同鉛直初速</button><button data-p="1">互餘仰角</button><button data-p="2">同水平初速</button>
+    </div>
+  </div>
+  <div class="group g-h">
+    <div class="label">發射高度</div>
+    <div class="seg" id="segH">
+      <button data-h="0" class="on">地面</button><button data-h="20">20 m</button><button data-h="40">40 m</button>
+    </div>
+  </div>
+  <div class="group g-view">
+    <div class="label">視角</div>
+    <div class="seg" id="segView">
+      <button data-view="side" class="on">側面固定</button><button data-view="follow">跟隨砲彈</button>
+    </div>
+  </div>
+  <div class="group g-scene">
+    <div class="label">場景</div>
+    <div class="seg" id="segScene">
+      <button data-sc="0" class="on">白天</button><button data-sc="1">黑夜</button>
+    </div>
+  </div>
+  <div class="group g-fire">
+    <div class="row"><button id="btnFire">發射</button><button id="btnClear">清除軌跡</button></div>
+    <div class="row" style="margin-top:6px"><button id="btnDual">新增第二組大砲</button></div>
+  </div>
+  <div class="group g-show">
+    <div class="label">顯示</div>
+    <div class="chks">
+      <label><input type="checkbox" id="chkTrail" checked>軌跡</label>
+      <label><input type="checkbox" id="chkScale" checked>距離刻度</label>
+      <label><input type="checkbox" id="chkVec" checked>速度向量</label>
+      <label><input type="checkbox" id="chkRes" checked>落地結果</label>
+    </div>
+  </div>
+  <div class="group g-play">
+    <div class="label">播放</div>
+    <div class="row">
+      <button id="btnPause">暫停</button><button id="btnReset">重置</button>
+    </div>
+    <div class="row speedrow">
+      <span class="slabel">播放速度</span>
+      <div class="seg" id="segSpeed"><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button></div>
+    </div>
+  </div>
+  <div class="note" id="note">可拖曳旋轉、滾輪縮放視角；再按一次「側面固定」可回到預設側面</div>
+</div>
+
+<div id="result"></div>
+
+<div id="toast"></div>
+<div id="credit">臺中二中 阿發老師 設計</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ===== 物理參數（場景單位視為公尺）=====
+const G = 10;              // 重力加速度
+const DEG = Math.PI / 180;
+const LB = 7;              // 砲管長：轉軸 → 砲口
+const DECK_DROP = 1.6;     // 砲座地板在轉軸下方的深度
+const EDGE_X = 1.5;        // 高台前緣 x 座標
+const PIT1 = { x0: -5, x1: 7.8, z0: -3, z1: 3 };     // 單砲砲座坑
+const PIT2 = { x0: -5, x1: 7.8, z0: -7.5, z1: 3 };   // 雙砲共用砲座坑
+const GUN_Z = [0, -4.5];   // A 砲、B 砲的 z 位置（兩門砲緊鄰）
+const GUN_COL = [0xffa230, 0x3aa0ff];
+const GUN_CSS = ['#ffa230', '#3aa0ff'];
+const GUN_NAME = ['A 砲', 'B 砲'];
+const RECOIL = 0.45;       // 砲管後座距離（僅外觀）
+const SAMPLE_DT = 0.04;    // 軌跡線取樣間隔
+const DOT_DT = 0.5;        // 軌跡上等時距圓點間隔
+const MAXS = 420, MAXDOT = 40;
+const TRAILS_PER_GUN = 3;
+const TRAIL_OPAC = [1, 0.5, 0.25];   // 最新 → 最舊
+const VEC_K = 0.6;         // 速度向量長度比例：1 m/s → 0.6 m
+
+// 課本近似值：sin37° = cos53° = 0.6，sin53° = cos37° = 0.8；其餘角度用精確值
+function sinD(d) {
+  if (Math.abs(d - 37) < 1e-9) return 0.6;
+  if (Math.abs(d - 53) < 1e-9) return 0.8;
+  if (Math.abs(d - 90) < 1e-9) return 1;
+  if (Math.abs(d) < 1e-9) return 0;
+  return Math.sin(d * DEG);
+}
+function cosD(d) {
+  if (Math.abs(d - 37) < 1e-9) return 0.8;
+  if (Math.abs(d - 53) < 1e-9) return 0.6;
+  if (Math.abs(d - 90) < 1e-9) return 0;
+  if (Math.abs(d) < 1e-9) return 1;
+  return Math.cos(d * DEG);
+}
+
+// ===== 基本場景 =====
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+// 天空漸層（白天／黑夜切換時重畫）
+const skyCanvas = document.createElement('canvas'); skyCanvas.width = 2; skyCanvas.height = 256;
+const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+scene.background = skyTex;
+scene.fog = new THREE.Fog(0xc4d9ee, 450, 1600);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false;
+controls.minDistance = 15;
+controls.maxDistance = 4000;
+controls.minPolarAngle = 0.05;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+const hemi = new THREE.HemisphereLight(0xe2f0ff, 0x5a6a40, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(200, 400, 300);
+scene.add(sun);
+const flashLight = new THREE.PointLight(0xffaa55, 0, 90, 0);
+scene.add(flashLight);
+const muzzleLight = new THREE.PointLight(0xffc070, 0, 60, 0);
+scene.add(muzzleLight);
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rng = mulberry32(20261005);
+
+// ===== 地面（農田紋理）=====
+function fieldTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), r = mulberry32(7);
+  const cols = ['#6f9a4a', '#7fa856', '#8aa95a', '#a3a85c', '#6a8f45', '#93b36a', '#b0a868'];
+  const n = 4, s = S / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(i * s, j * s, s, s);
+    g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 2;
+    const horiz = r() < 0.5;
+    for (let k = 4; k < s; k += 9) {
+      g.beginPath();
+      if (horiz) { g.moveTo(i * s, j * s + k); g.lineTo(i * s + s, j * s + k); }
+      else { g.moveTo(i * s + k, j * s); g.lineTo(i * s + k, j * s + s); }
+      g.stroke();
+    }
+  }
+  g.strokeStyle = 'rgba(70,55,30,0.4)'; g.lineWidth = 4;
+  for (let i = 0; i <= n; i++) {
+    g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, S); g.stroke();
+    g.beginPath(); g.moveTo(0, i * s); g.lineTo(S, i * s); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const GROUND_HALF = 3000, TILE = 200;
+const groundTex = fieldTexture(); groundTex.repeat.set(1 / TILE, 1 / TILE);   // ShapeGeometry 的 UV 即座標值
+const groundMat = new THREE.MeshLambertMaterial({ map: groundTex });
+function makeGroundGeo(pit) {
+  const s = new THREE.Shape();
+  s.moveTo(-GROUND_HALF, -GROUND_HALF); s.lineTo(GROUND_HALF, -GROUND_HALF);
+  s.lineTo(GROUND_HALF, GROUND_HALF); s.lineTo(-GROUND_HALF, GROUND_HALF); s.closePath();
+  if (pit) {
+    // 形狀平面的 y 經 rotateX(-90°) 後變成 −z
+    const y0 = -pit.z1, y1 = -pit.z0;
+    const h = new THREE.Path();
+    h.moveTo(pit.x0, y0); h.lineTo(pit.x0, y1); h.lineTo(pit.x1, y1); h.lineTo(pit.x1, y0); h.closePath();
+    s.holes.push(h);
+  }
+  const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
+  return g;
+}
+const groundHole1 = new THREE.Mesh(makeGroundGeo(PIT1), groundMat);   // 地面發射（單砲）
+const groundHole2 = new THREE.Mesh(makeGroundGeo(PIT2), groundMat);   // 地面發射（雙砲）
+const groundFlat = new THREE.Mesh(makeGroundGeo(null), groundMat);    // 高台發射
+scene.add(groundHole1, groundHole2, groundFlat);
+
+// 道路（沿飛行方向，位於彈道平面後方）
+function roadTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#55585c'; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#eeeeee'; g.fillRect(0, 2, 128, 3); g.fillRect(0, 59, 128, 3);
+  g.fillStyle = '#f2d24b'; g.fillRect(0, 30, 64, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const roadTex = roadTexture(); roadTex.repeat.set(2 * GROUND_HALF / 20, 1);
+const roadGeo = new THREE.PlaneGeometry(2 * GROUND_HALF, 10); roadGeo.rotateX(-Math.PI / 2);
+const road = new THREE.Mesh(roadGeo, new THREE.MeshLambertMaterial({ map: roadTex }));
+road.position.set(0, 0.03, -16);
+scene.add(road);
+
+// ===== 地面物件（電線桿、樹、建築、矮灌木）=====
+const PROP_LO = -500, PROP_L = 2000;
+const poleMat = new THREE.MeshLambertMaterial({ color: 0x6b4a2e });
+const poleGeo = new THREE.CylinderGeometry(0.22, 0.3, 11, 6); poleGeo.translate(0, 5.5, 0);
+const barGeo = new THREE.BoxGeometry(0.25, 0.25, 3.2); barGeo.translate(0, 10.3, 0);
+const wireMat = new THREE.LineBasicMaterial({ color: 0x222222 });
+function wireGeo(zOff) {
+  const pts = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector3(30 * t, 10.3 - 0.9 * Math.sin(Math.PI * t), zOff)); }
+  return new THREE.BufferGeometry().setFromPoints(pts);
+}
+const wireA = wireGeo(1.3), wireB = wireGeo(-1.3);
+for (let x = PROP_LO; x < PROP_LO + PROP_L; x += 30) {
+  const p = new THREE.Group();
+  p.add(new THREE.Mesh(poleGeo, poleMat), new THREE.Mesh(barGeo, poleMat), new THREE.Line(wireA, wireMat), new THREE.Line(wireB, wireMat));
+  p.position.set(x, 0, -23);
+  scene.add(p);
+}
+const trunkGeo = new THREE.CylinderGeometry(0.3, 0.45, 3, 6); trunkGeo.translate(0, 1.5, 0);
+const coneGeo = new THREE.ConeGeometry(2.3, 6, 8); coneGeo.translate(0, 6, 0);
+const ballGeo = new THREE.SphereGeometry(2.6, 8, 6); ballGeo.translate(0, 5, 0);
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5b3d22 });
+const leafMats = [0x2f6b2f, 0x3d7d34, 0x4a8a3a].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+for (let i = 0; i < 150; i++) {
+  const t = new THREE.Group();
+  t.add(new THREE.Mesh(trunkGeo, trunkMat));
+  t.add(new THREE.Mesh(rng() < 0.5 ? coneGeo : ballGeo, leafMats[Math.floor(rng() * 3)]));
+  const s = 0.8 + rng() * 0.9; t.scale.set(s, s, s);
+  t.position.set(PROP_LO + rng() * PROP_L, 0, -(32 + rng() * 230));
+  scene.add(t);
+}
+const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0);
+const bldMats = [0xd9d2c3, 0xc7b9a3, 0xb7c0c8, 0xe0d7c7, 0xa9a39a, 0xcfc2ad].map(c => new THREE.MeshLambertMaterial({ color: c }));
+const roofMat = new THREE.MeshLambertMaterial({ color: 0x8a5a44 });
+// 窗戶發光貼圖（黑夜時亮起；部分窗戶亮燈）
+const winTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), r = mulberry32(31);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    if (r() < 0.38) { g.fillStyle = r() < 0.7 ? '#ffd27a' : '#fff1c4'; g.fillRect(i * 32 + 9, j * 32 + 8, 14, 16); }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const winMats = [];
+for (let i = 0; i < 45; i++) {
+  const b = new THREE.Group();
+  const w = 8 + rng() * 10, d = 8 + rng() * 8, h = 6 + rng() * 22;
+  const em = winTex.clone(); em.repeat.set(Math.max(1, Math.round(w / 4)) / 8, Math.max(1, Math.round(h / 3.5)) / 8);
+  em.offset.set(rng(), rng()); em.needsUpdate = true;
+  const bm = new THREE.MeshLambertMaterial({ color: bldMats[Math.floor(rng() * bldMats.length)].color, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0 });
+  winMats.push(bm);
+  const body = new THREE.Mesh(boxGeo, bm);
+  body.scale.set(w, h, d); b.add(body);
+  const roof = new THREE.Mesh(boxGeo, roofMat);
+  roof.scale.set(w * 1.05, 0.8, d * 1.05); roof.position.y = h; b.add(roof);
+  b.position.set(PROP_LO + rng() * PROP_L, 0, -(45 + rng() * 180));
+  scene.add(b);
+}
+const bushGeo = new THREE.SphereGeometry(1, 8, 6);
+for (let i = 0; i < 55; i++) {
+  const m = new THREE.Mesh(bushGeo, leafMats[Math.floor(rng() * 3)]);
+  const s = 0.8 + rng() * 1.0; m.scale.set(s * 1.4, s * 0.8, s * 1.4);
+  m.position.set(PROP_LO + rng() * PROP_L, s * 0.4, 30 + rng() * 70);
+  scene.add(m);
+}
+
+// ===== 砲座：地面坑、高台、沙包 =====
+const concreteMat = new THREE.MeshLambertMaterial({ color: 0x8b8375, side: THREE.BackSide });
+function makePit(p) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(p.x1 - p.x0, DECK_DROP, p.z1 - p.z0), concreteMat);
+  m.position.set((p.x0 + p.x1) / 2, -DECK_DROP / 2, (p.z0 + p.z1) / 2);   // BackSide：只看得到坑內壁與坑底
+  scene.add(m);
+  return m;
+}
+const pit1 = makePit(PIT1), pit2 = makePit(PIT2);
+
+const platSideMat = new THREE.MeshLambertMaterial({ color: 0x9c9384 });
+const platTopMat = new THREE.MeshLambertMaterial({ color: 0x7d776c });
+let platform = null;
+
+function makeSandbags(zNear, zFar) {
+  const grp = new THREE.Group();
+  const bg = new THREE.BoxGeometry(1.1, 0.45, 0.62);
+  const bm = new THREE.MeshLambertMaterial({ color: 0xb39b6e, flatShading: true });
+  const r = mulberry32(99);
+  const put = (x, y, z, ry) => {
+    const m = new THREE.Mesh(bg, bm);
+    m.position.set(x, y, z); m.rotation.y = ry + (r() - 0.5) * 0.15; grp.add(m);
+  };
+  for (let L = 0; L < 2; L++) {
+    const y = 0.23 + L * 0.44, o = L * 0.55;
+    for (let z = zFar - 0.6 + o; z <= zNear + 0.6; z += 1.1) put(-5.8, y, z, Math.PI / 2);
+    for (let x = -5.3 + o; x <= 1.0; x += 1.1) { put(x, y, zNear + 0.8, 0); put(x, y, zFar - 0.8, 0); }
+  }
+  scene.add(grp);
+  return grp;
+}
+const sb1 = makeSandbags(PIT1.z1, PIT1.z0), sb2 = makeSandbags(PIT2.z1, PIT2.z0);
+
+// ===== 大砲模型 =====
+const olive = new THREE.MeshStandardMaterial({ color: 0x55603a, roughness: 0.55, metalness: 0.4 });
+const darkOlive = new THREE.MeshStandardMaterial({ color: 0x3f4630, roughness: 0.7, metalness: 0.3 });
+const blackMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+function buildCannon() {
+  const root = new THREE.Group();          // 原點 = 砲管轉軸（發射點）
+  const pivot = new THREE.Group();         // 繞 z 軸轉動 = 仰角
+  const slide = new THREE.Group();         // 沿砲管方向後座
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 3.8), darkOlive);
+  plate.position.set(-0.5, -DECK_DROP + 0.175, 0); root.add(plate);
+  const turn = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.15, 0.2, 24), darkOlive);
+  turn.position.set(0, -DECK_DROP + 0.45, 0); root.add(turn);
+  for (const z of [-1.35, 1.35]) {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 0.35), darkOlive);
+    ch.position.set(-0.2, -0.5, z); root.add(ch);
+  }
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.1, 12), olive);
+  tr.rotation.x = Math.PI / 2; root.add(tr);
+  const along = (rTop, rBot, x0, x1) => {
+    const g = new THREE.CylinderGeometry(rTop, rBot, x1 - x0, 20); g.rotateZ(-Math.PI / 2);
+    const m = new THREE.Mesh(g, olive); m.position.x = (x0 + x1) / 2; slide.add(m);
+  };
+  along(0.95, 0.95, -0.75, 1.4);   // 砲尾段
+  along(0.62, 0.82, 1.4, 6.5);     // 砲身（漸細）
+  along(0.72, 0.68, 6.5, LB);      // 砲口
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 10), olive);
+  cap.scale.set(0.35, 1, 1); cap.position.x = -0.75; slide.add(cap);
+  const boreGeo = new THREE.CircleGeometry(0.45, 20); boreGeo.rotateY(Math.PI / 2);
+  const bore = new THREE.Mesh(boreGeo, blackMat); bore.position.x = LB + 0.002; slide.add(bore);
+  pivot.add(slide); root.add(pivot);
+  scene.add(root);
+  return { root, pivot, slide };
+}
+
+// ===== 砲彈模型 =====
+const shellGlowMat = new THREE.SpriteMaterial({
+  map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.3, 'rgba(255,200,110,0.8)'); gr.addColorStop(1, 'rgba(255,140,40,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })(),
+  blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, sizeAttenuation: false, fog: false, opacity: 0
+});
+const shellTemplate = (() => {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0x5a5f3c, roughness: 0.5, metalness: 0.5 });
+  const band = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.4, metalness: 0.7 });
+  const SR = 0.42;
+  const body = new THREE.CylinderGeometry(SR, SR, 1.5, 14); body.rotateZ(-Math.PI / 2);
+  g.add(new THREE.Mesh(body, m));
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(SR, 14, 10), m);
+  nose.scale.set(2.0, 1, 1); nose.position.x = 0.75; g.add(nose);
+  const bg = new THREE.CylinderGeometry(SR * 1.07, SR * 1.07, 0.18, 14); bg.rotateZ(-Math.PI / 2);
+  const b = new THREE.Mesh(bg, band); b.position.x = -0.5; g.add(b);
+  // 黑夜時的曳光效果（所有砲彈共用同一材質，透明度隨天色調整）
+  g.add(new THREE.Sprite(shellGlowMat));
+  g.children[g.children.length - 1].scale.set(0.035, 0.035, 1);
+  return g;
+})();
+
+// ===== 文字標籤（固定螢幕大小）=====
+function makeLabel(parts, color, h, depthTest = true) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = p => `${p.it ? 'italic ' : ''}bold ${p.sz || 60}px ${p.serif ? '"Times New Roman",serif' : '"Microsoft JhengHei","PingFang TC",sans-serif'}`;
+  let w = 0;
+  for (const p of parts) { g.font = font(p); p.w = g.measureText(p.t).width; w += p.w; }
+  c.width = Math.ceil(w + 20); c.height = 96;
+  let x = 10;
+  for (const p of parts) {
+    g.font = font(p); g.lineWidth = 7; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(0,0,0,0.75)'; g.fillStyle = color;
+    const y = 66 + (p.dy || 0);
+    g.strokeText(p.t, x, y); g.fillText(p.t, x, y); x += p.w;
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: t, depthTest, depthWrite: false, sizeAttenuation: false, transparent: true });
+  const s = new THREE.Sprite(mat);
+  s.scale.set(h * c.width / c.height, h, 1);
+  if (!depthTest) s.renderOrder = 10;
+  return s;
+}
+
+// ===== 距離刻度（彈道平面前方地面）=====
+const ticks = new THREE.Group();
+(() => {
+  const TZ = 6, mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(600, 0.06, 0.3), mat);
+  base.position.set(300, 0.05, TZ); ticks.add(base);
+  const majorGeo = new THREE.BoxGeometry(0.9, 0.08, 3), minorGeo = new THREE.BoxGeometry(0.35, 0.07, 1.5);
+  for (let x = 0; x <= 600; x += 10) {
+    const major = x % 50 === 0;
+    const m = new THREE.Mesh(major ? majorGeo : minorGeo, mat);
+    m.position.set(x, 0.06, TZ + (major ? 1.5 : 0.75)); ticks.add(m);
+    if (major) {
+      const lab = makeLabel([{ t: `${x} m`, sz: 52 }], '#ffffff', 0.032);
+      lab.position.set(x, 1.2, TZ + 5); ticks.add(lab);
+    }
+  }
+})();
+scene.add(ticks);
+const heightMarker = new THREE.Group();
+scene.add(heightMarker);
+
+// ===== 速度向量 =====
+function makeArrow(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+  const sg = new THREE.CylinderGeometry(1, 1, 1, 10); sg.translate(0, 0.5, 0);
+  const hg = new THREE.ConeGeometry(1, 1, 14); hg.translate(0, 0.5, 0);
+  const shaft = new THREE.Mesh(sg, mat), head = new THREE.Mesh(hg, mat);
+  shaft.renderOrder = head.renderOrder = 5;
+  g.add(shaft, head); g.userData = { shaft, head }; g.visible = false;
+  scene.add(g);
+  return g;
+}
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+function setArrow(a, origin, dir, len, r) {
+  if (len < 0.3) { a.visible = false; return false; }
+  a.visible = true;
+  a.position.copy(origin);
+  a.quaternion.setFromUnitVectors(Y_AXIS, dir);
+  const hl = Math.min(r * 5, len * 0.45), hr = r * 2.4;
+  a.userData.shaft.scale.set(r, len - hl, r);
+  a.userData.head.position.y = len - hl;
+  a.userData.head.scale.set(hr, hl, hr);
+  return true;
+}
+function makeVecSet() {
+  const lab = (sub, col) => {
+    const parts = [{ t: 'v', it: true, serif: true, sz: 70 }];
+    if (sub) parts.push({ t: sub, it: true, serif: true, sz: 44, dy: 14 });
+    const s = makeLabel(parts, col, 0.04, false); s.visible = false; scene.add(s); return s;
+  };
+  return {
+    v: makeArrow(0xffd400), vx: makeArrow(0xff5a5a), vy: makeArrow(0x4ade80),
+    lv: lab('', '#ffd400'), lvx: lab('x', '#ff7a7a'), lvy: lab('y', '#6ee79a')
+  };
+}
+function hideVecSet(s) { s.v.visible = s.vx.visible = s.vy.visible = s.lv.visible = s.lvx.visible = s.lvy.visible = false; }
+
+// ===== 爆炸與砲口效果素材 =====
+function radialTex(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [p, col] of stops) gr.addColorStop(p, col);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const flashTex = radialTex([[0, 'rgba(255,255,240,1)'], [0.25, 'rgba(255,220,120,0.95)'], [0.55, 'rgba(255,120,30,0.6)'], [1, 'rgba(255,60,0,0)']]);
+const smokeTex = radialTex([[0, 'rgba(255,255,255,0.9)'], [0.5, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+const craterGeo = new THREE.CircleGeometry(4.5, 24); craterGeo.rotateX(-Math.PI / 2);
+const craterMat = new THREE.MeshBasicMaterial({ color: 0x1d1a16, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+const smokeColors = [0x5a524a, 0x8a8075, 0x3a3532, 0x7a6650];
+const whiteSmoke = [0xffffff, 0xf0f0f0, 0xe2e2e2, 0xd2d2d2];
+
+// ===== 白天／黑夜 =====
+let nightK = 0, nightTarget = 0;     // 0 = 白天，1 = 黑夜
+const NIGHT_DUR = 1.5;               // 轉換時間（秒）
+const SKY_DAY = ['#2c6bc2', '#7eaee4', '#c6dbef'].map(c => new THREE.Color(c));
+const SKY_NIGHT = ['#02040c', '#0a1530', '#1b2a4a'].map(c => new THREE.Color(c));
+const FOG_DAY = new THREE.Color(0xc4d9ee), FOG_NIGHT = new THREE.Color(0x0e1a30);
+const HEMI_SKY = [new THREE.Color(0xe2f0ff), new THREE.Color(0x5a70a8)];
+const HEMI_GND = [new THREE.Color(0x5a6a40), new THREE.Color(0x101820)];
+const SUN_COL = [new THREE.Color(0xffffff), new THREE.Color(0x9fb6ff)];
+const tmpC = new THREE.Color();
+// 星星（跟著相機，不受霧影響）
+const stars = (() => {
+  const N = 1400, pos = new Float32Array(N * 3), r = mulberry32(2026);
+  for (let i = 0; i < N; i++) {
+    const az = r() * Math.PI * 2, el = Math.asin(0.05 + r() * 0.95);
+    pos[i * 3] = 2500 * Math.cos(el) * Math.cos(az);
+    pos[i * 3 + 1] = 2500 * Math.sin(el);
+    pos[i * 3 + 2] = 2500 * Math.cos(el) * Math.sin(az);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  p.frustumCulled = false; p.visible = false;
+  scene.add(p);
+  return p;
+})();
+// 月亮
+const MOON_DIR = new THREE.Vector3(-0.4, 0.45, -0.8).normalize();
+const moon = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,253,240,1)'); gr.addColorStop(0.32, 'rgba(250,245,225,1)');
+  gr.addColorStop(0.38, 'rgba(220,230,255,0.35)'); gr.addColorStop(1, 'rgba(180,200,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  s.scale.set(260, 260, 1); s.visible = false;
+  scene.add(s);
+  return s;
+})();
+function applyDayNight(k) {
+  const g = skyCanvas.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  [0, 0.6, 1].forEach((p, i) => gr.addColorStop(p, '#' + tmpC.copy(SKY_DAY[i]).lerp(SKY_NIGHT[i], k).getHexString()));
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  skyTex.needsUpdate = true;
+  scene.fog.color.copy(FOG_DAY).lerp(FOG_NIGHT, k);
+  hemi.color.copy(HEMI_SKY[0]).lerp(HEMI_SKY[1], k);
+  hemi.groundColor.copy(HEMI_GND[0]).lerp(HEMI_GND[1], k);
+  hemi.intensity = 1.0 + (0.35 - 1.0) * k;
+  sun.color.copy(SUN_COL[0]).lerp(SUN_COL[1], k);
+  sun.intensity = 1.7 + (0.35 - 1.7) * k;
+  for (const m of winMats) m.emissiveIntensity = 0.9 * k;
+  stars.material.opacity = k; stars.visible = k > 0.01;
+  moon.material.opacity = k; moon.visible = k > 0.01;
+  shellGlowMat.opacity = 0.95 * k;
+}
+function updateDayNight(dt) {
+  if (nightK !== nightTarget) {
+    const d = dt / NIGHT_DUR;
+    nightK = nightTarget > nightK ? Math.min(nightTarget, nightK + d) : Math.max(nightTarget, nightK - d);
+    applyDayNight(nightK);
+  }
+  stars.position.copy(camera.position);
+  moon.position.copy(camera.position).addScaledVector(MOON_DIR, 2000);
+}
+applyDayNight(0);
+
+// ===== 兩門大砲 =====
+function makeGun(i) {
+  const model = buildCannon();
+  model.root.position.set(0, 0, GUN_Z[i]);
+  return {
+    i, z: GUN_Z[i], color: GUN_COL[i],
+    P: { v0: 50, th: 37, vx: 40, vy: 30 },   // 兩種輸入模式共用
+    ang: Math.atan2(30, 40), model, recoilAge: -1,
+    shell: null, trails: [], result: null, lastLand: null, vec: makeVecSet()
+  };
+}
+const guns = [makeGun(0), makeGun(1)];
+guns[1].model.root.visible = false;
+let dual = false, sel = 0;
+const activeGuns = () => dual ? guns : [guns[0]];
+const anyFlying = () => guns.some(g => g.shell);
+
+// ===== 狀態 =====
+let inputMode = 1, h0 = 0;
+let simT = 0, paused = false, timeScale = 1;
+let view = 'side', camTween = null;
+const effects = [], craters = [];
+
+const $ = id => document.getElementById(id);
+const chkTrail = $('chkTrail'), chkScale = $('chkScale'), chkVec = $('chkVec'), chkRes = $('chkRes');
+const fmt2 = x => String(Math.round(x * 100) / 100);
+const isInt = x => Math.abs(x - Math.round(x)) < 1e-9;
+const fmtTh = th => isInt(th) ? String(Math.round(th)) : th.toFixed(1);
+
+// ===== 彈道預測（解析解）=====
+function predict(vx, vy, h) {
+  let tL = (vy + Math.sqrt(vy * vy + 2 * G * h)) / G, yL = 0;
+  if (h > 0) {   // 幾乎鉛直上拋時，會落回高台
+    const yD = h - DECK_DROP;
+    const tD = (vy + Math.sqrt(vy * vy + 2 * G * (h - yD))) / G;
+    if (vx * tD < EDGE_X) { tL = tD; yL = yD; }
+  }
+  return { tL, yL, xL: vx * tL, Hmax: h + vy * vy / (2 * G) };
+}
+const yAt = (s, t) => s.h0 + s.vy * t - 0.5 * G * t * t;
+
+// ===== 軌跡（每門砲固定顏色，各保留最近 3 發，舊的變淡）=====
+function newTrail(g) {
+  if (g.trails.length >= TRAILS_PER_GUN) removeTrail(g.trails.shift());
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXS * 3), 3));
+  geo.setDrawRange(0, 0);
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXDOT * 3), 3));
+  pgeo.setDrawRange(0, 0);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: g.color, transparent: true }));
+  const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ color: g.color, size: 7, sizeAttenuation: false, transparent: true }));
+  line.frustumCulled = pts.frustumCulled = false;
+  scene.add(line, pts);
+  const tr = { geo, pgeo, line, pts, n: 0, nd: 0, z: g.z };
+  g.trails.push(tr);
+  fadeTrails(g);
+  return tr;
+}
+function fadeTrails(g) {
+  const n = g.trails.length;
+  g.trails.forEach((tr, k) => { tr.line.material.opacity = tr.pts.material.opacity = TRAIL_OPAC[n - 1 - k]; });
+}
+function removeTrail(tr) {
+  scene.remove(tr.line, tr.pts);
+  tr.geo.dispose(); tr.pgeo.dispose(); tr.line.material.dispose(); tr.pts.material.dispose();
+}
+function addSample(tr, x, y) {
+  if (tr.n >= MAXS - 1) return;
+  const a = tr.geo.attributes.position.array, k = tr.n * 3;
+  a[k] = x; a[k + 1] = y; a[k + 2] = tr.z; tr.n++;
+}
+function addDot(tr, x, y) {
+  if (tr.nd >= MAXDOT) return;
+  const a = tr.pgeo.attributes.position.array, k = tr.nd * 3;
+  a[k] = x; a[k + 1] = y; a[k + 2] = tr.z; tr.nd++;
+  tr.pgeo.setDrawRange(0, tr.nd); tr.pgeo.attributes.position.needsUpdate = true;
+}
+
+// ===== 發射（雙砲時同時發射）=====
+function fire() {
+  if (anyFlying()) return;
+  const gs = activeGuns();
+  for (const g of gs) {
+    const tag = dual ? GUN_NAME[g.i] + '：' : '';
+    if (Math.hypot(g.P.vx, g.P.vy) < 1e-6) { toast(tag + '初速為 0，無法發射'); return; }
+    if (h0 === 0 && g.P.vy < 1e-9) { toast(tag + '在地面以仰角 0° 發射，砲彈無法離地'); return; }
+  }
+  for (const g of gs) {
+    const { vx, vy } = g.P;
+    const pr = predict(vx, vy, h0);
+    const mesh = shellTemplate.clone();
+    mesh.visible = false; mesh.position.set(0, h0, g.z);
+    scene.add(mesh);
+    const tr = newTrail(g);
+    g.shell = { vx, vy, h0, t0: simT, ...pr, mesh, tr, nextS: SAMPLE_DT, nextD: DOT_DT, exited: false, ang: Math.atan2(vy, vx) };
+    addSample(tr, 0, h0); addDot(tr, 0, h0);
+    g.recoilAge = 0;
+    g.result = null;
+  }
+  showResult();
+  setFlightUI(true);
+  if (view === 'side') fitView(true, false);
+}
+
+// 砲彈中心離開砲口時：砲口閃光＋白煙
+function muzzleBlast(g, ang) {
+  const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+  const m = new THREE.Vector3(0, h0, g.z).addScaledVector(dir, LB + 0.3);
+  const fm = new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  const f = new THREE.Sprite(fm); f.position.copy(m).addScaledVector(dir, 1.2); f.scale.set(2, 2, 1);
+  scene.add(f);
+  effects.push({ type: 'flash', obj: f, age: 0, life: 0.3, s0: 2, s1: 10, grow: 0.05 });
+  for (let i = 0; i < 14; i++) {
+    const sm = new THREE.SpriteMaterial({ map: smokeTex, color: whiteSmoke[Math.floor(Math.random() * whiteSmoke.length)], transparent: true, depthWrite: false, opacity: 0 });
+    sm.color.multiplyScalar(1 - 0.6 * nightK);   // 黑夜時煙塵變暗
+    const s = new THREE.Sprite(sm);
+    s.position.copy(m).add(new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)));
+    scene.add(s);
+    const vel = dir.clone().multiplyScalar(4 + Math.random() * 14)
+      .add(new THREE.Vector3((Math.random() - 0.5) * 6, 1 + Math.random() * 3, (Math.random() - 0.5) * 6));
+    effects.push({ type: 'smoke', obj: s, age: 0, life: 1.6 + Math.random() * 1.4, vel, s0: 1.2, s1: 5 + Math.random() * 6, op: 0.7 });
+  }
+  muzzleLight.position.copy(m);
+  muzzleLight.distance = 60 + 90 * nightK;      // 黑夜時火光照得更遠、更亮
+  muzzleLight.intensity = 5 * (1 + nightK);
+}
+
+// ===== 爆炸（沿用轟炸機版）=====
+function explode(x, y, z, withCrater) {
+  const fm = new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  const f = new THREE.Sprite(fm); f.position.set(x, y + 4, z); f.scale.set(4, 4, 1);
+  scene.add(f);
+  effects.push({ type: 'flash', obj: f, age: 0, life: 0.6, s0: 4, s1: 36, grow: 0.12 });
+  for (let i = 0; i < 10; i++) {
+    const sm = new THREE.SpriteMaterial({ map: smokeTex, color: smokeColors[Math.floor(Math.random() * smokeColors.length)], transparent: true, depthWrite: false, opacity: 0 });
+    sm.color.multiplyScalar(1 - 0.6 * nightK);   // 黑夜時煙塵變暗
+    const s = new THREE.Sprite(sm);
+    s.position.set(x + (Math.random() - 0.5) * 3, y + 1.5 + Math.random() * 2, z + (Math.random() - 0.5) * 3);
+    scene.add(s);
+    effects.push({
+      type: 'smoke', obj: s, age: 0, life: 2.4 + Math.random() * 1.2,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 12, 4 + Math.random() * 9, (Math.random() - 0.5) * 12),
+      s0: 3, s1: 13 + Math.random() * 9, op: 0.85
+    });
+  }
+  if (withCrater) {
+    const c = new THREE.Mesh(craterGeo, craterMat);
+    c.position.set(x, y + 0.06, z);
+    scene.add(c); craters.push(c);
+  }
+  flashLight.position.set(x, y + 8, z);
+  flashLight.distance = 90 + 130 * nightK;      // 黑夜時爆炸照亮周圍地面
+  flashLight.intensity = 6 * (1 + nightK);
+}
+function updateEffects(dt) {
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const e = effects[i];
+    e.age += dt;
+    const k = e.age / e.life;
+    if (k >= 1) { scene.remove(e.obj); e.obj.material.dispose(); effects.splice(i, 1); continue; }
+    if (e.type === 'flash') {
+      const s = e.s0 + (e.s1 - e.s0) * Math.min(1, e.age / e.grow);
+      e.obj.scale.set(s, s, 1);
+      e.obj.material.opacity = 1 - k;
+    } else {
+      e.obj.position.addScaledVector(e.vel, dt);
+      e.vel.multiplyScalar(Math.max(0, 1 - 1.6 * dt));
+      const s = e.s0 + (e.s1 - e.s0) * Math.sqrt(k);
+      e.obj.scale.set(s, s, 1);
+      e.obj.material.opacity = e.op * (k < 0.08 ? k / 0.08 : (1 - k));
+    }
+  }
+  if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 14);
+  if (muzzleLight.intensity > 0) muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 25);
+}
+
+// ===== 物理步進 =====
+function step(h) {
+  simT += h;
+  for (const g of guns) {
+    if (g.recoilAge >= 0) g.recoilAge += h;
+    if (!g.shell) continue;
+    const s = g.shell, tau = simT - s.t0, te = Math.min(tau, s.tL);
+    while (s.nextS < te) { addSample(s.tr, s.vx * s.nextS, yAt(s, s.nextS)); s.nextS += SAMPLE_DT; }
+    while (s.nextD <= te + 1e-9) { addDot(s.tr, s.vx * s.nextD, yAt(s, s.nextD)); s.nextD += DOT_DT; }
+    if (!s.exited && Math.hypot(s.vx * te, yAt(s, te) - s.h0) >= LB) { s.exited = true; muzzleBlast(g, s.ang); }
+    if (tau >= s.tL) land(g);
+  }
+}
+function land(g) {
+  const s = g.shell;
+  addSample(s.tr, s.xL, s.yL);
+  scene.remove(s.mesh);
+  const overPit = s.h0 === 0 && s.xL > PIT1.x0 && s.xL < PIT1.x1;
+  explode(s.xL, s.yL, g.z, !overPit);
+  g.lastLand = new THREE.Vector3(s.xL, s.yL, g.z);
+  g.result = s;
+  g.shell = null;
+  hideVecSet(g.vec);
+  showResult();
+  if (!anyFlying()) setFlightUI(false);
+}
+
+// ===== 落地結果卡（雙砲時兩欄對照，相同時標「＝」）=====
+function showResult() {
+  const el = $('result');
+  const gs = activeGuns();
+  const any = gs.find(g => g.result);
+  if (!chkRes.checked || !any) { el.style.display = 'none'; return; }
+  const hh = any.result.h0;
+  const items = [];
+  if (hh > 0) items.push(['發射高度', s => s.h0, 'm', false]);
+  items.push(['飛行時間', s => s.tL, 's', true]);
+  items.push([hh > 0 ? '最大高度（離地）' : '最大高度', s => s.Hmax, 'm', true]);
+  items.push(['水平射程', s => s.xL, 'm', true]);
+  const a = guns[0].result, b = guns[1].result;
+  let html = '<div class="rt">落地結果</div><table>';
+  if (dual) html += `<tr><th></th><th style="color:${GUN_CSS[0]}">A 砲</th><th></th><th style="color:${GUN_CSS[1]}">B 砲</th><th></th></tr>`;
+  for (const [name, f, unit, cmp] of items) {
+    const va = a ? fmt2(f(a)) : '—';
+    if (!dual) {
+      html += `<tr><td>${name}</td><td class="v"><b>${va}</b></td><td class="u">${unit}</td></tr>`;
+    } else {
+      const vb = b ? fmt2(f(b)) : '—';
+      const eq = cmp && a && b && Math.abs(f(a) - f(b)) < 1e-6 ? '＝' : '';
+      html += `<tr><td>${name}</td><td class="v"><b>${va}</b></td><td class="eq">${eq}</td><td class="v"><b>${vb}</b></td><td class="u">${unit}</td></tr>`;
+    }
+  }
+  el.innerHTML = html + '</table>';
+  el.style.display = 'block';
+}
+
+// ===== 畫面更新 =====
+const tmpV = new THREE.Vector3();
+function updateVectors(g, vis) {
+  const s = g.shell;
+  if (!(chkVec.checked && s && vis)) { hideVecSet(g.vec); return; }
+  const V = g.vec, tau = Math.min(simT - s.t0, s.tL);
+  const vx = s.vx, vy = s.vy - G * tau, o = s.mesh.position;
+  const cd = camera.position.distanceTo(o);
+  const r = Math.max(0.1, cd * 0.0025), lo = cd * 0.035;
+  const okX = setArrow(V.vx, o, tmpV.set(1, 0, 0), vx * VEC_K, r);
+  V.lvx.visible = okX;
+  if (okX) V.lvx.position.set(o.x + vx * VEC_K + lo, o.y, o.z);
+  const sg = vy >= 0 ? 1 : -1;
+  const okY = setArrow(V.vy, o, tmpV.set(0, sg, 0), Math.abs(vy) * VEC_K, r);
+  V.lvy.visible = okY;
+  if (okY) V.lvy.position.set(o.x - lo * 0.8, o.y + vy * VEC_K + sg * lo * 0.4, o.z);
+  const sp = Math.hypot(vx, vy);
+  const okV = setArrow(V.v, o, tmpV.set(vx / sp, vy / sp, 0), sp * VEC_K, r);
+  V.lv.visible = okV;
+  if (okV) V.lv.position.set(o.x + vx * VEC_K + (vx / sp) * lo, o.y + vy * VEC_K + (vy / sp) * lo, o.z);
+}
+function updateScene() {
+  for (const g of guns) {
+    g.model.pivot.rotation.z = g.ang;
+    let off = 0;
+    if (g.recoilAge >= 0) {
+      const a = g.recoilAge;
+      if (a < 0.05) off = a / 0.05;
+      else if (a < 0.85) { const k = (a - 0.05) / 0.8; off = 1 - k * k * (3 - 2 * k); }
+      else g.recoilAge = -1;
+    }
+    g.model.slide.position.x = -RECOIL * off;
+
+    let vis = false;
+    if (g.shell) {
+      const s = g.shell, tau = Math.min(simT - s.t0, s.tL);
+      const x = s.vx * tau, y = yAt(s, tau), vyNow = s.vy - G * tau;
+      s.mesh.position.set(x, y, g.z);
+      s.mesh.rotation.z = Math.atan2(vyNow, s.vx);
+      vis = Math.hypot(x, y - s.h0) >= LB;      // 在砲管內時隱藏
+      s.mesh.visible = vis;
+      const a = s.tr.geo.attributes.position.array, k = s.tr.n * 3;
+      a[k] = x; a[k + 1] = y; a[k + 2] = g.z;
+      s.tr.geo.setDrawRange(0, s.tr.n + 1);
+      s.tr.geo.attributes.position.needsUpdate = true;
+    }
+    for (const tr of g.trails) {
+      tr.line.visible = tr.pts.visible = chkTrail.checked;
+      if (!g.shell || tr !== g.shell.tr) { tr.geo.setDrawRange(0, tr.n); tr.geo.attributes.position.needsUpdate = true; }
+    }
+    updateVectors(g, vis);
+  }
+  ticks.visible = heightMarker.visible = chkScale.checked;
+}
+
+// ===== 相機：可用區域（扣掉控制面板）與自動取景 =====
+let kx = 0.4, ky = 0.3;
+function layoutViewport() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const pr = $('panel').getBoundingClientRect();
+  let l = 0, t = 0, r = W, b = H;
+  if (pr.width > W * 0.6) b = pr.top; else l = pr.right;
+  t += 50; l += 10; r -= 10; b -= 10;
+  const cx = (l + r) / 2, cy = (t + b) / 2, uw = r - l, uh = b - t;
+  const FW = 2 * Math.max(cx, W - cx), FH = 2 * Math.max(cy, H - cy);
+  camera.aspect = FW / FH;
+  camera.setViewOffset(FW, FH, cx > W / 2 ? 0 : FW - W, cy > H / 2 ? 0 : FH - H, W, H);
+  camera.updateProjectionMatrix();
+  const tv = Math.tan(camera.fov / 2 * DEG);
+  kx = tv * uw / FH; ky = tv * uh / FH;   // 可用區域半寬、半高（以 tan 表示）
+}
+function trajBox() {
+  let xmax = 25, ymax = h0 + 10;
+  for (const g of activeGuns()) {
+    const src = g.shell || { vx: g.P.vx, vy: g.P.vy, h0 };
+    const pr = predict(src.vx, src.vy, src.h0);
+    xmax = Math.max(xmax, pr.xL); ymax = Math.max(ymax, pr.Hmax);
+  }
+  const xmin = h0 > 0 ? -18 : -8;
+  const zmin = dual ? GUN_Z[1] - 4 : -4;
+  return new THREE.Box3(new THREE.Vector3(xmin, 0, zmin), new THREE.Vector3(xmax + 4, ymax + 3, 11));
+}
+// 固定觀看方向，求最短距離與平移量，使整個方框落在可用區域內
+function solveFit(box, dir) {
+  const f = dir.clone().negate();
+  const r = new THREE.Vector3().crossVectors(f, Y_AXIS);
+  if (r.lengthSq() < 1e-6) r.set(1, 0, 0);
+  r.normalize();
+  const u = new THREE.Vector3().crossVectors(r, f).normalize();
+  const c = box.getCenter(new THREE.Vector3());
+  const Q = [];
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
+    Q.push([p.dot(r), p.dot(u), p.dot(f)]);
+  }
+  const KX = kx * 0.92, KY = ky * 0.92;
+  const feas = (s, idx, k) => {
+    let lo = -1e9, hi = 1e9;
+    for (const q of Q) {
+      const Z = q[2] + s; if (Z < 1) return null;
+      lo = Math.max(lo, q[idx] - k * Z); hi = Math.min(hi, q[idx] + k * Z);
+    }
+    return lo <= hi ? (lo + hi) / 2 : null;
+  };
+  let a = 1, b = 8000;
+  for (let i = 0; i < 50; i++) {
+    const m = (a + b) / 2;
+    if (feas(m, 0, KX) !== null && feas(m, 1, KY) !== null) b = m; else a = m;
+  }
+  const target = c.clone().addScaledVector(r, feas(b, 0, KX)).addScaledVector(u, feas(b, 1, KY));
+  return { pos: target.clone().addScaledVector(f, -b), target };
+}
+const SIDE_DIR = new THREE.Vector3(0, Math.sin(8 * DEG), Math.cos(8 * DEG));
+function fitView(tween, resetDir) {
+  const dir = resetDir ? SIDE_DIR.clone() : camera.position.clone().sub(controls.target).normalize();
+  const { pos, target } = solveFit(trajBox(), dir);
+  if (tween) {
+    camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, age: 0, dur: 0.9 };
+  } else {
+    camTween = null;
+    camera.position.copy(pos); controls.target.copy(target); controls.update();
+  }
+}
+const FOLLOW_OFF = new THREE.Vector3(-18, 10, 70);
+function followDesired() {
+  const g = guns[0];
+  if (g.shell) return g.shell.mesh.position;
+  if (g.lastLand) return g.lastLand;
+  return tmpV.set(LB * 0.5 * Math.cos(g.ang), h0 + 2, g.z);
+}
+function setViewUI(v) {
+  document.querySelectorAll('#segView button').forEach(x => x.classList.toggle('on', x.dataset.view === v));
+}
+function enterSideView(resetDir) {
+  view = 'side';
+  setViewUI('side');
+  fitView(false, resetDir);
+}
+function enterFollowView() {
+  view = 'follow'; camTween = null;
+  setViewUI('follow');
+  const t = followDesired().clone();
+  controls.target.copy(t);
+  camera.position.copy(t).add(FOLLOW_OFF);
+  controls.update();
+}
+const dv = new THREE.Vector3();
+function updateCamera(dt) {
+  if (camTween) {
+    camTween.age += dt;
+    let k = Math.min(1, camTween.age / camTween.dur); k = k * k * (3 - 2 * k);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, k);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, k);
+    controls.update();
+    if (camTween.age >= camTween.dur) camTween = null;
+  } else if (view === 'follow') {
+    const d = followDesired();
+    dv.copy(d).sub(controls.target).multiplyScalar(1 - Math.exp(-8 * dt));
+    controls.target.add(dv); camera.position.add(dv);
+    controls.update();
+  }
+  const cd = camera.position.distanceTo(controls.target);
+  scene.fog.near = cd + 250; scene.fog.far = cd + 1800;
+}
+
+// ===== 砲座外觀（依單砲／雙砲、發射高度切換）=====
+function updateEmplacement() {
+  const onGround = h0 === 0;
+  groundHole1.visible = pit1.visible = onGround && !dual;
+  groundHole2.visible = pit2.visible = onGround && dual;
+  groundFlat.visible = !onGround;
+  sb1.visible = !dual; sb2.visible = dual;
+  sb1.position.y = sb2.position.y = onGround ? 0 : h0 - DECK_DROP;
+  for (const g of guns) g.model.root.position.y = h0;
+}
+
+// ===== 發射高度（兩門砲統一）=====
+function setHeight(h, refit = true) {
+  h0 = h;
+  updateEmplacement();
+  if (platform) { scene.remove(platform); platform.geometry.dispose(); platform = null; }
+  if (h > 0) {
+    const top = h - DECK_DROP, x0 = -17;
+    const geo = new THREE.BoxGeometry(EDGE_X - x0, top, 20);
+    platform = new THREE.Mesh(geo, [platSideMat, platSideMat, platTopMat, platSideMat, platSideMat, platSideMat]);
+    platform.position.set((EDGE_X + x0) / 2, top / 2, 0);
+    scene.add(platform);
+  }
+  // 發射高度標示（屬於「距離刻度」）
+  while (heightMarker.children.length) {
+    const o = heightMarker.children.pop();
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+  }
+  if (h > 0) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, h, 0), new THREE.Vector3(0, h, 11), new THREE.Vector3(0, 0, 11)]);
+    const ln = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xffe94a, dashSize: 1.5, gapSize: 1 }));
+    ln.computeLineDistances();
+    heightMarker.add(ln);
+    const lab = makeLabel([{ t: 'h', it: true, serif: true, sz: 64 }, { t: ` = ${h} m`, sz: 52 }], '#ffe94a', 0.035);
+    lab.position.set(0, h / 2, 13);
+    heightMarker.add(lab);
+  }
+  document.querySelectorAll('#segH button').forEach(b => b.classList.toggle('on', Number(b.dataset.h) === h));
+  if (refit && view === 'side') fitView(true, false);
+}
+
+// ===== 起始條件：兩種模式共用 vx、vy 並雙向同步（目前調整中的砲）=====
+const rV0 = $('rV0'), nV0 = $('nV0'), rTh = $('rTh'), nTh = $('nTh');
+const rVx = $('rVx'), nVx = $('nVx'), rVy = $('rVy'), nVy = $('nVy');
+function syncAng(g) { if (g.P.vx > 0 || g.P.vy > 0) g.ang = Math.atan2(g.P.vy, g.P.vx); }   // 砲管指向初速度方向
+function setPolarOn(g, v0, th) {
+  const P = g.P;
+  P.v0 = v0; P.th = th;
+  P.vx = v0 * cosD(th); P.vy = v0 * sinD(th);
+  syncAng(g);
+}
+function setCartOn(g, vx, vy) {
+  const P = g.P;
+  P.vx = vx; P.vy = vy; P.v0 = Math.hypot(vx, vy);
+  const tol = 1e-9 * Math.max(1, vx, vy);
+  if (vx === 0 && vy === 0) { /* 角度維持原值 */ }
+  else if (vx === 0) P.th = 90;
+  else if (vy === 0) P.th = 0;
+  else if (Math.abs(4 * vy - 3 * vx) < tol) P.th = 37;   // vy : vx = 3 : 4
+  else if (Math.abs(3 * vy - 4 * vx) < tol) P.th = 53;   // vy : vx = 4 : 3
+  else P.th = Math.atan2(vy, vx) / DEG;
+  syncAng(g);
+}
+const cur = () => guns[sel];
+function refreshInputs() {
+  const P = cur().P;
+  rV0.value = P.v0; nV0.value = fmt2(P.v0);
+  rTh.value = P.th; nTh.value = fmtTh(P.th);
+  rVx.value = P.vx; nVx.value = fmt2(P.vx);
+  rVy.value = P.vy; nVy.value = fmt2(P.vy);
+  const tag = dual ? `<span style="color:${GUN_CSS[sel]}">${GUN_NAME[sel]}</span> ` : '';
+  $('derived').innerHTML = tag + (inputMode === 1
+    ? `→ v<sub>x</sub> = ${fmt2(P.vx)} m/s，v<sub>y</sub> = ${fmt2(P.vy)} m/s`
+    : `→ v<sub>0</sub> = ${fmt2(P.v0)} m/s，θ = ${fmtTh(P.th)}°`);
+  $('panel').style.setProperty('--acc', dual && sel === 1 ? '#3aa0ff' : '#e8913a');
+}
+function readNum(el) {
+  const v = parseFloat(el.value);
+  if (!isFinite(v)) { refreshInputs(); return null; }
+  return Math.min(Number(el.max), Math.max(Number(el.min), v));
+}
+rV0.addEventListener('input', () => { setPolarOn(cur(), Number(rV0.value), cur().P.th); refreshInputs(); });
+rTh.addEventListener('input', () => { setPolarOn(cur(), cur().P.v0, Number(rTh.value)); refreshInputs(); });
+rVx.addEventListener('input', () => { setCartOn(cur(), Number(rVx.value), cur().P.vy); refreshInputs(); });
+rVy.addEventListener('input', () => { setCartOn(cur(), cur().P.vx, Number(rVy.value)); refreshInputs(); });
+nV0.addEventListener('change', () => { const v = readNum(nV0); if (v !== null) { setPolarOn(cur(), v, cur().P.th); refreshInputs(); } });
+nTh.addEventListener('change', () => { const v = readNum(nTh); if (v !== null) { setPolarOn(cur(), cur().P.v0, v); refreshInputs(); } });
+nVx.addEventListener('change', () => { const v = readNum(nVx); if (v !== null) { setCartOn(cur(), v, cur().P.vy); refreshInputs(); } });
+nVy.addEventListener('change', () => { const v = readNum(nVy); if (v !== null) { setCartOn(cur(), cur().P.vx, v); refreshInputs(); } });
+
+function setInputMode(m) {
+  inputMode = m;
+  document.querySelectorAll('#segInput button').forEach(x => x.classList.toggle('on', Number(x.dataset.m) === m));
+  $('inMode1').style.display = m === 1 ? 'block' : 'none';
+  $('inMode2').style.display = m === 2 ? 'block' : 'none';
+  refreshInputs();
+}
+document.querySelectorAll('#segInput button').forEach(b => b.addEventListener('click', () => setInputMode(Number(b.dataset.m))));
+
+function setSel(i) {
+  sel = i;
+  document.querySelectorAll('#segGun button').forEach(x => x.classList.toggle('on', Number(x.dataset.g) === i));
+  refreshInputs();
+}
+document.querySelectorAll('#segGun button').forEach(b => b.addEventListener('click', () => setSel(Number(b.dataset.g))));
+
+// ===== 教學情境快速設定 =====
+function applyPreset(k) {
+  const [A, B] = guns;
+  if (k === 0) { setCartOn(A, 40, 30); setCartOn(B, 20, 30); setInputMode(2); toast('同鉛直初速：兩砲同時落地'); }
+  if (k === 1) { setPolarOn(A, 50, 37); setPolarOn(B, 50, 53); setInputMode(1); toast('互餘仰角：37° 與 53° 射程相同'); }
+  if (k === 2) { setCartOn(A, 40, 30); setCartOn(B, 40, 40); setInputMode(2); toast('同水平初速：比較鉛直初速的影響'); }
+  refreshInputs();
+}
+document.querySelectorAll('#grpPreset button').forEach(b => b.addEventListener('click', () => applyPreset(Number(b.dataset.p))));
+
+// ===== 新增／移除第二組大砲 =====
+function setDual(on) {
+  dual = on;
+  const B = guns[1];
+  if (on) {
+    Object.assign(B.P, guns[0].P);   // B 砲先複製 A 砲的參數
+    syncAng(B);
+  } else {
+    for (const tr of B.trails) removeTrail(tr);
+    B.trails.length = 0; B.result = null; B.lastLand = null; B.recoilAge = -1;
+    hideVecSet(B.vec);
+  }
+  B.model.root.visible = on;
+  $('btnDual').textContent = on ? '移除第二組大砲' : '新增第二組大砲';
+  $('btnDual').classList.toggle('active', on);
+  $('segGun').style.display = on ? 'flex' : 'none';
+  $('grpPreset').style.display = on ? 'block' : 'none';
+  // 雙砲模式只保留側面視角
+  const fb = document.querySelector('#segView button[data-view="follow"]');
+  fb.disabled = on;
+  updateEmplacement();
+  setSel(0);
+  showResult();
+  layoutViewport();   // 面板高度改變，重新計算可用區域
+  if (on && view === 'follow') enterSideView(true);
+  else if (view === 'side') fitView(true, false);
+}
+$('btnDual').addEventListener('click', () => setDual(!dual));
+
+// ===== 其他 UI =====
+function setFlightUI(on) {
+  $('btnFire').disabled = on;
+  $('btnDual').disabled = on;
+  document.querySelectorAll('#segH button').forEach(b => b.disabled = on);
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+document.querySelectorAll('#segH button').forEach(b => b.addEventListener('click', () => setHeight(Number(b.dataset.h))));
+document.querySelectorAll('#segView button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.view === 'side') enterSideView(true); else enterFollowView();
+}));
+document.querySelectorAll('#segScene button').forEach(b => b.addEventListener('click', () => {
+  nightTarget = Number(b.dataset.sc);
+  document.querySelectorAll('#segScene button').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.querySelectorAll('#segSpeed button').forEach(b => b.addEventListener('click', () => {
+  timeScale = Number(b.dataset.s);
+  document.querySelectorAll('#segSpeed button').forEach(x => x.classList.toggle('on', x === b));
+}));
+$('btnFire').addEventListener('click', fire);
+$('btnClear').addEventListener('click', () => {
+  for (const g of guns) {
+    for (let i = g.trails.length - 1; i >= 0; i--) {
+      if (g.shell && g.trails[i] === g.shell.tr) continue;
+      removeTrail(g.trails[i]); g.trails.splice(i, 1);
+    }
+    fadeTrails(g);
+  }
+});
+chkRes.addEventListener('change', showResult);
+$('btnPause').addEventListener('click', () => {
+  paused = !paused; $('btnPause').textContent = paused ? '繼續' : '暫停';
+});
+$('btnReset').addEventListener('click', resetAll);
+
+function resetAll() {
+  for (const g of guns) {
+    if (g.shell) { scene.remove(g.shell.mesh); g.shell = null; }
+    for (const tr of g.trails) removeTrail(tr);
+    g.trails.length = 0;
+    g.result = null; g.lastLand = null; g.recoilAge = -1;
+    hideVecSet(g.vec);
+  }
+  for (const e of effects) { scene.remove(e.obj); e.obj.material.dispose(); }
+  effects.length = 0;
+  for (const c of craters) scene.remove(c);
+  craters.length = 0;
+  flashLight.intensity = muzzleLight.intensity = 0;
+  showResult();
+  setFlightUI(false);
+  if (view === 'side') enterSideView(true); else enterFollowView();
+}
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  layoutViewport();
+  if (view === 'side') fitView(false, false);
+});
+
+// ===== 主迴圈 =====
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) {
+    const T = dt * timeScale;
+    const n = Math.max(1, Math.ceil(T / (1 / 240)));
+    const h = T / n;
+    for (let i = 0; i < n; i++) step(h);
+    updateEffects(T);
+  }
+  updateScene();
+  updateCamera(dt);
+  updateDayNight(dt);
+  renderer.render(scene, camera);
+}
+
+refreshInputs();
+setHeight(0, false);
+layoutViewport();
+enterSideView(true);
+animate();
+</script>
 </body>
 </html>
