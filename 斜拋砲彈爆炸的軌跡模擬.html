@@ -1,711 +1,1429 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>斜拋砲彈在最高點爆炸的軌跡模擬---阿發老師設計</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        canvas { background-color: #f0f9ff; border: 1px solid #bae6fd; cursor: crosshair; }
-        .slider-container { display: flex; align-items: center; margin-bottom: 0.5rem; }
-        .slider-label { width: 140px; font-size: 0.9rem; color: #374151; font-weight: 600; white-space: nowrap; }
-        .slider-value { width: 50px; text-align: right; margin-left: 10px; font-family: monospace; color: #2563eb; }
-        input[type=range] { flex-grow: 1; accent-color: #2563eb; }
-        .legend-dot { width: 10px; height: 10px; display: inline-block; border-radius: 50%; margin-right: 5px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>炸彈斜拋爆炸模擬（碎片與質心運動）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+#app canvas{display:block}
+#panel{position:fixed;bottom:12px;left:12px;width:300px;max-height:calc(100vh - 64px);overflow-y:auto;background:rgba(15,22,34,.86);color:#e8eef6;border-radius:12px;padding:12px 14px 0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 20px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;scrollbar-width:thin;scrollbar-color:#3a4a60 transparent}
+#title{position:fixed;top:14px;left:18px;color:#fff;font-size:22px;font-weight:700;letter-spacing:2px;text-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
+.group{margin-top:11px}
+.group:first-child{margin-top:0}
+.label{font-size:12px;color:#9fb3c8;margin-bottom:5px}
+.seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid #3a4a60}
+.seg button{flex:1;border:none;border-radius:0;background:#223047}
+.seg button+button{border-left:1px solid #3a4a60}
+.seg button.on{background:#e8913a;color:#fff;font-weight:700}
+button{font:inherit;font-size:14px;color:#e8eef6;background:#2b3c57;border:1px solid #3a4a60;border-radius:8px;padding:7px 6px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd27a;outline-offset:-2px}
+.row{display:flex;gap:6px;align-items:center}
+.row>button{flex:1}
+.mt{margin-top:7px}
+label{font-size:14px;display:flex;align-items:center;gap:4px;cursor:pointer;margin-right:12px;white-space:nowrap}
+sub{font-size:.72em}
+.srow{display:flex;align-items:center;gap:6px;margin-top:7px}
+.sname{font-size:13px;color:#cfe0f2;width:64px;white-space:nowrap}
+.srow input[type=range]{flex:1;min-width:0;accent-color:#e8913a}
+.srow input[type=number]{width:62px;font:inherit;font-size:14px;color:#fff;background:#1a2638;border:1px solid #3a4a60;border-radius:6px;padding:3px 4px;text-align:right}
+select{font:inherit;font-size:14px;color:#fff;background:#1a2638;border:1px solid #3a4a60;border-radius:6px;padding:3px 6px}
+.unit{font-size:12px;color:#9fb3c8;width:26px}
+.info{font-size:12px;line-height:1.6;color:#ffd27a;margin-top:6px;min-height:16px}
+.c1{color:#ffb454}.c2{color:#6cbcff}
+#btnFire{flex:1.7;background:#c9502f;font-weight:700;font-size:16px;padding:9px 6px}
+#btnFire.go{background:#2f9e5b}
+.g-preset button{font-size:13px;padding:6px 3px}
+.g-preset button.on{background:#e8913a;color:#fff;font-weight:700}
+.chks{display:flex;flex-wrap:wrap;row-gap:4px}
+.g-fire{position:sticky;bottom:0;margin:11px -14px 0;padding:9px 14px 12px;background:#121b29;border-top:1px solid #3a4a60;z-index:2}
+.note{font-size:11px;color:#8296ab;margin-top:8px}
+#btnFold{display:none}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:5}
+#toast.show{opacity:1}
+#credit{position:fixed;right:12px;bottom:10px;color:rgba(255,255,255,.9);font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#result{position:fixed;top:14px;right:14px;background:rgba(15,22,34,.86);color:#e8eef6;border-radius:10px;padding:8px 14px;font-size:14px;line-height:1.65;display:none;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+#result .rt{font-size:12px;color:#9fb3c8}
+#result table{border-collapse:collapse}
+#result td,#result th{padding:0 5px;white-space:nowrap}
+#result th{font-size:12px;font-weight:400;color:#9fb3c8;text-align:right}
+#result td.v{text-align:right;color:#ffd27a;font-weight:700}
+#result td.u{font-size:12px;color:#9fb3c8}
+#result .ok{color:#7dff5a;font-weight:700}
+#result .ng{color:#ff9d7a;font-weight:700}
+#result .cm{color:#ff8be6}
+#result .con{font-size:13px;max-width:270px;margin-top:3px;line-height:1.45}
+@media (max-width:700px){
+  #panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:52vh;border-radius:12px 12px 0 0;padding:6px 10px 0;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+  .note{display:none}
+  #title{top:8px;left:10px;font-size:15px;letter-spacing:1px}
+  .group,.group:first-child{margin-top:6px;grid-column:1/3}
+  .g-view,.g-scene{grid-column:auto}
+  .label{margin-bottom:3px}
+  button{font-size:13px;padding:6px 3px}
+  #btnFire{font-size:15px;padding:7px 3px}
+  label{font-size:13px;margin-right:10px}
+  .srow{margin-top:5px}
+  .sname{width:56px;font-size:12px}
+  .g-fire{margin:6px -10px 0;padding:7px 10px 9px}
+  #btnFold{display:block}
+  #panel.fold{padding-top:0}
+  #panel.fold .group:not(.g-fire){display:none!important}
+  #panel.fold .g-fire{margin-top:0}
+  #credit{top:9px;bottom:auto;font-size:11px}
+  #toast{top:auto;bottom:calc(52vh + 8px);font-size:12px;padding:7px 12px}
+  #result{top:30px;right:8px;font-size:11px;padding:4px 7px;line-height:1.45}
+  #result .rt,#result th,#result td.u{font-size:10px}
+  #result td,#result th{padding:0 3px}
+  #result .con{font-size:11px;max-width:210px}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
-<body class="bg-gray-50 h-screen flex flex-col overflow-hidden">
+<body>
+<div id="app"></div>
+<div id="title">炸彈斜拋爆炸模擬</div>
 
-    <!-- Header -->
-    <header class="bg-blue-600 text-white p-4 shadow-md flex justify-between items-center z-10">
-        <div>
-            <h1 class="text-3xl font-bold">💥 斜拋砲彈在最高點爆炸的軌跡模擬---阿發老師設計</h1>
-        </div>
-        <div class="flex gap-2">
-            <!-- New Pause Button -->
-            <button id="pauseBtn" class="bg-orange-500 hover:bg-orange-400 text-white px-4 py-2 rounded shadow transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>暫停</button>
-            <button id="resetBtn" class="bg-blue-500 hover:bg-blue-400 text-white px-4 py-2 rounded shadow transition">重置</button>
-            <button id="startBtn" class="bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-bold px-6 py-2 rounded shadow transition">發射砲彈</button>
-        </div>
-    </header>
-
-    <div class="flex flex-1 overflow-hidden">
-        <!-- Controls Sidebar -->
-        <aside class="w-80 bg-white p-5 shadow-lg overflow-y-auto flex flex-col gap-6 z-0">
-            
-            <!-- Section 1: Original Projectile -->
-            <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <h3 class="font-bold text-gray-700 mb-3 border-b pb-2">🚀 原始砲彈設定 (系統)</h3>
-                
-                <div class="slider-container">
-                    <span class="slider-label">發射初速 (v₀)</span>
-                    <input type="range" id="v0" min="10" max="100" value="50" step="1">
-                    <span id="v0-val" class="slider-value">50</span> m/s
-                </div>
-
-                <div class="slider-container">
-                    <span class="slider-label">發射仰角 (θ₀)</span>
-                    <input type="range" id="theta0" min="30" max="85" value="60" step="1">
-                    <span id="theta0-val" class="slider-value">60</span> °
-                </div>
-                
-                <div class="flex items-center mb-2 mt-4">
-                    <span class="w-[140px] font-semibold text-gray-700 text-[0.9rem]">質量比 (m₁ : m₂)</span>
-                    <div class="flex items-center gap-2 flex-1 justify-end">
-                        <input type="number" id="mass1" min="1" max="5" value="1" step="1" class="w-16 p-1 text-center border rounded border-gray-300 text-green-700 font-bold focus:ring-2 focus:ring-blue-400 outline-none">
-                        <span class="font-bold text-gray-500">:</span>
-                        <input type="number" id="mass2" min="1" max="5" value="1" step="1" class="w-16 p-1 text-center border rounded border-gray-300 text-blue-700 font-bold focus:ring-2 focus:ring-blue-400 outline-none">
-                    </div>
-                </div>
-                <p class="text-xs text-gray-500 mt-1">*請輸入 1 到 5 的整數，設定兩碎片質量比</p>
-            </div>
-
-            <!-- Section 2: Fragment 1 -->
-            <div class="p-4 bg-green-50 rounded-lg border border-green-200">
-                <h3 class="font-bold text-green-700 mb-3 border-b border-green-200 pb-2">💥 碎片 1 設定 (爆炸後)</h3>
-                <p class="text-xs text-green-600 mb-2">設定爆炸瞬間，碎片1相對於地面的速度與角度。</p>
-
-                <div class="slider-container">
-                    <span class="slider-label text-green-800">碎片1 速率 (v₁)</span>
-                    <input type="range" id="v1" min="0" max="150" value="40" step="1" class="accent-green-500">
-                    <span id="v1-val" class="slider-value text-green-600">40</span> m/s
-                </div>
-
-                <div class="slider-container">
-                    <span class="slider-label text-green-800">碎片1 仰角 (θ₁)</span>
-                    <input type="range" id="theta1" min="0" max="360" value="45" step="1" class="accent-green-500">
-                    <span id="theta1-val" class="slider-value text-green-600">45</span> °
-                </div>
-            </div>
-
-            <!-- Section 3: View Settings (New) -->
-            <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
-                <h3 class="font-bold text-purple-700 mb-3 border-b border-purple-200 pb-2">🔍 畫面設定</h3>
-                <div class="slider-container">
-                    <span class="slider-label text-purple-800">縮放比例 (px/m)</span>
-                    <input type="range" id="scaleSlider" min="0.1" max="20" value="5" step="0.1" class="accent-purple-500">
-                    <span id="scale-val" class="slider-value text-purple-600">5.0</span>
-                </div>
-                <p class="text-xs text-purple-600 mt-1">若碎片飛出畫面，請將數值調小以縮小視野。</p>
-            </div>
-
-            <!-- Legend & Info -->
-            <div class="text-sm space-y-2 bg-gray-50 p-3 rounded">
-                <div class="flex items-center">
-                    <span class="legend-dot bg-gray-400"></span> 原始軌跡 (爆炸前)
-                </div>
-                <div class="flex items-center font-bold text-red-600">
-                    <span class="legend-dot border-2 border-red-500 bg-transparent" style="border-style:dashed;"></span> 系統質心 (CM) - <span id="cm-status" class="text-black font-normal">計算中</span>
-                </div>
-                <div class="flex items-center text-green-700">
-                    <span class="legend-dot bg-green-500"></span> 碎片 1 (m₁) - <span id="p1-status" class="text-black">等待發射</span>
-                </div>
-                <div class="flex items-center text-blue-700">
-                    <span class="legend-dot bg-blue-600"></span> 碎片 2 (m₂) - <span id="p2-status" class="text-black">由動量守恆推算</span>
-                </div>
-                <div class="flex items-center text-purple-600 text-xs">
-                    <span class="legend-dot border border-purple-500" style="height:0px; width:15px; border-style:dashed;"></span> 系統連線 (三點共線)
-                </div>
-            </div>
-
-            <div class="mt-auto text-xs text-gray-400">
-                重力加速度 g = 9.8 m/s²<br>
-                1 模擬單位 = 1 公尺
-            </div>
-        </aside>
-
-        <!-- Canvas Container -->
-        <main class="flex-1 relative bg-gray-100 flex justify-center items-center overflow-hidden p-4">
-            <canvas id="simCanvas" class="shadow-xl rounded-lg bg-white w-full h-full"></canvas>
-            
-            <!-- Real-time Data Overlay -->
-            <div class="absolute top-6 left-6 bg-white/90 p-3 rounded shadow backdrop-blur-sm pointer-events-none border border-blue-100">
-                <p class="font-mono text-sm">時間 (t): <span id="timeDisplay" class="font-bold text-blue-600">0.00</span> s</p>
-                <p class="font-mono text-sm text-gray-600 mt-1">狀態: <span id="stateDisplay">準備發射</span></p>
-            </div>
-        </main>
+<div id="panel">
+  <div class="group g-input">
+    <div class="label">起始條件</div>
+    <div class="seg" id="segInput">
+      <button data-m="1" class="on">初速＋仰角</button><button data-m="2">水平＋鉛直初速</button>
     </div>
+    <div id="inMode1">
+      <div class="srow"><span class="sname">初速 v<sub>0</sub></span><input type="range" id="rV0" min="0" max="60" step="1" aria-label="初速"><input type="number" id="nV0" min="0" max="60" step="any" aria-label="初速"><span class="unit">m/s</span></div>
+      <div class="srow"><span class="sname">仰角 θ</span><input type="range" id="rTh" min="0" max="90" step="1" aria-label="仰角"><input type="number" id="nTh" min="0" max="90" step="any" aria-label="仰角"><span class="unit">°</span></div>
+    </div>
+    <div id="inMode2" style="display:none">
+      <div class="srow"><span class="sname">水平 v<sub>x</sub></span><input type="range" id="rVx" min="0" max="60" step="1" aria-label="水平初速"><input type="number" id="nVx" min="0" max="60" step="any" aria-label="水平初速"><span class="unit">m/s</span></div>
+      <div class="srow"><span class="sname">鉛直 v<sub>y</sub></span><input type="range" id="rVy" min="0" max="60" step="1" aria-label="鉛直初速"><input type="number" id="nVy" min="0" max="60" step="any" aria-label="鉛直初速"><span class="unit">m/s</span></div>
+    </div>
+    <div class="info" id="derived"></div>
+    <div class="seg" id="segH" aria-label="發射高度">
+      <button data-h="0" class="on">地面發射</button><button data-h="20">高 20 m</button><button data-h="40">高 40 m</button>
+    </div>
+  </div>
+  <div class="group g-time">
+    <div class="label">爆炸時刻</div>
+    <div class="seg" id="segTe">
+      <button data-t="up">上升中</button><button data-t="top" class="on">最高點</button><button data-t="down">下降中</button>
+    </div>
+    <div class="srow"><span class="sname">時刻 t</span><input type="range" id="rTe" step="0.01" aria-label="爆炸時刻"><input type="number" id="nTe" step="any" aria-label="爆炸時刻"><span class="unit">s</span></div>
+  </div>
+  <div class="group g-frag">
+    <div class="label">碎片（分離速度 u 為相對質心的速度）</div>
+    <div class="seg" id="segN">
+      <button data-n="2" class="on">2 片</button><button data-n="8">8 片</button><button data-n="12">12 片</button>
+    </div>
+    <div class="srow" id="rowM"><span class="sname">質量</span><span class="c1">m<sub>1</sub></span><select id="sM1" aria-label="碎片 1 質量"><option>1</option><option>2</option><option>3</option></select><span>：</span><select id="sM2" aria-label="碎片 2 質量"><option>1</option><option>2</option><option>3</option></select><span class="c2">m<sub>2</sub></span><span class="unit">（kg）</span></div>
+    <div class="srow"><span class="sname" id="lbU"></span><input type="range" id="rU" min="0" max="120" step="1" aria-label="分離速度"><input type="number" id="nU" min="0" max="120" step="any" aria-label="分離速度"><span class="unit">m/s</span></div>
+    <div class="srow" id="rowPhi"><span class="sname">u<sub>1</sub> 方向</span><input type="range" id="rPhi" min="0" max="360" step="5" aria-label="u1 方向"><input type="number" id="nPhi" min="0" max="360" step="any" aria-label="u1 方向"><span class="unit">°</span></div>
+    <div class="info" id="fragInfo"></div>
+  </div>
+  <div class="group g-preset" id="grpPreset">
+    <div class="label">情境（最高點爆炸，碎片 1…）</div>
+    <div class="row">
+      <button data-p="rest">由靜止落下</button><button data-p="back">沿原路返回</button><button data-p="vert">鉛直分離</button>
+    </div>
+  </div>
+  <div class="group g-view">
+    <div class="label">視角</div>
+    <div class="seg" id="segView">
+      <button data-view="side" class="on">側面固定</button><button data-view="cm">質心視角</button>
+    </div>
+  </div>
+  <div class="group g-scene">
+    <div class="label">場景</div>
+    <div class="seg" id="segScene">
+      <button data-sc="0" class="on">白天</button><button data-sc="1">黑夜</button>
+    </div>
+  </div>
+  <div class="group g-show">
+    <div class="label">顯示</div>
+    <div class="chks">
+      <label><input type="checkbox" id="chkFreeze">爆炸瞬間定格</label>
+      <label><input type="checkbox" id="chkGhost" checked>未爆炸對照</label>
+      <label><input type="checkbox" id="chkAid">質心輔助線</label>
+      <label><input type="checkbox" id="chkTrail" checked>軌跡</label>
+      <label><input type="checkbox" id="chkVec">速度向量</label>
+      <label><input type="checkbox" id="chkScale" checked>距離刻度</label>
+      <label><input type="checkbox" id="chkRes" checked>數據卡</label>
+    </div>
+    <div class="note">可拖曳旋轉、滾輪縮放；再按一次「側面固定」可回到預設側面</div>
+  </div>
+  <div class="group g-fire">
+    <div class="row"><button id="btnFire">發射</button><button id="btnPause">暫停</button><button id="btnReset">重置</button><button id="btnFold">收合</button></div>
+    <div class="row" style="margin-top:6px"><div class="seg" id="segSpeed" style="flex:1" aria-label="播放速度"><button data-s="0.25">0.25×</button><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button></div></div>
+  </div>
+</div>
 
-    <script>
-        // Constants
-        const g = 9.8; // m/s^2
-        const canvas = document.getElementById('simCanvas');
-        const ctx = canvas.getContext('2d');
+<div id="result"></div>
+<div id="toast" role="status"></div>
+<div id="credit">臺中二中 阿發老師 設計</div>
 
-        // UI Elements
-        const inputs = {
-            v0: document.getElementById('v0'),
-            theta0: document.getElementById('theta0'),
-            mass1: document.getElementById('mass1'),
-            mass2: document.getElementById('mass2'),
-            v1: document.getElementById('v1'),
-            theta1: document.getElementById('theta1'),
-        };
-        
-        // Scale controls
-        const scaleSlider = document.getElementById('scaleSlider');
-        const scaleValueDisplay = document.getElementById('scale-val');
-        const pauseBtn = document.getElementById('pauseBtn');
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
-        const displays = {
-            v0: document.getElementById('v0-val'),
-            theta0: document.getElementById('theta0-val'),
-            v1: document.getElementById('v1-val'),
-            theta1: document.getElementById('theta1-val'),
-            time: document.getElementById('timeDisplay'),
-            state: document.getElementById('stateDisplay'),
-            cm: document.getElementById('cm-status'),
-            p1: document.getElementById('p1-status'),
-            p2: document.getElementById('p2-status'),
-        };
+// ===== 物理參數（場景單位視為公尺）=====
+const G = 10;              // 重力加速度
+const DEG = Math.PI / 180;
+const LB = 7;              // 砲管長：轉軸 → 砲口
+const DECK_DROP = 1.6;     // 砲座地板在轉軸下方的深度
+const EDGE_X = 1.5;        // 高台前緣 x 座標
+const BACK_X = -17;        // 高台後緣 x 座標
+const PIT1 = { x0: -5, x1: 7.8, z0: -3, z1: 3 };     // 砲座坑
+const RECOIL = 0.45;       // 砲管後座距離（僅外觀）
+const SAMPLE_DT = 0.02;    // 軌跡線取樣間隔
+const DOT_DT = 0.5;        // 軌跡上等時距圓點間隔
+const VEC_K = 0.6;         // 速度向量長度比例：1 m/s → 0.6 m
+const U_MAX2 = 120, U_MAXN = 60;     // 分離速度上限（2 片／多片）
+const COL_CM = 0xff2fd0, COL_EXT = 0xffe600;   // 質心軌跡：只受重力／已受地面外力
+const FRAG_COL = [0xffa230, 0x3aa0ff];
 
-        // State variables
-        let animationId;
-        let time = 0;
-        let isRunning = false;
-        let isPaused = false; // New Pause State
-        let hasExploded = false;
-        let scale = 5; // pixels per meter
-        let origin = { x: 50, y: 0 }; // Canvas coordinates
-        
-        // Simulation Parameters (Cached on start)
-        let simParams = {};
+// 課本近似值：sin37° = cos53° = 0.6，sin53° = cos37° = 0.8；其餘角度用精確值
+function sinD(d) {
+  if (Math.abs(d - 37) < 1e-9) return 0.6;
+  if (Math.abs(d - 53) < 1e-9) return 0.8;
+  if (Math.abs(d - 90) < 1e-9) return 1;
+  if (Math.abs(d) < 1e-9) return 0;
+  return Math.sin(d * DEG);
+}
+function cosD(d) {
+  if (Math.abs(d - 37) < 1e-9) return 0.8;
+  if (Math.abs(d - 53) < 1e-9) return 0.6;
+  if (Math.abs(d - 90) < 1e-9) return 0;
+  if (Math.abs(d) < 1e-9) return 1;
+  return Math.cos(d * DEG);
+}
 
-        // Physics Objects
-        let projectile = null;
-        let fragment1 = null;
-        let fragment2 = null;
-        let centerOfMass = null;
-        let explosionParticles = []; // For explosion animation
-        
-        // Trail arrays
-        let trails = {
-            projectile: [],
-            frag1: [],
-            frag2: [],
-            cm: []
-        };
+// ===== 基本場景 =====
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.getElementById('app').appendChild(renderer.domElement);
 
-        // Initialize Canvas Size
-        function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth - 32; // padding
-            canvas.height = canvas.parentElement.clientHeight - 32;
-            origin.y = canvas.height - 50; // Ground level
-            drawScene(); // Redraw static scene
+const scene = new THREE.Scene();
+// 天空漸層（白天／黑夜切換時重畫）
+const skyCanvas = document.createElement('canvas'); skyCanvas.width = 2; skyCanvas.height = 256;
+const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+scene.background = skyTex;
+scene.fog = new THREE.Fog(0xc4d9ee, 450, 1600);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false;
+controls.minDistance = 15;
+controls.maxDistance = 4000;
+controls.minPolarAngle = 0.05;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+const hemi = new THREE.HemisphereLight(0xe2f0ff, 0x5a6a40, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(200, 400, 300);
+scene.add(sun);
+const flashLight = new THREE.PointLight(0xffaa55, 0, 90, 0);
+scene.add(flashLight);
+const muzzleLight = new THREE.PointLight(0xffc070, 0, 60, 0);
+scene.add(muzzleLight);
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rng = mulberry32(20261005);
+
+// ===== 地面（農田紋理）=====
+function fieldTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), r = mulberry32(7);
+  const cols = ['#6f9a4a', '#7fa856', '#8aa95a', '#a3a85c', '#6a8f45', '#93b36a', '#b0a868'];
+  const n = 4, s = S / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(i * s, j * s, s, s);
+    g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 2;
+    const horiz = r() < 0.5;
+    for (let k = 4; k < s; k += 9) {
+      g.beginPath();
+      if (horiz) { g.moveTo(i * s, j * s + k); g.lineTo(i * s + s, j * s + k); }
+      else { g.moveTo(i * s + k, j * s); g.lineTo(i * s + k, j * s + s); }
+      g.stroke();
+    }
+  }
+  g.strokeStyle = 'rgba(70,55,30,0.4)'; g.lineWidth = 4;
+  for (let i = 0; i <= n; i++) {
+    g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, S); g.stroke();
+    g.beginPath(); g.moveTo(0, i * s); g.lineTo(S, i * s); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const GROUND_HALF = 3000, TILE = 200;
+const groundTex = fieldTexture(); groundTex.repeat.set(1 / TILE, 1 / TILE);   // ShapeGeometry 的 UV 即座標值
+const groundMat = new THREE.MeshLambertMaterial({ map: groundTex });
+function makeGroundGeo(pit) {
+  const s = new THREE.Shape();
+  s.moveTo(-GROUND_HALF, -GROUND_HALF); s.lineTo(GROUND_HALF, -GROUND_HALF);
+  s.lineTo(GROUND_HALF, GROUND_HALF); s.lineTo(-GROUND_HALF, GROUND_HALF); s.closePath();
+  if (pit) {
+    // 形狀平面的 y 經 rotateX(-90°) 後變成 −z
+    const y0 = -pit.z1, y1 = -pit.z0;
+    const h = new THREE.Path();
+    h.moveTo(pit.x0, y0); h.lineTo(pit.x0, y1); h.lineTo(pit.x1, y1); h.lineTo(pit.x1, y0); h.closePath();
+    s.holes.push(h);
+  }
+  const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
+  return g;
+}
+const groundHole1 = new THREE.Mesh(makeGroundGeo(PIT1), groundMat);   // 地面發射（單砲）
+const groundFlat = new THREE.Mesh(makeGroundGeo(null), groundMat);    // 高台發射
+scene.add(groundHole1, groundFlat);
+
+// 道路（沿飛行方向，位於彈道平面後方）
+function roadTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#55585c'; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#eeeeee'; g.fillRect(0, 2, 128, 3); g.fillRect(0, 59, 128, 3);
+  g.fillStyle = '#f2d24b'; g.fillRect(0, 30, 64, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const roadTex = roadTexture(); roadTex.repeat.set(2 * GROUND_HALF / 20, 1);
+const roadGeo = new THREE.PlaneGeometry(2 * GROUND_HALF, 10); roadGeo.rotateX(-Math.PI / 2);
+const road = new THREE.Mesh(roadGeo, new THREE.MeshLambertMaterial({ map: roadTex }));
+road.position.set(0, 0.03, -16);
+scene.add(road);
+
+// ===== 地面物件（電線桿、樹、建築、矮灌木）=====
+const PROP_LO = -500, PROP_L = 2000;
+const poleMat = new THREE.MeshLambertMaterial({ color: 0x6b4a2e });
+const poleGeo = new THREE.CylinderGeometry(0.22, 0.3, 11, 6); poleGeo.translate(0, 5.5, 0);
+const barGeo = new THREE.BoxGeometry(0.25, 0.25, 3.2); barGeo.translate(0, 10.3, 0);
+const wireMat = new THREE.LineBasicMaterial({ color: 0x222222 });
+function wireGeo(zOff) {
+  const pts = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector3(30 * t, 10.3 - 0.9 * Math.sin(Math.PI * t), zOff)); }
+  return new THREE.BufferGeometry().setFromPoints(pts);
+}
+const wireA = wireGeo(1.3), wireB = wireGeo(-1.3);
+for (let x = PROP_LO; x < PROP_LO + PROP_L; x += 30) {
+  const p = new THREE.Group();
+  p.add(new THREE.Mesh(poleGeo, poleMat), new THREE.Mesh(barGeo, poleMat), new THREE.Line(wireA, wireMat), new THREE.Line(wireB, wireMat));
+  p.position.set(x, 0, -23);
+  scene.add(p);
+}
+const trunkGeo = new THREE.CylinderGeometry(0.3, 0.45, 3, 6); trunkGeo.translate(0, 1.5, 0);
+const coneGeo = new THREE.ConeGeometry(2.3, 6, 8); coneGeo.translate(0, 6, 0);
+const ballGeo = new THREE.SphereGeometry(2.6, 8, 6); ballGeo.translate(0, 5, 0);
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5b3d22 });
+const leafMats = [0x2f6b2f, 0x3d7d34, 0x4a8a3a].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+for (let i = 0; i < 150; i++) {
+  const t = new THREE.Group();
+  t.add(new THREE.Mesh(trunkGeo, trunkMat));
+  t.add(new THREE.Mesh(rng() < 0.5 ? coneGeo : ballGeo, leafMats[Math.floor(rng() * 3)]));
+  const s = 0.8 + rng() * 0.9; t.scale.set(s, s, s);
+  t.position.set(PROP_LO + rng() * PROP_L, 0, -(32 + rng() * 230));
+  scene.add(t);
+}
+const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0);
+const bldMats = [0xd9d2c3, 0xc7b9a3, 0xb7c0c8, 0xe0d7c7, 0xa9a39a, 0xcfc2ad].map(c => new THREE.MeshLambertMaterial({ color: c }));
+const roofMat = new THREE.MeshLambertMaterial({ color: 0x8a5a44 });
+// 窗戶發光貼圖（黑夜時亮起；部分窗戶亮燈）
+const winTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), r = mulberry32(31);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    if (r() < 0.38) { g.fillStyle = r() < 0.7 ? '#ffd27a' : '#fff1c4'; g.fillRect(i * 32 + 9, j * 32 + 8, 14, 16); }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const winMats = [];
+for (let i = 0; i < 45; i++) {
+  const b = new THREE.Group();
+  const w = 8 + rng() * 10, d = 8 + rng() * 8, h = 6 + rng() * 22;
+  const em = winTex.clone(); em.repeat.set(Math.max(1, Math.round(w / 4)) / 8, Math.max(1, Math.round(h / 3.5)) / 8);
+  em.offset.set(rng(), rng()); em.needsUpdate = true;
+  const bm = new THREE.MeshLambertMaterial({ color: bldMats[Math.floor(rng() * bldMats.length)].color, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0 });
+  winMats.push(bm);
+  const body = new THREE.Mesh(boxGeo, bm);
+  body.scale.set(w, h, d); b.add(body);
+  const roof = new THREE.Mesh(boxGeo, roofMat);
+  roof.scale.set(w * 1.05, 0.8, d * 1.05); roof.position.y = h; b.add(roof);
+  b.position.set(PROP_LO + rng() * PROP_L, 0, -(45 + rng() * 180));
+  scene.add(b);
+}
+const bushGeo = new THREE.SphereGeometry(1, 8, 6);
+for (let i = 0; i < 55; i++) {
+  const m = new THREE.Mesh(bushGeo, leafMats[Math.floor(rng() * 3)]);
+  const s = 0.8 + rng() * 1.0; m.scale.set(s * 1.4, s * 0.8, s * 1.4);
+  m.position.set(PROP_LO + rng() * PROP_L, s * 0.4, 30 + rng() * 70);
+  scene.add(m);
+}
+
+// ===== 砲座：地面坑、高台、沙包 =====
+const concreteMat = new THREE.MeshLambertMaterial({ color: 0x8b8375, side: THREE.BackSide });
+function makePit(p) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(p.x1 - p.x0, DECK_DROP, p.z1 - p.z0), concreteMat);
+  m.position.set((p.x0 + p.x1) / 2, -DECK_DROP / 2, (p.z0 + p.z1) / 2);   // BackSide：只看得到坑內壁與坑底
+  scene.add(m);
+  return m;
+}
+const pit1 = makePit(PIT1);
+
+const platSideMat = new THREE.MeshLambertMaterial({ color: 0x9c9384 });
+const platTopMat = new THREE.MeshLambertMaterial({ color: 0x7d776c });
+
+function makeSandbags(zNear, zFar) {
+  const grp = new THREE.Group();
+  const bg = new THREE.BoxGeometry(1.1, 0.45, 0.62);
+  const bm = new THREE.MeshLambertMaterial({ color: 0xb39b6e, flatShading: true });
+  const r = mulberry32(99);
+  const put = (x, y, z, ry) => {
+    const m = new THREE.Mesh(bg, bm);
+    m.position.set(x, y, z); m.rotation.y = ry + (r() - 0.5) * 0.15; grp.add(m);
+  };
+  for (let L = 0; L < 2; L++) {
+    const y = 0.23 + L * 0.44, o = L * 0.55;
+    for (let z = zFar - 0.6 + o; z <= zNear + 0.6; z += 1.1) put(-5.8, y, z, Math.PI / 2);
+    for (let x = -5.3 + o; x <= 1.0; x += 1.1) { put(x, y, zNear + 0.8, 0); put(x, y, zFar - 0.8, 0); }
+  }
+  scene.add(grp);
+  return grp;
+}
+const sb1 = makeSandbags(PIT1.z1, PIT1.z0);
+
+// ===== 大砲模型 =====
+const olive = new THREE.MeshStandardMaterial({ color: 0x55603a, roughness: 0.55, metalness: 0.4 });
+const darkOlive = new THREE.MeshStandardMaterial({ color: 0x3f4630, roughness: 0.7, metalness: 0.3 });
+const blackMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+function buildCannon() {
+  const root = new THREE.Group();          // 原點 = 砲管轉軸（發射點）
+  const pivot = new THREE.Group();         // 繞 z 軸轉動 = 仰角
+  const slide = new THREE.Group();         // 沿砲管方向後座
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 3.8), darkOlive);
+  plate.position.set(-0.5, -DECK_DROP + 0.175, 0); root.add(plate);
+  const turn = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.15, 0.2, 24), darkOlive);
+  turn.position.set(0, -DECK_DROP + 0.45, 0); root.add(turn);
+  for (const z of [-1.35, 1.35]) {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 0.35), darkOlive);
+    ch.position.set(-0.2, -0.5, z); root.add(ch);
+  }
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.1, 12), olive);
+  tr.rotation.x = Math.PI / 2; root.add(tr);
+  const along = (rTop, rBot, x0, x1) => {
+    const g = new THREE.CylinderGeometry(rTop, rBot, x1 - x0, 20); g.rotateZ(-Math.PI / 2);
+    const m = new THREE.Mesh(g, olive); m.position.x = (x0 + x1) / 2; slide.add(m);
+  };
+  along(0.95, 0.95, -0.75, 1.4);   // 砲尾段
+  along(0.62, 0.82, 1.4, 6.5);     // 砲身（漸細）
+  along(0.72, 0.68, 6.5, LB);      // 砲口
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 10), olive);
+  cap.scale.set(0.35, 1, 1); cap.position.x = -0.75; slide.add(cap);
+  const boreGeo = new THREE.CircleGeometry(0.45, 20); boreGeo.rotateY(Math.PI / 2);
+  const bore = new THREE.Mesh(boreGeo, blackMat); bore.position.x = LB + 0.002; slide.add(bore);
+  pivot.add(slide); root.add(pivot);
+  scene.add(root);
+  return { root, pivot, slide };
+}
+
+// ===== 砲彈模型 =====
+const shellGlowMat = new THREE.SpriteMaterial({
+  map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.3, 'rgba(255,200,110,0.8)'); gr.addColorStop(1, 'rgba(255,140,40,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })(),
+  blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, sizeAttenuation: false, fog: false, opacity: 0
+});
+const shellTemplate = (() => {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0x5a5f3c, roughness: 0.5, metalness: 0.5 });
+  const band = new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: 0.4, metalness: 0.7 });
+  const SR = 0.42;
+  const body = new THREE.CylinderGeometry(SR, SR, 1.5, 14); body.rotateZ(-Math.PI / 2);
+  g.add(new THREE.Mesh(body, m));
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(SR, 14, 10), m);
+  nose.scale.set(2.0, 1, 1); nose.position.x = 0.75; g.add(nose);
+  const bg = new THREE.CylinderGeometry(SR * 1.07, SR * 1.07, 0.18, 14); bg.rotateZ(-Math.PI / 2);
+  const b = new THREE.Mesh(bg, band); b.position.x = -0.5; g.add(b);
+  // 黑夜時的曳光效果（所有砲彈共用同一材質，透明度隨天色調整）
+  g.add(new THREE.Sprite(shellGlowMat));
+  g.children[g.children.length - 1].scale.set(0.035, 0.035, 1);
+  return g;
+})();
+
+// ===== 文字標籤（固定螢幕大小）=====
+function makeLabel(parts, color, h, depthTest = true) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = p => `${p.it ? 'italic ' : ''}bold ${p.sz || 60}px ${p.serif ? '"Times New Roman",serif' : '"Microsoft JhengHei","PingFang TC",sans-serif'}`;
+  let w = 0;
+  for (const p of parts) { g.font = font(p); p.w = g.measureText(p.t).width; w += p.w; }
+  c.width = Math.ceil(w + 20); c.height = 96;
+  let x = 10;
+  for (const p of parts) {
+    g.font = font(p); g.lineWidth = 7; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(0,0,0,0.75)'; g.fillStyle = color;
+    const y = 66 + (p.dy || 0);
+    g.strokeText(p.t, x, y); g.fillText(p.t, x, y); x += p.w;
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: t, depthTest, depthWrite: false, sizeAttenuation: false, transparent: true });
+  const s = new THREE.Sprite(mat);
+  s.scale.set(h * c.width / c.height, h, 1);
+  if (!depthTest) s.renderOrder = 10;
+  return s;
+}
+
+// ===== 距離刻度（彈道平面前方地面）=====
+const ticks = new THREE.Group(), tickLabels = [];
+(() => {
+  const TZ = 6, X0 = -400, X1 = 1400, mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0, 0.06, 0.3), mat);
+  base.position.set((X0 + X1) / 2, 0.05, TZ); ticks.add(base);
+  const majorGeo = new THREE.BoxGeometry(0.9, 0.08, 3), minorGeo = new THREE.BoxGeometry(0.35, 0.07, 1.5);
+  for (let x = X0; x <= X1; x += 10) {
+    const major = x % 50 === 0;
+    const m = new THREE.Mesh(major ? majorGeo : minorGeo, mat);
+    m.position.set(x, 0.06, TZ + (major ? 1.5 : 0.75)); ticks.add(m);
+    if (major) {
+      const lab = makeLabel([{ t: `${x} m`, sz: 52 }], '#ffffff', 0.032);
+      lab.position.set(x, 0.2, TZ + 5); lab.center.set(0.5, 0.1); lab.userData.x = x; ticks.add(lab); tickLabels.push(lab);
+    }
+  }
+})();
+scene.add(ticks);
+const heightMarker = new THREE.Group();
+scene.add(heightMarker);
+
+// ===== 速度向量 =====
+function makeArrow(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true });
+  const sg = new THREE.CylinderGeometry(1, 1, 1, 10); sg.translate(0, 0.5, 0);
+  const hg = new THREE.ConeGeometry(1, 1, 14); hg.translate(0, 0.5, 0);
+  const shaft = new THREE.Mesh(sg, mat), head = new THREE.Mesh(hg, mat);
+  shaft.renderOrder = head.renderOrder = 5;
+  g.add(shaft, head); g.userData = { shaft, head }; g.visible = false;
+  scene.add(g);
+  return g;
+}
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+function setArrow(a, origin, dir, len, r) {
+  if (len < 0.3) { a.visible = false; return false; }
+  a.visible = true;
+  a.position.copy(origin);
+  a.quaternion.setFromUnitVectors(Y_AXIS, dir);
+  const hl = Math.min(r * 5, len * 0.45), hr = r * 2.4;
+  a.userData.shaft.scale.set(r, len - hl, r);
+  a.userData.head.position.y = len - hl;
+  a.userData.head.scale.set(hr, hl, hr);
+  return true;
+}
+
+// ===== 爆炸與砲口效果素材 =====
+function radialTex(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [p, col] of stops) gr.addColorStop(p, col);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const flashTex = radialTex([[0, 'rgba(255,255,240,1)'], [0.25, 'rgba(255,220,120,0.95)'], [0.55, 'rgba(255,120,30,0.6)'], [1, 'rgba(255,60,0,0)']]);
+const smokeTex = radialTex([[0, 'rgba(255,255,255,0.9)'], [0.5, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]);
+const craterGeo = new THREE.CircleGeometry(4.5, 24); craterGeo.rotateX(-Math.PI / 2);
+const craterMat = new THREE.MeshBasicMaterial({ color: 0x1d1a16, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+const smokeColors = [0x5a524a, 0x8a8075, 0x3a3532, 0x7a6650];
+const whiteSmoke = [0xffffff, 0xf0f0f0, 0xe2e2e2, 0xd2d2d2];
+
+// ===== 白天／黑夜 =====
+let nightK = 0, nightTarget = 0;     // 0 = 白天，1 = 黑夜
+const NIGHT_DUR = 1.5;               // 轉換時間（秒）
+const SKY_DAY = ['#2c6bc2', '#7eaee4', '#c6dbef'].map(c => new THREE.Color(c));
+const SKY_NIGHT = ['#02040c', '#0a1530', '#1b2a4a'].map(c => new THREE.Color(c));
+const FOG_DAY = new THREE.Color(0xc4d9ee), FOG_NIGHT = new THREE.Color(0x0e1a30);
+const HEMI_SKY = [new THREE.Color(0xe2f0ff), new THREE.Color(0x5a70a8)];
+const HEMI_GND = [new THREE.Color(0x5a6a40), new THREE.Color(0x101820)];
+const SUN_COL = [new THREE.Color(0xffffff), new THREE.Color(0x9fb6ff)];
+const tmpC = new THREE.Color();
+// 星星（跟著相機，不受霧影響）
+const stars = (() => {
+  const N = 1400, pos = new Float32Array(N * 3), r = mulberry32(2026);
+  for (let i = 0; i < N; i++) {
+    const az = r() * Math.PI * 2, el = Math.asin(0.05 + r() * 0.95);
+    pos[i * 3] = 2500 * Math.cos(el) * Math.cos(az);
+    pos[i * 3 + 1] = 2500 * Math.sin(el);
+    pos[i * 3 + 2] = 2500 * Math.cos(el) * Math.sin(az);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  p.frustumCulled = false; p.visible = false;
+  scene.add(p);
+  return p;
+})();
+// 月亮
+const MOON_DIR = new THREE.Vector3(-0.4, 0.45, -0.8).normalize();
+const moon = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,253,240,1)'); gr.addColorStop(0.32, 'rgba(250,245,225,1)');
+  gr.addColorStop(0.38, 'rgba(220,230,255,0.35)'); gr.addColorStop(1, 'rgba(180,200,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  s.scale.set(260, 260, 1); s.visible = false;
+  scene.add(s);
+  return s;
+})();
+function applyDayNight(k) {
+  const g = skyCanvas.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  [0, 0.6, 1].forEach((p, i) => gr.addColorStop(p, '#' + tmpC.copy(SKY_DAY[i]).lerp(SKY_NIGHT[i], k).getHexString()));
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  skyTex.needsUpdate = true;
+  scene.fog.color.copy(FOG_DAY).lerp(FOG_NIGHT, k);
+  hemi.color.copy(HEMI_SKY[0]).lerp(HEMI_SKY[1], k);
+  hemi.groundColor.copy(HEMI_GND[0]).lerp(HEMI_GND[1], k);
+  hemi.intensity = 1.0 + (0.35 - 1.0) * k;
+  sun.color.copy(SUN_COL[0]).lerp(SUN_COL[1], k);
+  sun.intensity = 1.7 + (0.35 - 1.7) * k;
+  for (const m of winMats) m.emissiveIntensity = 0.9 * k;
+  stars.material.opacity = k; stars.visible = k > 0.01;
+  moon.material.opacity = k; moon.visible = k > 0.01;
+  shellGlowMat.opacity = 0.95 * k;
+}
+function updateDayNight(dt) {
+  if (nightK !== nightTarget) {
+    const d = dt / NIGHT_DUR;
+    nightK = nightTarget > nightK ? Math.min(nightTarget, nightK + d) : Math.max(nightTarget, nightK - d);
+    applyDayNight(nightK);
+  }
+  stars.position.copy(camera.position);
+  moon.position.copy(camera.position).addScaledVector(MOON_DIR, 2000);
+}
+applyDayNight(0);
+
+// ===== 物理計算（全部為解析解）=====
+// 由 (x0,y0) 以速度 (vx,vy) 拋出，求最先碰到的面：地面、高台頂面、高台前緣牆面
+function hitOf(x0, y0, vx, vy, h) {
+  const down = y => (vy + Math.sqrt(vy * vy + 2 * G * (y0 - y))) / G;
+  let t = down(0), y = 0, where = 'ground';
+  if (h > 0) {
+    const yD = h - DECK_DROP;
+    if (y0 >= yD) {
+      const td = down(yD), xd = x0 + vx * td;
+      if (td < t && xd > BACK_X && xd < EDGE_X) { t = td; y = yD; where = 'deck'; }
+    }
+    if (x0 > EDGE_X && vx < 0) {
+      const tw = (EDGE_X - x0) / vx, yw = y0 + vy * tw - 0.5 * G * tw * tw;
+      if (tw < t && yw > 0 && yw < yD) { t = tw; y = yw; where = 'wall'; }
+    }
+  }
+  return { t, x: x0 + vx * t, y, where };
+}
+const ballX = (b, t) => b.x0 + b.vx * t;
+const ballY = (b, t) => b.y0 + b.vy * t - 0.5 * G * t * t;
+// 爆炸時刻的可用範圍：砲彈離開砲口之後、落地之前
+function teRange(vx, vy, h) {
+  const T = hitOf(0, h, vx, vy, h).t;
+  let tExit = null;
+  for (let t = 0; t < T; t += 0.002) if (Math.hypot(vx * t, vy * t - 0.5 * G * t * t) >= LB) { tExit = t; break; }
+  const min = tExit === null ? 0 : Math.ceil((tExit + 0.05) * 100) / 100, max = Math.floor((T - 0.05) * 100) / 100;
+  return { ok: tExit !== null && min < max, tExit, min, max, T };
+}
+// 碎片相對質心的速度（Σ m·u = 0）
+function fragU(ex) {
+  if (ex.n === 2) {
+    const ux = ex.u * cosE(ex.phi), uy = ex.u * sinE(ex.phi), k = -ex.m1 / ex.m2;
+    return [{ m: ex.m1, ux, uy }, { m: ex.m2, ux: k * ux, uy: k * uy }];
+  }
+  return Array.from({ length: ex.n }, (_, i) => ({ m: 1, ux: ex.u * cosE(360 * i / ex.n), uy: ex.u * sinE(360 * i / ex.n) }));
+}
+function cosE(d) { const c = Math.cos(d * DEG); return Math.abs(c) < 1e-12 ? 0 : c; }
+function sinE(d) { const s = Math.sin(d * DEG); return Math.abs(s) < 1e-12 ? 0 : s; }
+function computeShot(P, h, te, ex) {
+  const b0 = { x0: 0, y0: h, vx: P.vx, vy: P.vy };
+  const gh = hitOf(0, h, P.vx, P.vy, h);
+  const xb = ballX(b0, te), yb = ballY(b0, te), vcx = P.vx, vcy = P.vy - G * te;
+  const frags = fragU(ex).map(f => {
+    const b = { ...f, x0: xb, y0: yb, vx: vcx + f.ux, vy: vcy + f.uy };
+    const hit = hitOf(xb, yb, b.vx, b.vy, h);
+    return { ...b, hit: { ...hit, t: te + hit.t }, top: yb + Math.max(0, b.vy) ** 2 / (2 * G) };
+  });
+  const M = frags.reduce((a, f) => a + f.m, 0);
+  const tFirst = Math.min(...frags.map(f => f.hit.t)), tLast = Math.max(...frags.map(f => f.hit.t));
+  return { b0, h0: h, te, xb, yb, vcx, vcy, frags, M, ghost: gh, tFirst, tLast, sync: tLast - tFirst < 1e-6,
+    xcmEnd: frags.reduce((a, f) => a + f.m * f.hit.x, 0) / M, tEnd: Math.max(tLast, gh.t) };
+}
+function fragPos(s, f, t) {
+  return t >= f.hit.t ? [f.hit.x, f.hit.y] : [ballX(f, t - s.te), ballY(f, t - s.te)];
+}
+const ghostPos = (s, t) => t >= s.ghost.t ? [s.ghost.x, s.ghost.y] : [ballX(s.b0, t), ballY(s.b0, t)];
+// 質心位置：爆炸前為砲彈；爆炸後由所有碎片（含已落地者）加權平均
+function cmPos(s, t) {
+  if (t <= s.te) return ghostPos(s, t);
+  let x = 0, y = 0;
+  for (const f of s.frags) { const p = fragPos(s, f, t); x += f.m * p[0]; y += f.m * p[1]; }
+  return [x / s.M, y / s.M];
+}
+
+// ===== 狀態 =====
+const P = { v0: 50, th: 37, vx: 40, vy: 30 };
+const ex = { n: 2, m1: 1, m2: 1, u: 40, phi: 180 };
+let teMode = 'top', teVal = 3, preset = 'rest';     // preset：情境會隨初速、質量自動重算
+let inputMode = 1, h0 = 0, ang = Math.atan2(30, 40);
+let phase = 'idle';                                  // idle 預覽／fly 飛行／done 落地
+let shot = null, paused = false, frozen = false, timeScale = 1, recoilAge = -1;
+let view = 'side', camTween = null, lastCM = null;
+const effects = [], craters = [], labels = [], history = [];
+const cannon = buildCannon();
+
+const $ = id => document.getElementById(id);
+const chkTrail = $('chkTrail'), chkScale = $('chkScale'), chkVec = $('chkVec'), chkRes = $('chkRes');
+const chkGhost = $('chkGhost'), chkAid = $('chkAid'), chkFreeze = $('chkFreeze');
+const fmt2 = x => String(Math.round(x * 100) / 100 + 0);
+const fmt1 = x => String(Math.round(x * 10) / 10 + 0);
+const isInt = x => Math.abs(x - Math.round(x)) < 1e-9;
+const fmtTh = th => isInt(th) ? String(Math.round(th)) : th.toFixed(1);
+
+// ===== 粗線與軌跡 =====
+const lineMats = new Set();
+function lineMat(o) {
+  const m = new LineMaterial({ transparent: true, ...o });
+  m.resolution.set(window.innerWidth, window.innerHeight);
+  lineMats.add(m);
+  return m;
+}
+function fatLine(arr, o) {
+  const g = new LineGeometry(); g.setPositions(arr);
+  const l = new Line2(g, lineMat(o));
+  if (o.dashed) l.computeLineDistances();
+  l.frustumCulled = false; scene.add(l);
+  return l;
+}
+function dropLine(l) { scene.remove(l); l.geometry.dispose(); lineMats.delete(l.material); l.material.dispose(); }
+// 沿 fn(t) 的軌跡（t0 → t1），show(t) 只顯示到時刻 t；圓點每 0.5 s 一個
+function makePath(fn, t0, t1, color, width, dotBase, order) {
+  const n = Math.max(1, Math.ceil((t1 - t0) / SAMPLE_DT - 1e-9)), arr = [];
+  for (let i = 0; i <= n; i++) { const p = fn(Math.min(t1, t0 + i * SAMPLE_DT)); arr.push(p[0], p[1], 0); }
+  const line = fatLine(arr, { color, linewidth: width });
+  const dt = [], dp = [];
+  for (let k = 0; dotBase + k * DOT_DT <= t1 + 1e-9; k++) {
+    const t = dotBase + k * DOT_DT; if (t < t0 - 1e-9) continue;
+    const p = fn(t); dt.push(t); dp.push(p[0], p[1], 0);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dp), 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 7, sizeAttenuation: false, transparent: true }));
+  pts.frustumCulled = false; scene.add(pts);
+  line.renderOrder = pts.renderOrder = order;
+  return {
+    show(t, vis) {
+      const c = Math.min(n, Math.ceil((t - t0) / SAMPLE_DT - 1e-9));
+      line.visible = vis && c > 0; line.geometry.instanceCount = Math.max(0, c);
+      let d = 0; while (d < dt.length && dt[d] <= t + 1e-9) d++;
+      g.setDrawRange(0, d); pts.visible = vis && d > 0;
+    },
+    fade(o) { line.material.opacity = pts.material.opacity = o; },
+    drop() { dropLine(line); scene.remove(pts); g.dispose(); pts.material.dispose(); }
+  };
+}
+
+// ===== 場上物件：砲彈、未爆炸對照、碎片、質心標記、輔助線 =====
+const shellMesh = shellTemplate.clone(); shellMesh.visible = false; scene.add(shellMesh);
+const ghostMesh = shellTemplate.clone(); ghostMesh.visible = false; scene.add(ghostMesh);
+ghostMesh.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }); });
+let ghostLine = null;
+const fragGeo = (() => {   // 不規則碎塊
+  const g = new THREE.IcosahedronGeometry(0.8, 0), r = mulberry32(5), a = g.attributes.position, memo = {};
+  for (let i = 0; i < a.count; i++) {
+    const k = [a.getX(i), a.getY(i), a.getZ(i)].map(v => v.toFixed(3)).join();
+    const s = memo[k] ??= 0.7 + r() * 0.55;
+    a.setXYZ(i, a.getX(i) * s, a.getY(i) * s, a.getZ(i) * s);
+  }
+  g.computeVertexNormals(); return g;
+})();
+function fragColor(i, n) { return n === 2 ? FRAG_COL[i] : new THREE.Color().setHSL(0.02 + 0.6 * i / n, 0.95, 0.58).getHex(); }
+function cmTex(ring) {     // 質心符號：黑白相間的圓
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.fill();
+  g.fillStyle = '#111';
+  for (const a of [0, Math.PI]) { g.beginPath(); g.moveTo(64, 64); g.arc(64, 64, 46, a, a + Math.PI / 2); g.fill(); }
+  g.lineWidth = 13; g.strokeStyle = ring; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const cmTexN = cmTex('#ff2fd0'), cmTexE = cmTex('#ffe600');
+const cmMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: cmTexN, sizeAttenuation: false, depthTest: false, transparent: true, fog: false }));
+cmMark.scale.set(0.026, 0.026, 1); cmMark.renderOrder = 8; cmMark.visible = false; scene.add(cmMark);
+const cmLabel = makeLabel([{ t: '質心', sz: 50 }], '#ffb3ef', 0.032, false); cmLabel.visible = false; scene.add(cmLabel);
+const burstMark = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.beginPath();
+    for (let i = 0; i < 20; i++) { const r = i % 2 ? 28 : 58, a = i * Math.PI / 10; g.lineTo(64 + r * Math.cos(a), 64 + r * Math.sin(a)); }
+    g.closePath(); g.fillStyle = '#ff5a1f'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#ffe9a0'; g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })(), sizeAttenuation: false, depthTest: false, transparent: true, fog: false
+}));
+burstMark.scale.set(0.034, 0.034, 1); burstMark.renderOrder = 4; scene.add(burstMark);
+
+const stickGeo = new THREE.CylinderGeometry(1, 1, 1, 8); stickGeo.translate(0, 0.5, 0);
+const sticks = Array.from({ length: 12 }, () => {
+  const m = new THREE.Mesh(stickGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false }));
+  m.renderOrder = 3; m.visible = false; scene.add(m); return m;
+});
+const sA = new THREE.Vector3(), sB = new THREE.Vector3();
+function setStick(m, a, b, r) {
+  sA.set(a[0], a[1], 0); sB.set(b[0] - a[0], b[1] - a[1], 0);
+  const L = sB.length(); m.visible = L > 0.05; if (!m.visible) return;
+  m.position.copy(sA); m.quaternion.setFromUnitVectors(Y_AXIS, sB.divideScalar(L)); m.scale.set(r, L, r);
+}
+const ring = fatLine(Array.from({ length: 97 }, (_, i) => [Math.cos(i * Math.PI / 48), Math.sin(i * Math.PI / 48), 0]).flat(), { color: 0xffffff, linewidth: 2.5, opacity: 0.9, depthTest: false });
+ring.renderOrder = 3; ring.visible = false;
+// 質心視角：碎片相對質心每 0.5 s 的位置
+const relN = 12 * 80, relGeo = new THREE.BufferGeometry();
+relGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(relN * 3), 3));
+const relPts = new THREE.Points(relGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 8, sizeAttenuation: false, depthTest: false, transparent: true }));
+relPts.frustumCulled = false; relPts.renderOrder = 4; relPts.visible = false; scene.add(relPts);
+
+// ===== 速度向量 =====
+function vecLabel(ch, sub, col) {
+  const s = makeLabel([{ t: ch, it: true, serif: true, sz: 70 }, { t: sub, it: true, serif: true, sz: 44, dy: 14 }], col, 0.04, false);
+  s.visible = false; scene.add(s); return s;
+}
+const hex = c => '#' + new THREE.Color(c).getHexString();
+const VS = {
+  v: [makeArrow(0xffd400), vecLabel('v', '', '#ffd400')],
+  vx: [makeArrow(0xff5a5a), vecLabel('v', 'x', '#ff7a7a')],
+  vy: [makeArrow(0x4ade80), vecLabel('v', 'y', '#6ee79a')],
+  vc: [makeArrow(COL_CM), vecLabel('v', 'C', '#ff8be6')]
+};
+const VF = Array.from({ length: 12 }, (_, i) => makeArrow(FRAG_COL[i] || 0xffffff));
+const VFv = [0, 1].map(i => vecLabel('v', String(i + 1), hex(FRAG_COL[i])));
+const VFu = [0, 1].map(i => vecLabel('u', String(i + 1), hex(FRAG_COL[i])));
+const org = new THREE.Vector3(), dirV = new THREE.Vector3();
+let camD = 100;            // 相機到目標距離（決定箭頭粗細與標記大小）
+function drawVec(arrow, lab, x, y, vx, vy) {
+  const sp = Math.hypot(vx, vy), lo = camD * 0.03;
+  if (sp < 1e-9) return;
+  const ok = setArrow(arrow, org.set(x, y, 0), dirV.set(vx / sp, vy / sp, 0), sp * VEC_K, Math.max(0.1, camD * 0.0025));
+  if (lab && ok) { lab.visible = true; lab.position.set(x + vx * VEC_K + vx / sp * lo, y + vy * VEC_K + vy / sp * lo, 0); }
+}
+function hideVecs() {
+  for (const k in VS) VS[k][0].visible = VS[k][1].visible = false;
+  for (const a of VF) a.visible = false;
+  for (const l of [...VFv, ...VFu]) l.visible = false;
+}
+
+// ===== 爆炸時刻 =====
+function curTe() {
+  const { vx, vy } = P, r = teRange(vx, vy, h0), top = vy / G;
+  let te = teMode === 'top' ? top : teMode === 'up' ? top / 2 : teMode === 'down' ? (top + r.T) / 2 : teVal;
+  te = Math.min(r.max, Math.max(r.min, te));
+  return { ...r, te };
+}
+// 情境：由靜止落下 u₁ = −v_C；沿原路返回 u₁ = −2v_C；鉛直分離 u₁ 向上 20 m/s
+function uCap() { return ex.n === 2 ? Math.min(U_MAX2, U_MAX2 * ex.m2 / ex.m1) : U_MAXN; }
+function applyPresetU() {
+  if (!preset || ex.n !== 2) return true;
+  if (preset === 'vert') { ex.u = 20; ex.phi = 90; return true; }
+  const k = preset === 'rest' ? 1 : 2, te = curTe().te, cx = P.vx, cy = P.vy - G * te;
+  const u = k * Math.hypot(cx, cy);
+  if (u > uCap() + 1e-9) return false;
+  ex.u = u; ex.phi = u < 1e-9 ? 180 : (Math.atan2(-cy, -cx) / DEG + 360) % 360;
+  if (Math.abs(cy) < 1e-9) ex.phi = 180;
+  return true;
+}
+function choosePreset(p) {
+  if (p !== 'vert' && P.vx < 1e-9) { toast('水平初速為 0，無法示範此情境'); return; }
+  preset = p; teMode = 'top';
+  if (!applyPresetU()) { ex.m1 = ex.m2 = 1; applyPresetU(); }
+  paramsChanged(true);
+}
+
+// ===== 預覽 =====
+function setGhostLine(b, T) {
+  if (ghostLine) dropLine(ghostLine);
+  const arr = [], n = 160;
+  for (let i = 0; i <= n; i++) { const t = T * i / n; arr.push(ballX(b, t), ballY(b, t), 0); }
+  ghostLine = fatLine(arr, { color: 0xffffff, linewidth: 2.2, dashed: true, dashSize: 4, gapSize: 3, opacity: 0.95 });
+  ghostLine.renderOrder = 1;
+}
+let prev = null;           // 目前參數的預測結果
+function paramsChanged(refit) {
+  if (preset && !applyPresetU()) { preset = null; toast('分離速度超過上限，已取消情境設定'); }
+  ex.u = Math.min(ex.u, uCap());
+  refreshInputs();
+  if (phase === 'fly') return;                 // 飛行中只改下一發的設定
+  if (phase === 'done') { phase = 'idle'; clearShotObjects(); showCard(); }
+  const r = curTe();
+  prev = { ...computeShot(P, h0, r.te, ex), ok: r.ok };
+  setGhostLine(prev.b0, prev.ghost.t);
+  if (refit && view === 'side') fitView(true, false);
+}
+
+// ===== 發射 =====
+function fire() {
+  if (phase === 'fly') { if (paused || frozen) resume(); return; }
+  if (Math.hypot(P.vx, P.vy) < 1e-6) { toast('初速為 0，無法發射'); return; }
+  if (h0 === 0 && P.vy < 1e-9) { toast('在地面以仰角 0° 發射，砲彈無法離地'); return; }
+  const r = curTe();
+  if (!r.ok) { toast('初速太小，砲彈飛不出砲口'); return; }
+  clearShotObjects();
+  const s = computeShot(P, h0, r.te, ex);
+  s.t = 0; s.tExit = r.tExit; s.exited = s.blown = s.ext = false;
+  s.ang = Math.atan2(P.vy, P.vx);
+  const cm = t => cmPos(s, t);
+  s.paths = [makePath(cm, 0, s.te, COL_CM, 4, 0, 2), makePath(cm, s.te, s.tFirst, COL_CM, 4, s.te, 2)];
+  if (!s.sync) s.paths.push(makePath(cm, s.tFirst, s.tLast, COL_EXT, 4, s.te, 2));
+  s.frags.forEach((f, i) => {
+    f.color = fragColor(i, s.frags.length); f.landed = false;
+    f.path = makePath(t => fragPos(s, f, t), s.te, f.hit.t, f.color, 3, s.te, 1);
+    f.mesh = new THREE.Mesh(fragGeo, new THREE.MeshStandardMaterial({ color: f.color, emissive: f.color, emissiveIntensity: 0.35, roughness: 0.6, flatShading: true }));
+    f.mesh.visible = false; scene.add(f.mesh);
+    VF[i].userData.shaft.material.color.setHex(f.color);
+    sticks[i].material.color.setHex(f.color);
+  });
+  while (history.length >= 1) dropPaths(history.shift());   // 只保留前一發的軌跡（變淡）
+  if (shot) { allPaths(shot).forEach(p => p.fade(0.28)); history.push(shot); }
+  shot = s; phase = 'fly'; paused = frozen = false; recoilAge = 0;
+  setGhostLine(s.b0, s.ghost.t);
+  showCard(); setUI();
+  if (view === 'side') fitView(true, false); else enterCmView();
+}
+const allPaths = s => [...s.paths, ...s.frags.map(f => f.path)];
+function dropPaths(s) { allPaths(s).forEach(p => p.drop()); }
+function clearShotObjects() {     // 清掉碎片、落點標籤、彈坑（保留軌跡）
+  if (shot) for (const f of shot.frags) if (f.mesh) { scene.remove(f.mesh); f.mesh.material.dispose(); f.mesh = null; }
+  for (const l of labels) { scene.remove(l); l.material.map.dispose(); l.material.dispose(); } labels.length = 0;
+  for (const c of craters) scene.remove(c); craters.length = 0;
+}
+
+function addSmoke(o) {
+  const sm = new THREE.SpriteMaterial({ map: smokeTex, color: o.cols[Math.floor(Math.random() * o.cols.length)], transparent: true, depthWrite: false, opacity: 0 });
+  sm.color.multiplyScalar(1 - 0.6 * nightK);   // 黑夜時煙塵變暗
+  const s = new THREE.Sprite(sm); s.position.copy(o.pos); scene.add(s);
+  effects.push({ type: 'smoke', obj: s, age: 0, life: o.life, vel: o.vel, s0: o.s0, s1: o.s1, op: o.op });
+}
+function addFlash(pos, life, s0, s1, grow) {
+  const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+  f.position.copy(pos); f.scale.set(s0, s0, 1); scene.add(f);
+  effects.push({ type: 'flash', obj: f, age: 0, life, s0, s1, grow });
+}
+const rnd = k => (Math.random() - 0.5) * k;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// 砲口閃光＋白煙
+function muzzleBlast(a) {
+  const dir = V3(Math.cos(a), Math.sin(a), 0), m = V3(0, shot.h0, 0).addScaledVector(dir, LB + 0.3);
+  addFlash(m.clone().addScaledVector(dir, 1.2), 0.3, 2, 10, 0.05);
+  for (let i = 0; i < 14; i++) addSmoke({
+    cols: whiteSmoke, pos: m.clone().add(V3(rnd(1), rnd(1), rnd(1))), life: 1.6 + Math.random() * 1.4,
+    vel: dir.clone().multiplyScalar(4 + Math.random() * 14).add(V3(rnd(6), 1 + Math.random() * 3, rnd(6))), s0: 1.2, s1: 5 + Math.random() * 6, op: 0.7
+  });
+  muzzleLight.position.copy(m); muzzleLight.distance = 60 + 90 * nightK; muzzleLight.intensity = 5 * (1 + nightK);
+}
+// 空中爆炸：閃光與煙霧（煙霧留在爆炸點附近，不代表碎片）
+function airBurst(x, y) {
+  const p = V3(x, y, 0);
+  addFlash(p, 0.7, 4, 42, 0.12);
+  for (let i = 0; i < 12; i++) addSmoke({
+    cols: smokeColors, pos: p.clone().add(V3(rnd(4), rnd(4), -1 - Math.random() * 4)), life: 1.6 + Math.random(),
+    vel: V3(rnd(14), rnd(14) + 2, -Math.random() * 6), s0: 3, s1: 10 + Math.random() * 8, op: 0.6
+  });
+  flashLight.position.set(x, y + 4, 0); flashLight.distance = 120 + 130 * nightK; flashLight.intensity = 6 * (1 + nightK);
+}
+// 碎片落地：揚塵
+function dust(f) {
+  const { x, y, where } = f.hit, z = 0;
+  for (let i = 0; i < 6; i++) addSmoke({
+    cols: smokeColors, pos: V3(x + rnd(2), y + 0.8, z + rnd(2)), life: 1.2 + Math.random() * 0.8,
+    vel: V3(rnd(9), 2 + Math.random() * 5, rnd(9)), s0: 1.5, s1: 6 + Math.random() * 5, op: 0.7
+  });
+  const overPit = shot.h0 === 0 && x > PIT1.x0 && x < PIT1.x1;
+  if (where !== 'wall' && !overPit) {
+    const c = new THREE.Mesh(craterGeo, craterMat); c.scale.setScalar(0.6); c.position.set(x, y + 0.06, z); scene.add(c); craters.push(c);
+  }
+}
+function updateEffects(dt) {
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const e = effects[i];
+    e.age += dt;
+    const k = e.age / e.life;
+    if (k >= 1) { scene.remove(e.obj); e.obj.material.dispose(); effects.splice(i, 1); continue; }
+    if (e.type === 'flash') {
+      const s = e.s0 + (e.s1 - e.s0) * Math.min(1, e.age / e.grow);
+      e.obj.scale.set(s, s, 1);
+      e.obj.material.opacity = 1 - k;
+    } else {
+      e.obj.position.addScaledVector(e.vel, dt);
+      e.vel.multiplyScalar(Math.max(0, 1 - 1.6 * dt));
+      const s = e.s0 + (e.s1 - e.s0) * Math.sqrt(k);
+      e.obj.scale.set(s, s, 1);
+      e.obj.material.opacity = e.op * (k < 0.08 ? k / 0.08 : (1 - k));
+    }
+  }
+  if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 14);
+  if (muzzleLight.intensity > 0) muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 25);
+}
+
+// ===== 時間推進 =====
+function step(h) {
+  if (recoilAge >= 0) recoilAge += h;
+  if (phase !== 'fly') return;
+  const s = shot; let t = s.t + h;
+  if (!s.blown && t >= s.te) t = s.te;         // 準確停在爆炸瞬間
+  s.t = t;
+  if (!s.exited && t >= s.tExit) { s.exited = true; muzzleBlast(s.ang); }
+  if (!s.blown && t >= s.te) {
+    s.blown = true; airBurst(s.xb, s.yb); showCard();
+    if (chkFreeze.checked) { frozen = true; toast('爆炸瞬間定格，按「繼續」觀察碎片'); }
+    setUI(); return;
+  }
+  if (s.blown) {
+    let hit = false;
+    s.frags.forEach((f, i) => {
+      if (f.landed || t < f.hit.t - 1e-9) return;
+      f.landed = hit = true; dust(f);
+      if (s.frags.length === 2) {
+        const l = makeLabel([{ t: `${fmt1(f.hit.x)} m`, sz: 54 }], hex(f.color), 0.036, false);
+        l.position.set(f.hit.x, f.hit.y, 0); l.userData.lift = 1; scene.add(l); labels.push(l); scaleSprites();
+      }
+    });
+    if (hit) {
+      if (!s.sync && !s.ext && t < s.tLast) { s.ext = true; toast(s.frags.some(f => f.landed && f.hit.where !== 'ground') ? '碎片撞到高台：系統受到外力，質心偏離原拋物線' : '碎片落地：系統受到地面外力，質心偏離原拋物線'); }
+      showCard();
+    }
+  }
+  if (t >= s.tEnd) { s.t = s.tEnd; phase = 'done'; showCard(); setUI(); }
+}
+
+// ===== 數據卡 =====
+function showCard() {
+  const el = $('result'), s = shot;
+  if (!chkRes.checked || !s || !s.blown || phase === 'idle') { el.style.display = 'none'; return; }
+  const any = s.frags.some(f => f.landed), all = s.frags.every(f => f.landed);
+  let h = '';
+  if (!any) {
+    const px0 = s.M * s.vcx, py0 = s.M * s.vcy, k0 = 0.5 * s.M * (s.vcx ** 2 + s.vcy ** 2);
+    let px = 0, py = 0, k = 0;
+    for (const f of s.frags) { px += f.m * f.vx; py += f.m * f.vy; k += 0.5 * f.m * (f.vx ** 2 + f.vy ** 2); }
+    const eq = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a)) ? '<span class="ok">守恆</span>' : `<span class="ng">${b > a ? '增加' : '減少'}</span>`;
+    const row = (n, a, b, u) => `<tr><td>${n}</td><td class="v">${fmt1(a)}</td><td class="v">${fmt1(b)}</td><td class="u">${u}</td><td>${eq(a, b)}</td></tr>`;
+    h = `<div class="rt">爆炸瞬間　t = ${fmt2(s.te)} s，高度 ${fmt2(s.yb)} m</div><table><tr><th></th><th>爆炸前</th><th>爆炸後</th><th></th><th></th></tr>`
+      + row('水平總動量', px0, px, 'kg·m/s') + row('鉛直總動量', py0, py, 'kg·m/s') + row('總動能', k0, k, 'J')
+      + `</table><div class="con">增加的動能 ${fmt1(k - k0)} J 來自化學能</div>`
+      + (s.frags.length === 2 ? `<div class="con"><span class="c1">碎片 1 速度（${fmt1(s.frags[0].vx)}, ${fmt1(s.frags[0].vy)}）m/s</span><br><span class="c2">碎片 2 速度（${fmt1(s.frags[1].vx)}, ${fmt1(s.frags[1].vy)}）m/s</span></div>` : '');
+  } else {
+    const row = (n, t, x, c = '') => `<tr><td class="${c}">${n}</td><td class="v">${t}</td><td class="u">s</td><td class="v">${x}</td><td class="u">m</td></tr>`;
+    h = `<div class="rt">落地結果</div><table><tr><th></th><th>時刻</th><th></th><th>水平位置</th><th></th></tr>`;
+    if (s.frags.length === 2) s.frags.forEach((f, i) => { h += row(`碎片 ${i + 1}（${f.m} kg）${f.landed && f.hit.where !== 'ground' ? '撞高台' : ''}`, f.landed ? fmt2(f.hit.t) : '—', f.landed ? fmt2(f.hit.x) : '—', 'c' + (i + 1)); });
+    else h += row(`第一片落地`, fmt2(s.tFirst), fmt2(s.frags.find(f => f.hit.t === s.tFirst).hit.x)) + row('最後一片落地', all ? fmt2(s.tLast) : '—', all ? fmt2(s.frags.find(f => f.hit.t === s.tLast).hit.x) : '—');
+    h += row('落點的質心', all ? fmt2(s.tLast) : '—', all ? fmt2(s.xcmEnd) : '—', 'cm') + row('未爆炸的落點', fmt2(s.ghost.t), fmt2(s.ghost.x)) + '</table>';
+    if (all) h += Math.abs(s.xcmEnd - s.ghost.x) < 1e-6
+      ? `<div class="con ok">落點的質心＝未爆炸的落點</div>`
+      : `<div class="con ng">落點的質心 ≠ 未爆炸的落點</div><div class="con">碎片先後落地，先落地者受到外力，此後質心不再只受重力</div>`;
+  }
+  el.innerHTML = h; el.style.display = 'block';
+}
+
+// ===== 畫面更新 =====
+function updateScene() {
+  camD = camera.position.distanceTo(controls.target);
+  const big = Math.max(1, camD * 0.0055);
+  cannon.pivot.rotation.z = phase === 'fly' ? shot.ang : ang;
+  let off = 0;
+  if (recoilAge >= 0) {
+    const a = recoilAge;
+    if (a < 0.05) off = a / 0.05;
+    else if (a < 0.85) { const k = (a - 0.05) / 0.8; off = 1 - k * k * (3 - 2 * k); }
+    else recoilAge = -1;
+  }
+  cannon.slide.position.x = -RECOIL * off;
+
+  hideVecs();
+  for (const m of sticks) m.visible = false;
+  ring.visible = relPts.visible = false;
+  const live = phase !== 'idle', s = shot, inCM = view === 'cm';
+  // 預覽（發射前）
+  ghostLine.visible = phase === 'idle' || chkGhost.checked;
+  burstMark.visible = phase === 'idle' ? prev.ok : !!s && !s.blown;
+  const q = live ? s : prev; burstMark.position.set(q.xb, q.yb, 0);
+  if (phase === 'idle' && prev.ok && chkVec.checked) prev.frags.forEach((f, i) => {
+    VF[i].userData.shaft.material.color.setHex(fragColor(i, prev.frags.length));
+    drawVec(VF[i], prev.frags.length === 2 ? VFu[i] : null, prev.xb, prev.yb, f.ux, f.uy);
+  });
+
+  const t = live ? s.t : 0, tv = chkTrail.checked;
+  for (const o of history) allPaths(o).forEach(p => p.show(1e9, tv && !inCM));
+  if (s) {
+    const tt = live ? t : 1e9;
+    s.paths.forEach(p => p.show(tt, tv));
+    s.frags.forEach(f => f.path.show(tt, tv && !inCM));   // 質心視角改畫相對質心的軌跡
+    s.paths.forEach(p => p.fade(live ? 1 : 0.45)); s.frags.forEach(f => f.path.fade(live ? 1 : 0.45));
+  }
+  shellMesh.visible = ghostMesh.visible = cmMark.visible = cmLabel.visible = false;
+  if (live) {
+    const c = cmPos(s, t), gp = ghostPos(s, t), vyG = s.b0.vy - G * Math.min(t, s.ghost.t);
+    const m = s.blown ? ghostMesh : shellMesh;
+    m.visible = s.blown ? chkGhost.checked : s.exited;
+    m.position.set(gp[0], gp[1], 0); m.rotation.z = Math.atan2(vyG, s.b0.vx); m.scale.setScalar(big);
+    if (s.exited) {
+      cmMark.visible = cmLabel.visible = true;
+      cmMark.material.map = s.ext ? cmTexE : cmTexN;
+      cmMark.position.set(c[0], c[1], 0); cmLabel.position.set(c[0], c[1] - camD * 0.035, 0);
+    }
+    if (!s.blown) {
+      if (chkVec.checked && s.exited && !inCM) {
+        drawVec(...VS.vx, c[0], c[1], s.b0.vx, 0); drawVec(...VS.vy, c[0], c[1], 0, vyG); drawVec(...VS.v, c[0], c[1], s.b0.vx, vyG);
+      }
+    } else {
+      const tau = t - s.te, free = t <= s.tFirst + 1e-9, two = s.frags.length === 2;
+      const pos = s.frags.map(f => fragPos(s, f, t));
+      s.frags.forEach((f, i) => {
+        const k = Math.cbrt(f.m) * Math.max(1, camD * (two ? 0.012 : 0.009));
+        f.mesh.visible = true; f.mesh.scale.setScalar(k); f.mesh.position.set(pos[i][0], pos[i][1], 0);
+        const w = Math.min(t, f.hit.t) - s.te; f.mesh.rotation.set(w * (1.3 + i * 0.4), w * 0.8, w * (2.1 - i * 0.3));
+        if (chkVec.checked && !f.landed) {
+          if (inCM) { if (free) drawVec(VF[i], two ? VFu[i] : null, pos[i][0], pos[i][1], f.ux, f.uy); }
+          else drawVec(VF[i], two ? VFv[i] : null, pos[i][0], pos[i][1], f.vx, f.vy - G * tau);
         }
-        window.addEventListener('resize', resizeCanvas);
-
-        // Input Event Listeners for Physics Parameters
-        ['v0', 'theta0', 'v1', 'theta1'].forEach(key => {
-            inputs[key].addEventListener('input', (e) => {
-                displays[key].innerText = e.target.value;
-                if (!isRunning) resetSimulation();
-            });
-        });
-
-        // 質量輸入框的事件監聽 (限制 1~5 整數)
-        ['mass1', 'mass2'].forEach(key => {
-            inputs[key].addEventListener('input', (e) => {
-                // 在輸入期間只做重置，不強制改變數字（避免輸入兩位數時卡住）
-                if (!isRunning) resetSimulation();
-            });
-            // 當使用者離開輸入框 (blur) 或按下 Enter 時檢查邊界
-            inputs[key].addEventListener('change', (e) => {
-                let val = parseInt(e.target.value);
-                if (isNaN(val) || val < 1) e.target.value = 1;
-                else if (val > 5) e.target.value = 5;
-                else e.target.value = val;
-                if (!isRunning) resetSimulation();
-            });
-        });
-
-        // View Scale Slider Listener (Independent of physics reset)
-        scaleSlider.addEventListener('input', (e) => {
-            scale = parseFloat(e.target.value);
-            scaleValueDisplay.innerText = scale.toFixed(1);
-            // If stopped or paused, redraw immediately. If running, animate loop will handle it.
-            if (!isRunning || isPaused) drawScene();
-        });
-
-        document.getElementById('startBtn').addEventListener('click', () => {
-            if (isRunning && !isPaused) return; // Ignore if running and not paused
-            if (isPaused) {
-                // If paused, just resume
-                isPaused = false;
-                pauseBtn.innerText = "暫停";
-                lastTime = performance.now(); // Reset lastTime to avoid huge jump
-                animationId = requestAnimationFrame(animate);
-                return;
-            }
-            resetSimulation();
-            startSimulation();
-        });
-
-        document.getElementById('resetBtn').addEventListener('click', () => {
-            stopSimulation();
-            resetSimulation();
-        });
-
-        pauseBtn.addEventListener('click', () => {
-            if (!isRunning) return;
-            isPaused = !isPaused;
-            if (isPaused) {
-                pauseBtn.innerText = "繼續";
-            } else {
-                pauseBtn.innerText = "暫停";
-                lastTime = performance.now(); // Reset timer to prevent jump
-                animationId = requestAnimationFrame(animate);
-            }
-        });
-
-        // ---------------------------------------------------------
-        // Physics Logic
-        // ---------------------------------------------------------
-
-        function degToRad(deg) { return deg * Math.PI / 180; }
-
-        class Particle {
-            constructor(x, y, vx, vy, color, radius, mass) {
-                this.x = x;
-                this.y = y;
-                this.vx = vx;
-                this.vy = vy;
-                this.color = color;
-                this.radius = radius;
-                this.mass = mass;
-                this.landed = false;
-                this.landX = 0;
-            }
-
-            update(dt) {
-                if (this.landed) return;
-
-                // Position update
-                this.x += this.vx * dt;
-                this.y += this.vy * dt;
-                
-                // Velocity update (Gravity)
-                this.vy -= g * dt;
-
-                // Ground collision detection
-                if (this.y < 0) {
-                    this.y = 0;
-                    this.landed = true;
-                    this.landX = this.x;
-                }
-            }
+      });
+      if (chkVec.checked && !inCM && phase === 'fly') {      // 質心速度＝仍在空中碎片的總動量 ÷ 總質量
+        let px = 0, py = 0; for (const f of s.frags) if (!f.landed) { px += f.m * f.vx; py += f.m * (f.vy - G * tau); }
+        drawVec(...VS.vc, c[0], c[1], px / s.M, py / s.M);
+      }
+      if (chkAid.checked) {
+        const r = camD * 0.0014;
+        if (two) {        // 兩碎片連線，質心依質量反比分割
+          s.frags.forEach((f, i) => setStick(sticks[i], c, pos[i], r));
+        } else if (free) { // 等速率飛散：碎片同在以質心為圓心、半徑 uτ 的圓上
+          const R = Math.hypot(s.frags[0].ux, s.frags[0].uy) * tau;
+          if (R > 0.1) { ring.visible = true; ring.position.set(c[0], c[1], 0); ring.scale.set(R, R, 1); }
+          if (inCM) s.frags.forEach((f, i) => setStick(sticks[i], c, pos[i], r * 0.7));
         }
-
-        // Simple Explosion Particle Class
-        class ExplosionParticle {
-            constructor(x, y) {
-                this.x = x;
-                this.y = y;
-                const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * 20 + 10;
-                this.vx = Math.cos(angle) * speed;
-                this.vy = Math.sin(angle) * speed;
-                this.alpha = 1.0;
-                this.decay = Math.random() * 0.05 + 0.02;
-            }
-            update(dt) {
-                this.x += this.vx * dt;
-                this.y += this.vy * dt;
-                this.alpha -= this.decay;
-            }
+        if (inCM && free && tv) {
+          const a = relGeo.attributes.position; let n = 0;
+          for (const f of s.frags) for (let k = 1; k * DOT_DT <= tau + 1e-9 && n < relN; k++) a.setXYZ(n++, c[0] + f.ux * k * DOT_DT, c[1] + f.uy * k * DOT_DT, 0);
+          a.needsUpdate = true; relGeo.setDrawRange(0, n); relPts.visible = n > 0;
         }
+      }
+    }
+  }
+  for (const l of labels) if (l.userData.lift) { l.position.y = l.userData.y0 ??= l.position.y; l.position.y += camD * 0.04; }
+  ticks.visible = heightMarker.visible = chkScale.checked;
+  const gap = camD > 1100 ? 200 : camD > 520 ? 100 : 50;    // 拉遠時減少刻度數字，避免重疊
+  for (const l of tickLabels) l.visible = l.userData.x % gap === 0;
+}
 
-        function calculateExplosion(proj) {
-            // Use cached params to ensure consistency
-            const m1_r = simParams.m1Ratio;
-            const m2_r = simParams.m2Ratio;
-            const v1_mag = simParams.v1;
-            const theta1 = simParams.theta1;
-            
-            // 質量計算 (總質量為 1.0)
-            const M = 1.0; 
-            const totalRatio = m1_r + m2_r;
-            const m1 = M * (m1_r / totalRatio);
-            const m2 = M * (m2_r / totalRatio);
+// ===== 相機：可用區域（扣掉控制面板）與自動取景 =====
+let kx = 0.4, ky = 0.3;
+function layoutViewport() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const pr = $('panel').getBoundingClientRect();
+  let l = 0, t = 0, r = W, b = H;
+  if (pr.width > W * 0.6) b = pr.top; else l = pr.right;
+  t += 50; l += 10; r -= 10; b -= 10;
+  const cx = (l + r) / 2, cy = (t + b) / 2, uw = r - l, uh = b - t;
+  const FW = 2 * Math.max(cx, W - cx), FH = 2 * Math.max(cy, H - cy);
+  camera.aspect = FW / FH;
+  camera.setViewOffset(FW, FH, cx > W / 2 ? 0 : FW - W, cy > H / 2 ? 0 : FH - H, W, H);
+  camera.updateProjectionMatrix();
+  const tv = Math.tan(camera.fov / 2 * DEG);
+  kx = tv * uw / FH; ky = tv * uh / FH;   // 可用區域半寬、半高（以 tan 表示）
+}
+// 固定螢幕大小的標籤在手機上縮小，避免遮住軌跡
+function scaleSprites() {
+  const k = window.innerWidth <= 700 ? 0.55 : 1;
+  scene.traverse(o => {
+    if (!o.isSprite || o.material.sizeAttenuation) return;
+    const b = o.userData.base ??= [o.scale.x, o.scale.y];
+    o.scale.set(b[0] * k, b[1] * k, 1);
+  });
+}
+function trajBox() {
+  const s = phase === 'idle' ? prev : shot;
+  let xmin = h0 > 0 ? -18 : -8, xmax = Math.max(25, s.ghost.x), ymax = Math.max(h0 + 10, h0 + s.b0.vy ** 2 / (2 * G));
+  for (const f of s.frags) { xmin = Math.min(xmin, f.hit.x - 4); xmax = Math.max(xmax, f.hit.x); ymax = Math.max(ymax, f.top); }
+  return new THREE.Box3(new THREE.Vector3(xmin, 0, -4), new THREE.Vector3(xmax + 4, ymax + 3, 11));
+}
+// 固定觀看方向，求最短距離與平移量，使整個方框落在可用區域內
+function solveFit(box, dir) {
+  const f = dir.clone().negate();
+  const r = new THREE.Vector3().crossVectors(f, Y_AXIS);
+  if (r.lengthSq() < 1e-6) r.set(1, 0, 0);
+  r.normalize();
+  const u = new THREE.Vector3().crossVectors(r, f).normalize();
+  const c = box.getCenter(new THREE.Vector3());
+  const Q = [];
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
+    Q.push([p.dot(r), p.dot(u), p.dot(f)]);
+  }
+  const KX = kx * 0.92, KY = ky * 0.92;
+  const feas = (s, idx, k) => {
+    let lo = -1e9, hi = 1e9;
+    for (const q of Q) {
+      const Z = q[2] + s; if (Z < 1) return null;
+      lo = Math.max(lo, q[idx] - k * Z); hi = Math.min(hi, q[idx] + k * Z);
+    }
+    return lo <= hi ? (lo + hi) / 2 : null;
+  };
+  let a = 1, b = 8000;
+  for (let i = 0; i < 50; i++) {
+    const m = (a + b) / 2;
+    if (feas(m, 0, KX) !== null && feas(m, 1, KY) !== null) b = m; else a = m;
+  }
+  const target = c.clone().addScaledVector(r, feas(b, 0, KX)).addScaledVector(u, feas(b, 1, KY));
+  return { pos: target.clone().addScaledVector(f, -b), target };
+}
+const SIDE_DIR = new THREE.Vector3(0, Math.sin(8 * DEG), Math.cos(8 * DEG));
+function fitView(tween, resetDir) {
+  const dir = resetDir ? SIDE_DIR.clone() : camera.position.clone().sub(controls.target).normalize();
+  const { pos, target } = solveFit(trajBox(), dir);
+  if (tween) {
+    camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, age: 0, dur: 0.9 };
+  } else {
+    camTween = null;
+    camera.position.copy(pos); controls.target.copy(target); controls.update();
+  }
+}
+function setViewUI(v) {
+  document.querySelectorAll('#segView button').forEach(x => x.classList.toggle('on', x.dataset.view === v));
+}
+function enterSideView(resetDir) { view = 'side'; setViewUI('side'); fitView(false, resetDir); }
+function cmNow() {
+  if (phase === 'idle') return [prev.xb, prev.yb];
+  return cmPos(shot, shot.t);
+}
+// 質心視角：相機與質心同步平移，距離取到第一片落地前所有碎片都在畫面內
+function enterCmView() {
+  view = 'cm'; camTween = null; setViewUI('cm');
+  const s = phase === 'idle' ? prev : shot, tau = s.tFirst - s.te;
+  let rx = 12, ry = 12;
+  for (const f of s.frags) { rx = Math.max(rx, Math.abs(f.ux) * tau + Math.abs(f.ux) * VEC_K); ry = Math.max(ry, Math.abs(f.uy) * tau + Math.abs(f.uy) * VEC_K); }
+  const d = Math.min(3500, Math.max(60, 1.12 * rx / kx, 1.12 * ry / ky)), c = cmNow();
+  lastCM = c;
+  controls.target.set(c[0], c[1], 0);
+  camera.position.copy(controls.target).addScaledVector(SIDE_DIR, d);
+  controls.update();
+}
+function updateCamera(dt) {
+  if (camTween) {
+    camTween.age += dt;
+    let k = Math.min(1, camTween.age / camTween.dur); k = k * k * (3 - 2 * k);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, k);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, k);
+    controls.update();
+    if (camTween.age >= camTween.dur) camTween = null;
+  } else if (view === 'cm') {
+    const c = cmNow(), dx = c[0] - lastCM[0], dy = c[1] - lastCM[1];
+    controls.target.x += dx; controls.target.y += dy; camera.position.x += dx; camera.position.y += dy;
+    lastCM = c; controls.update();
+  }
+  if (camera.position.y < 1) camera.position.y = 1;
+  const cd = camera.position.distanceTo(controls.target);
+  scene.fog.near = cd + 250; scene.fog.far = cd + 1800;
+}
 
-            const v_top_x = proj.vx; 
-            const v_top_y = 0; 
+// ===== 砲座外觀與發射高度 =====
+let platform = null;
+function setHeight(h) {
+  h0 = h;
+  const onGround = h === 0;
+  groundHole1.visible = pit1.visible = onGround; groundFlat.visible = !onGround;
+  sb1.position.y = onGround ? 0 : h - DECK_DROP;
+  cannon.root.position.y = h;
+  if (platform) { scene.remove(platform); platform.geometry.dispose(); platform = null; }
+  if (h > 0) {
+    const top = h - DECK_DROP;
+    platform = new THREE.Mesh(new THREE.BoxGeometry(EDGE_X - BACK_X, top, 20), [platSideMat, platSideMat, platTopMat, platSideMat, platSideMat, platSideMat]);
+    platform.position.set((EDGE_X + BACK_X) / 2, top / 2, 0);
+    scene.add(platform);
+  }
+  // 發射高度標示（屬於「距離刻度」）
+  while (heightMarker.children.length) {
+    const o = heightMarker.children.pop();
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+  }
+  if (h > 0) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, h, 0), new THREE.Vector3(0, h, 11), new THREE.Vector3(0, 0, 11)]);
+    const ln = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xffe94a, dashSize: 1.5, gapSize: 1 }));
+    ln.computeLineDistances();
+    heightMarker.add(ln);
+    const lab = makeLabel([{ t: 'h', it: true, serif: true, sz: 64 }, { t: ` = ${h} m`, sz: 52 }], '#ffe94a', 0.035);
+    lab.position.set(0, h / 2, 13);
+    heightMarker.add(lab);
+  }
+  document.querySelectorAll('#segH button').forEach(b => b.classList.toggle('on', Number(b.dataset.h) === h));
+}
 
-            const v1x = v1_mag * Math.cos(degToRad(theta1));
-            const v1y = v1_mag * Math.sin(degToRad(theta1));
+// ===== 起始條件 =====
+const ids = ['rV0', 'nV0', 'rTh', 'nTh', 'rVx', 'nVx', 'rVy', 'nVy', 'rTe', 'nTe', 'rU', 'nU', 'rPhi', 'nPhi'];
+const I = Object.fromEntries(ids.map(k => [k, $(k)]));
+function syncAng() { if (P.vx > 0 || P.vy > 0) ang = Math.atan2(P.vy, P.vx); }
+function setPolar(v0, th) { P.v0 = v0; P.th = th; P.vx = v0 * cosD(th); P.vy = v0 * sinD(th); syncAng(); }
+function setCart(vx, vy) {
+  P.vx = vx; P.vy = vy; P.v0 = Math.hypot(vx, vy);
+  const tol = 1e-9 * Math.max(1, vx, vy);
+  if (vx === 0 && vy === 0) { /* 角度維持原值 */ }
+  else if (vx === 0) P.th = 90;
+  else if (vy === 0) P.th = 0;
+  else if (Math.abs(4 * vy - 3 * vx) < tol) P.th = 37;   // vy : vx = 3 : 4
+  else if (Math.abs(3 * vy - 4 * vx) < tol) P.th = 53;   // vy : vx = 4 : 3
+  else P.th = Math.atan2(vy, vx) / DEG;
+  syncAng();
+}
+function refreshInputs() {
+  const v0m = Math.max(60, Math.ceil(P.v0)); I.rV0.max = I.nV0.max = v0m;   // 分量模式可能使 v₀ 超過 60
+  I.rV0.value = P.v0; I.nV0.value = fmt2(P.v0); I.rTh.value = P.th; I.nTh.value = fmtTh(P.th);
+  I.rVx.value = P.vx; I.nVx.value = fmt2(P.vx); I.rVy.value = P.vy; I.nVy.value = fmt2(P.vy);
+  $('derived').innerHTML = inputMode === 1
+    ? `→ v<sub>x</sub> = ${fmt2(P.vx)} m/s，v<sub>y</sub> = ${fmt2(P.vy)} m/s`
+    : `→ v<sub>0</sub> = ${fmt2(P.v0)} m/s，θ = ${fmtTh(P.th)}°`;
+  const r = curTe();
+  for (const e of [I.rTe, I.nTe]) { e.min = r.min; e.max = r.max; e.disabled = !r.ok; }
+  I.rTe.value = r.te; I.nTe.value = r.ok ? fmt2(r.te) : '';
+  document.querySelectorAll('#segTe button').forEach(b => b.classList.toggle('on', b.dataset.t === teMode));
+  const two = ex.n === 2, cap = Math.floor(uCap());
+  document.querySelectorAll('#segN button').forEach(b => b.classList.toggle('on', Number(b.dataset.n) === ex.n));
+  $('rowM').style.display = $('rowPhi').style.display = two ? 'flex' : 'none';
+  $('grpPreset').style.display = two ? 'block' : 'none';
+  $('lbU').innerHTML = two ? 'u<sub>1</sub> 大小' : 'u 大小';
+  $('sM1').value = ex.m1; $('sM2').value = ex.m2;
+  I.rU.max = I.nU.max = cap; I.rU.value = ex.u; I.nU.value = fmt2(ex.u);
+  I.rPhi.value = ex.phi; I.nPhi.value = fmt2(ex.phi);
+  document.querySelectorAll('#grpPreset button').forEach(b => b.classList.toggle('on', b.dataset.p === preset));
+  const F = fragU(ex), E = F.reduce((a, f) => a + 0.5 * f.m * (f.ux ** 2 + f.uy ** 2), 0);
+  $('fragInfo').innerHTML = two
+    ? `→ <span class="c2">u<sub>2</sub> = ${fmt2(Math.hypot(F[1].ux, F[1].uy))} m/s</span>，方向 ${fmt2((ex.phi + 180) % 360)}°（與 u<sub>1</sub> 反向）<br>爆炸使動能增加 ${fmt1(E)} J`
+    : `每片 1 kg，在鉛直面內向四周均勻飛散<br>爆炸使動能增加 ${fmt1(E)} J`;
+}
+function readNum(el) {
+  const v = parseFloat(el.value);
+  if (!isFinite(v)) { refreshInputs(); return null; }
+  return Math.min(Number(el.max), Math.max(Number(el.min), v));
+}
+// 滑桿：拖曳時即時更新預覽，放開後重新取景；數字框：輸入完成時更新
+function bind(r, n, set) {
+  I[r].addEventListener('input', () => { set(Number(I[r].value)); paramsChanged(false); });
+  I[r].addEventListener('change', () => { if (phase !== 'fly' && view === 'side') fitView(true, false); });
+  I[n].addEventListener('change', () => { const v = readNum(I[n]); if (v !== null) { set(v); paramsChanged(true); } });
+}
+bind('rV0', 'nV0', v => setPolar(v, P.th));
+bind('rTh', 'nTh', v => setPolar(P.v0, v));
+bind('rVx', 'nVx', v => setCart(v, P.vy));
+bind('rVy', 'nVy', v => setCart(P.vx, v));
+bind('rTe', 'nTe', v => { teMode = 'custom'; teVal = v; preset = null; });
+bind('rU', 'nU', v => { ex.u = v; preset = null; });
+bind('rPhi', 'nPhi', v => { ex.phi = v; preset = null; });
+const each = (sel, fn) => document.querySelectorAll(sel + ' button').forEach(b => b.addEventListener('click', () => fn(b)));
+each('#segTe', b => { teMode = b.dataset.t; if (teMode !== 'top') preset = null; paramsChanged(true); });
+each('#segN', b => {
+  const n = Number(b.dataset.n); if (n === ex.n) return;
+  if (n === 2) { ex.n = 2; choosePreset('rest'); if (!preset) paramsChanged(true); }
+  else { if (ex.n === 2) ex.u = 20; ex.n = n; preset = null; paramsChanged(true); }
+});
+each('#grpPreset', b => choosePreset(b.dataset.p));
+for (const k of ['m1', 'm2']) $('s' + k.toUpperCase()).addEventListener('change', e => { ex[k] = Number(e.target.value); paramsChanged(true); });
+each('#segInput', b => {
+  inputMode = Number(b.dataset.m);
+  document.querySelectorAll('#segInput button').forEach(x => x.classList.toggle('on', x === b));
+  $('inMode1').style.display = inputMode === 1 ? 'block' : 'none';
+  $('inMode2').style.display = inputMode === 2 ? 'block' : 'none';
+  refreshInputs();
+});
+each('#segH', b => { setHeight(Number(b.dataset.h)); scaleSprites(); paramsChanged(true); });
 
-            // Momentum Conservation
-            const v2x = (M * v_top_x - m1 * v1x) / m2;
-            const v2y = (0 - m1 * v1y) / m2;
+// ===== 其他 UI =====
+function setUI() {
+  const fly = phase === 'fly', hold = fly && (paused || frozen);
+  $('btnFire').textContent = hold ? '繼續' : fly ? '飛行中' : '發射';
+  $('btnFire').disabled = fly && !hold;
+  $('btnFire').classList.toggle('go', hold);
+  $('btnPause').disabled = !fly || hold;
+  document.querySelectorAll('#segH button').forEach(b => b.disabled = fly);
+}
+function resume() { paused = frozen = false; $('toast').classList.remove('show'); setUI(); }
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+each('#segView', b => { if (b.dataset.view === 'side') enterSideView(true); else enterCmView(); });
+each('#segScene', b => {
+  nightTarget = Number(b.dataset.sc);
+  document.querySelectorAll('#segScene button').forEach(x => x.classList.toggle('on', x === b));
+});
+each('#segSpeed', b => {
+  timeScale = Number(b.dataset.s);
+  document.querySelectorAll('#segSpeed button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('btnFire').addEventListener('click', fire);
+$('btnPause').addEventListener('click', () => { paused = true; setUI(); });
+$('btnReset').addEventListener('click', resetAll);
+$('btnFold').addEventListener('click', () => {
+  const f = $('panel').classList.toggle('fold'); $('btnFold').textContent = f ? '設定' : '收合';
+  layoutViewport(); if (view === 'side') fitView(true, false); else enterCmView();
+});
+chkRes.addEventListener('change', showCard);
 
-            return {
-                v1: { vx: v1x, vy: v1y, m: m1 },
-                v2: { vx: v2x, vy: v2y, m: m2 }
-            };
-        }
+function resetAll() {        // 清除場上所有物件與軌跡，保留目前的設定值
+  clearShotObjects();
+  if (shot) { dropPaths(shot); shot = null; }
+  while (history.length) dropPaths(history.pop());
+  for (const e of effects) { scene.remove(e.obj); e.obj.material.dispose(); }
+  effects.length = 0;
+  flashLight.intensity = muzzleLight.intensity = 0;
+  phase = 'idle'; paused = frozen = false; recoilAge = -1;
+  paramsChanged(false); showCard(); setUI();
+  if (view === 'side') enterSideView(true); else enterCmView();
+}
 
-        function createExplosionEffect(x, y) {
-            explosionParticles = [];
-            for(let i=0; i<30; i++) {
-                explosionParticles.push(new ExplosionParticle(x, y));
-            }
-        }
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  for (const m of lineMats) m.resolution.set(window.innerWidth, window.innerHeight);
+  layoutViewport(); scaleSprites();
+  if (view === 'side') fitView(false, false);
+});
 
-        function resetSimulation() {
-            stopSimulation();
-            time = 0;
-            hasExploded = false;
-            isPaused = false;
-            pauseBtn.innerText = "暫停";
-            pauseBtn.disabled = true; // Disable pause when reset
-            
-            displays.time.innerText = "0.00";
-            displays.state.innerText = "準備發射";
-            displays.cm.innerText = "計算中";
-            displays.p1.innerText = "計算中";
-            displays.p2.innerText = "計算中";
+// ===== 主迴圈 =====
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) {
+    const T = dt * timeScale, n = Math.max(1, Math.ceil(T * 240));
+    for (let i = 0; i < n && !frozen; i++) step(T / n);
+    updateEffects(T);        // 定格時閃光與煙霧仍會散去
+  }
+  updateCamera(dt);
+  updateScene();
+  updateDayNight(dt);
+  renderer.render(scene, camera);
+}
 
-            trails = { projectile: [], frag1: [], frag2: [], cm: [] };
-            explosionParticles = [];
-
-            // Read inputs for initial setup
-            const v0 = parseFloat(inputs.v0.value);
-            const theta0 = parseFloat(inputs.theta0.value);
-            const vx0 = v0 * Math.cos(degToRad(theta0));
-            const vy0 = v0 * Math.sin(degToRad(theta0));
-
-            projectile = new Particle(0, 0, vx0, vy0, '#9ca3af', 6, 1.0); 
-            centerOfMass = new Particle(0, 0, vx0, vy0, 'rgba(0,0,0,0)', 4, 1.0); // Invisible initially
-            
-            // Push initial points
-            trails.projectile.push({x:0, y:0});
-            trails.cm.push({x:0, y:0});
-            
-            fragment1 = null;
-            fragment2 = null;
-
-            // Auto-calculate scale based on physics params
-            const maxRange = (v0 * v0 * Math.sin(degToRad(2 * theta0))) / g;
-            const estimatedWidth = maxRange * 1.5; 
-            let calculatedScale = Math.min((canvas.width - 100) / estimatedWidth, 15);
-            if (calculatedScale < 0.1) calculatedScale = 0.1;
-            
-            // Set scale and update slider UI
-            scale = calculatedScale;
-            scaleSlider.value = scale.toFixed(1);
-            scaleValueDisplay.innerText = scale.toFixed(1);
-
-            drawScene();
-        }
-
-        function startSimulation() {
-            isRunning = true;
-            pauseBtn.disabled = false; // Enable pause button
-            lastTime = performance.now();
-            
-            // Cache Simulation Parameters
-            simParams = {
-                v0: parseFloat(inputs.v0.value),
-                theta0: parseFloat(inputs.theta0.value),
-                m1Ratio: parseFloat(inputs.mass1.value),
-                m2Ratio: parseFloat(inputs.mass2.value),
-                v1: parseFloat(inputs.v1.value),
-                theta1: parseFloat(inputs.theta1.value),
-                v0_y: parseFloat(inputs.v0.value) * Math.sin(degToRad(parseFloat(inputs.theta0.value)))
-            };
-
-            animationId = requestAnimationFrame(animate);
-        }
-
-        function stopSimulation() {
-            isRunning = false;
-            isPaused = false;
-            pauseBtn.disabled = true;
-            cancelAnimationFrame(animationId);
-        }
-
-        let lastTime = 0;
-        
-        function animate() {
-            if (!isRunning) return;
-            
-            // Check Pause state
-            if (isPaused) {
-                // Keep requesting frames to allow UI updates (if we add interactions) 
-                // but don't advance physics time.
-                // We need to update lastTime so when we resume, dt isn't huge.
-                lastTime = performance.now(); 
-                animationId = requestAnimationFrame(animate);
-                return;
-            }
-
-            const now = performance.now();
-            let dt = (now - lastTime) / 1000;
-            lastTime = now;
-
-            if (dt > 0.05) dt = 0.05;
-            if (dt < 0) dt = 0;
-
-            time += dt;
-            displays.time.innerText = time.toFixed(2);
-
-            const t_peak = simParams.v0_y / g;
-
-            // Update Explosion Particles if active
-            if (explosionParticles.length > 0) {
-                for (let i = explosionParticles.length - 1; i >= 0; i--) {
-                    explosionParticles[i].update(dt);
-                    if (explosionParticles[i].alpha <= 0) {
-                        explosionParticles.splice(i, 1);
-                    }
-                }
-            }
-
-            if (!hasExploded) {
-                if (time >= t_peak) {
-                    hasExploded = true;
-                    displays.state.innerText = "💥 爆炸!";
-                    
-                    const peakX = projectile.vx * t_peak;
-                    const peakY = simParams.v0_y * t_peak - 0.5 * g * t_peak * t_peak;
-                    
-                    projectile.x = peakX;
-                    projectile.y = peakY;
-                    centerOfMass.x = peakX;
-                    centerOfMass.y = peakY;
-
-                    const result = calculateExplosion(projectile);
-                    
-                    // Trigger Explosion Effect
-                    createExplosionEffect(peakX, peakY);
-
-                    // Fragment 1 is now Green (#22c55e)
-                    fragment1 = new Particle(peakX, peakY, result.v1.vx, result.v1.vy, '#22c55e', 5, result.v1.m);
-                    // Fragment 2 Blue
-                    fragment2 = new Particle(peakX, peakY, result.v2.vx, result.v2.vy, '#2563eb', 5, result.v2.m);
-
-                    displays.p2.innerText = `Vx=${result.v2.vx.toFixed(1)}, Vy=${result.v2.vy.toFixed(1)}`;
-                    
-                    trails.projectile.push({x: peakX, y: peakY});
-                    trails.cm.push({x: peakX, y: peakY}); 
-
-                } else {
-                    displays.state.innerText = "上升中";
-                    projectile.update(dt);
-                    centerOfMass.update(dt);
-                    
-                    const lastP = trails.projectile[trails.projectile.length-1];
-                    if (Math.hypot(projectile.x - lastP.x, projectile.y - lastP.y) > 0.2) {
-                        trails.projectile.push({x: projectile.x, y: projectile.y});
-                        trails.cm.push({x: centerOfMass.x, y: centerOfMass.y});
-                    }
-                }
-            } else {
-                fragment1.update(dt);
-                fragment2.update(dt);
-                
-                // 質心位置計算
-                const totalM = fragment1.mass + fragment2.mass;
-                centerOfMass.x = (fragment1.x * fragment1.mass + fragment2.x * fragment2.mass) / totalM;
-                centerOfMass.y = (fragment1.y * fragment1.mass + fragment2.y * fragment2.mass) / totalM;
-
-                // Trail updates
-                const lastF1 = trails.frag1.length > 0 ? trails.frag1[trails.frag1.length-1] : {x: fragment1.x, y: fragment1.y};
-                if (trails.frag1.length === 0 || Math.hypot(fragment1.x - lastF1.x, fragment1.y - lastF1.y) > 0.2) {
-                    if(!fragment1.landed) trails.frag1.push({x: fragment1.x, y: fragment1.y});
-                }
-
-                const lastF2 = trails.frag2.length > 0 ? trails.frag2[trails.frag2.length-1] : {x: fragment2.x, y: fragment2.y};
-                if (trails.frag2.length === 0 || Math.hypot(fragment2.x - lastF2.x, fragment2.y - lastF2.y) > 0.2) {
-                    if(!fragment2.landed) trails.frag2.push({x: fragment2.x, y: fragment2.y});
-                }
-                
-                // CM Trail Update
-                const lastCM = trails.cm[trails.cm.length-1];
-                if (Math.hypot(centerOfMass.x - lastCM.x, centerOfMass.y - lastCM.y) > 0.2) {
-                    trails.cm.push({x: centerOfMass.x, y: centerOfMass.y});
-                }
-
-                // 只有當「兩個碎片都落地」才算結束
-                if (fragment1.landed && fragment2.landed) {
-                    displays.state.innerText = "落地完成";
-                    stopSimulation();
-                    pauseBtn.disabled = true; // Disable pause on finish
-                    displays.cm.innerText = `最終落距: ${centerOfMass.x.toFixed(1)}m`;
-                    displays.p1.innerText = `落距: ${fragment1.landX.toFixed(1)}m`;
-                    displays.p2.innerText = `落距: ${fragment2.landX.toFixed(1)}m`;
-                }
-            }
-
-            drawScene();
-            
-            if(isRunning) {
-                animationId = requestAnimationFrame(animate);
-            }
-        }
-
-        // ---------------------------------------------------------
-        // Drawing Logic
-        // ---------------------------------------------------------
-        function drawScene() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            ctx.save();
-            ctx.translate(origin.x, origin.y);
-            ctx.scale(scale, -scale); 
-            
-            // Ground (Changed to Black)
-            ctx.fillStyle = '#000000'; 
-            ctx.fillRect(-10, -2, canvas.width/scale + 20, 2);
-            
-            // Grid
-            ctx.strokeStyle = '#e5e7eb';
-            ctx.lineWidth = 1 / scale;
-            for(let i=0; i<canvas.width/scale; i+=10) {
-                ctx.beginPath();
-                ctx.moveTo(i, 0);
-                ctx.lineTo(i, canvas.height/scale);
-                ctx.stroke();
-            }
-
-            function drawTrail(points, color, dashed = false, width = 3) {
-                if (points.length < 2) return;
-                ctx.beginPath();
-                ctx.strokeStyle = color;
-                ctx.lineWidth = width / scale; 
-                ctx.lineCap = 'round';
-                
-                if (dashed) {
-                    ctx.setLineDash([10/scale, 10/scale]);
-                } else {
-                    ctx.setLineDash([]);
-                }
-                
-                ctx.moveTo(points[0].x, points[0].y);
-                for(let i=1; i<points.length; i++) {
-                    ctx.lineTo(points[i].x, points[i].y);
-                }
-                ctx.stroke();
-                ctx.setLineDash([]); 
-            }
-
-            // 1. Draw Projectile Trail (Bottom layer)
-            drawTrail(trails.projectile, '#9ca3af', false, 4);
-
-            if (hasExploded) {
-                // Draw connecting line between fragments and CM
-                if (fragment1 && fragment2 && centerOfMass) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = '#a855f7'; // Purple
-                    ctx.lineWidth = 1.5 / scale;
-                    ctx.setLineDash([5/scale, 5/scale]);
-                    
-                    ctx.moveTo(fragment1.x, fragment1.y);
-                    // Draw to Frag 2 (CM will naturally be on this line)
-                    ctx.lineTo(fragment2.x, fragment2.y);
-                    
-                    ctx.stroke();
-                    ctx.setLineDash([]); // Reset dash
-                }
-
-                // 2. Draw Fragments
-                // Frag 1 Green (#22c55e)
-                drawTrail(trails.frag1, '#22c55e');
-                drawTrail(trails.frag2, '#60a5fa');
-                
-                // Explosion Marker (Only briefly at start of explosion)
-                const peakPt = trails.projectile[trails.projectile.length-1];
-                ctx.fillStyle = "#fbbf24";
-                ctx.beginPath();
-                ctx.arc(peakPt.x, peakPt.y, 10/scale, 0, Math.PI*2);
-                ctx.fill();
-            }
-
-            // 3. Draw CM Trail (Top layer, Dashed, Red #ef4444)
-            drawTrail(trails.cm, '#ef4444', true, 3);
-
-            function drawBall(p) {
-                if (!p) return;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.radius / scale * 2, 0, Math.PI * 2);
-                ctx.fillStyle = p.color;
-                ctx.fill();
-                // Add border to balls for better visibility
-                ctx.lineWidth = 1/scale;
-                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-                ctx.stroke();
-            }
-
-            // 4. Draw Explosion Particles
-            if (explosionParticles.length > 0) {
-                for (let p of explosionParticles) {
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, (3 / scale), 0, Math.PI * 2);
-                    ctx.fillStyle = `rgba(255, 100, 0, ${p.alpha})`;
-                    ctx.fill();
-                }
-            }
-
-            if (!hasExploded) {
-                drawBall(projectile);
-            } else {
-                drawBall(fragment1);
-                drawBall(fragment2);
-                
-                // Draw CM ball
-                if (centerOfMass) {
-                    ctx.beginPath();
-                    ctx.arc(centerOfMass.x, centerOfMass.y, 4 / scale * 2, 0, Math.PI * 2);
-                    // CM Ball slightly reddish grey
-                    ctx.fillStyle = 'rgba(239, 68, 68, 0.5)'; 
-                    ctx.fill();
-                    ctx.strokeStyle = '#991b1b';
-                    ctx.setLineDash([2/scale, 2/scale]);
-                    ctx.stroke();
-                    ctx.setLineDash([]);
-                }
-            }
-
-            ctx.restore();
-
-            // ----------------------------------------------------------------
-            // Draw Labels (Screen Space - No Scale Transform)
-            // ----------------------------------------------------------------
-            ctx.font = "bold 14px Arial";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "bottom";
-
-            // Helper to get screen coords
-            const toScreenX = (val) => origin.x + val * scale;
-            const toScreenY = (val) => origin.y - val * scale;
-
-            if (!hasExploded && projectile) {
-                // Label for Original Projectile
-                ctx.fillStyle = "#4b5563"; // Grey text
-                ctx.fillText("砲彈", toScreenX(projectile.x), toScreenY(projectile.y) - 15);
-            } 
-            else if (hasExploded) {
-                // Label for Fragments
-                if (fragment1) {
-                    ctx.fillStyle = "#15803d"; // Green text
-                    ctx.fillText("碎片1", toScreenX(fragment1.x), toScreenY(fragment1.y) - 15);
-                }
-                if (fragment2) {
-                    ctx.fillStyle = "#1d4ed8"; // Blue text
-                    ctx.fillText("碎片2", toScreenX(fragment2.x), toScreenY(fragment2.y) - 15);
-                }
-
-                // Label for CM
-                ctx.fillStyle = "#b91c1c"; // Dark Red Text
-                ctx.fillText("CM", toScreenX(centerOfMass.x), toScreenY(centerOfMass.y) - 15);
-            }
-        }
-
-        resizeCanvas();
-        resetSimulation();
-
-    </script>
+setHeight(0);
+layoutViewport();
+paramsChanged(false);
+layoutViewport();
+setUI();
+scaleSprites();
+enterSideView(true);
+animate();
+</script>
 </body>
-
 </html>
