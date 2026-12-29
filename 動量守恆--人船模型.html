@@ -1,972 +1,1134 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高中物理：動量守恆虛擬實驗室</title>
-    <style>
-        :root {
-            --primary: #3b82f6;
-            --secondary: #10b981;
-            --accent: #f59e0b;
-            --bg: #f3f4f6;
-            --panel-bg: #ffffff;
-            --text: #1f2937;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        /* Header & Tabs */
-        header {
-            width: 100%;
-            background-color: #1e3a8a;
-            color: white;
-            padding: 1rem 0;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            text-align: center;
-        }
-
-        h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
-        .subtitle { font-size: 0.9rem; opacity: 0.8; margin-top: 5px; }
-
-        .tabs {
-            display: flex;
-            justify-content: center;
-            margin-top: 1rem;
-            gap: 1rem;
-        }
-
-        .tab-btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: white;
-            padding: 0.5rem 1.5rem;
-            border-radius: 20px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 1rem;
-        }
-
-        .tab-btn:hover { background: rgba(255,255,255,0.2); }
-        .tab-btn.active {
-            background: white;
-            color: #1e3a8a;
-            font-weight: bold;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-
-        /* Main Container */
-        .container {
-            width: 95%;
-            max-width: 1000px;
-            margin: 20px auto;
-            background: var(--panel-bg);
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* Canvas Area */
-        .canvas-wrapper {
-            position: relative;
-            width: 100%;
-            height: 400px;
-            background: linear-gradient(to bottom, #e0f2fe 0%, #fff 80%, #f0fdf4 80%); /* Sky to ground hint */
-            border-bottom: 1px solid #e5e7eb;
-            cursor: default;
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            touch-action: none; /* Prevent scroll on touch devices */
-        }
-
-        /* Controls Area */
-        .controls {
-            padding: 20px;
-            background-color: #fafafa;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            align-items: start;
-        }
-
-        .control-group {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
-        }
-
-        .control-group h3 {
-            margin: 0 0 10px 0;
-            font-size: 1rem;
-            color: #4b5563;
-            border-bottom: 2px solid var(--primary);
-            padding-bottom: 5px;
-            display: inline-block;
-        }
-
-        .input-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-            font-size: 0.9rem;
-        }
-
-        .input-row label { flex: 1; }
-        .input-row input[type="range"] { flex: 1.5; margin: 0 10px; }
-        .input-row span { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
-        .input-row input[type="checkbox"] { width: auto; margin-right: 10px; }
-
-        button.action-btn {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        button.action-btn:hover { background-color: #2563eb; }
-        button.action-btn.secondary { background-color: #6b7280; }
-        button.action-btn.secondary:hover { background-color: #4b5563; }
-        
-        button.action-btn.stop { background-color: #dc2626; }
-        button.action-btn.stop:hover { background-color: #b91c1c; }
-
-        /* Physics Info Box */
-        .physics-info {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(255, 255, 255, 0.9);
-            padding: 10px;
-            border-radius: 6px;
-            font-size: 0.85rem;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            pointer-events: none;
-            user-select: none;
-        }
-
-        .physics-info div { margin-bottom: 4px; }
-        .highlight { color: var(--primary); font-weight: bold; }
-
-        /* Tooltip */
-        .tooltip {
-            position: absolute;
-            background: rgba(0,0,0,0.7);
-            color: white;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-
-        /* Scenes Visibility */
-        .scene { display: none; }
-        .scene.active { display: block; }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系統質心的運動</title>
+<style>
+:root{
+  --bg:#000; --panel:#0d1016; --card:#151a23; --line:#262d3b;
+  --txt:#e6e9ef; --mut:#8a93a5; --acc:#ffd54a;
+  --p1:#ff8a3d; --p2:#4fb3ff; --cart:#b9e37a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding:8px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.5px}
+header .sub{color:var(--mut);font-size:13px}
+header .credit{margin-left:auto;color:var(--mut);font-size:12px}
+#main,#main2{flex:1;min-height:0}
+.pane{display:none}.pane.on{display:flex}
+.tabs{display:flex;gap:6px}
+.tabs button{background:#151a23;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.tabs button.on{background:#2b3a52;color:#fff;border-color:#4a6286;font-weight:700}
+#stage,#stage2{flex:1;position:relative;min-width:0}
+#cv,#cv2{display:block;width:100%;height:100%}
+#side,#side2{width:370px;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:10px 12px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.ttl{font-weight:700;font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ttl .state{margin-left:auto;font-weight:400;font-size:12px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.row{display:flex;gap:6px}
+.btn{flex:1;background:#1f2632;color:var(--txt);border:1px solid #344055;border-radius:8px;padding:7px 4px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#28313f}
+.btn.on{background:#3a3115;border-color:var(--acc);color:var(--acc)}
+.btn.go{border-color:#3f6d4a}
+.btn.stop{border-color:#7a3a3a}
+.hint{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.45}
+.seg{display:flex;border:1px solid #344055;border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:#1a202a;color:var(--mut);border:none;padding:7px;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:#2b3a52;color:#fff;font-weight:700}
+.sl{margin:6px 0 8px}
+.sl .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.sl .lab b{color:var(--acc);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0;cursor:pointer}
+.chk input{accent-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 3px;text-align:right;border-bottom:1px solid #222a37}
+th{color:var(--mut);font-weight:400}
+td:first-child,th:first-child{text-align:left}
+tr.sum td{color:var(--acc);font-weight:600;border-bottom:none}
+.formula{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.formula b{color:var(--acc)}
+.dis{opacity:.4;pointer-events:none}
+@media (max-width:900px){
+  #app{height:auto}
+  #main,#main2{flex-direction:column}
+  #stage,#stage2{height:58vh;min-height:300px}
+  #side,#side2{width:100%;border-left:none;border-top:1px solid var(--line)}
+  header .credit{margin-left:0}
+}
+</style>
 </head>
 <body>
+<div id="app">
+  <header>
+    <h1>系統質心的運動</h1>
+    <nav class="tabs">
+      <button data-tab="1" class="on">① 人在平台車上走動</button>
+      <button data-tab="2">② 小球在碗內滑落</button>
+    </nav>
+    <span class="sub" id="subTxt">光滑地面・忽略輪子摩擦與轉動慣量・取向右為正</span>
+    <span class="credit">臺中二中 阿發老師 設計</span>
+  </header>
+  <div id="main" class="pane on">
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <aside id="side">
+      <section class="card">
+        <div class="row">
+          <button id="btnPause" class="btn">⏸ 暫停</button>
+          <button id="btnSlow" class="btn">🐢 慢動作</button>
+          <button id="btnReset" class="btn">↺ 重置</button>
+        </div>
+        <div class="hint">空白鍵：暫停／啟動　慢動作 = 0.25 倍速</div>
+      </section>
 
-<header>
-    <h1>高中物理模擬實驗室</h1>
-    <div class="subtitle">動量守恆與質心運動</div>
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('scene1')">實驗一：人船模型</button>
-        <button class="tab-btn" onclick="switchTab('scene2')">實驗二：滑塊曲面</button>
-    </div>
-</header>
+      <section class="card">
+        <div class="ttl">速度基準</div>
+        <div class="seg" id="refSeg">
+          <button data-ref="ground" class="on">相對地面</button>
+          <button data-ref="cart">相對車</button>
+        </div>
+        <div class="hint" id="refHint"></div>
+      </section>
 
-<div class="container">
-    <!-- Scene 1: Man and Cart -->
-    <div id="scene1" class="scene active">
-        <div class="canvas-wrapper">
-            <canvas id="canvas1"></canvas>
-            <div class="physics-info" id="info1">
-                <div>系統總動量: 0 kg·m/s</div>
-                <div>質心位置: 固定 (無外力)</div>
-                <div style="color: #666; margin-top:5px; font-style:italic;">提示：滑鼠可拖曳人物，亦可拖曳下方紫色箭頭標記</div>
-            </div>
-            <div id="tooltip1" class="tooltip"></div>
+      <section class="card" id="card0">
+        <div class="ttl"><span class="dot" style="background:var(--p1)"></span>人 1（前道）<span class="state" id="st0">站立</span></div>
+        <div class="sl"><div class="lab"><span>質量 m₁</span><b><span id="m0v">50</span> kg</b></div>
+          <input type="range" id="m0" min="30" max="100" step="1" value="50"></div>
+        <div class="sl"><div class="lab"><span>速率</span><b><span id="s0v">2.0</span> m/s</b></div>
+          <input type="range" id="s0" min="0.5" max="4" step="0.1" value="2.0"></div>
+        <div class="row">
+          <button class="btn go" data-p="0" data-dir="-1">◀ 向左走</button>
+          <button class="btn stop" data-p="0" data-dir="0">■ 停止</button>
+          <button class="btn go" data-p="0" data-dir="1">向右走 ▶</button>
         </div>
-        <div class="controls">
-            <div class="control-group">
-                <h3>角色設定</h3>
-                <div class="input-row">
-                    <label><input type="checkbox" id="checkManL" checked> 左側人物 (乙)</label>
-                </div>
-                <div class="input-row">
-                    <label>質量 (m1)</label>
-                    <input type="range" id="massManL" min="20" max="120" value="50">
-                    <span id="valMassManL">50kg</span>
-                </div>
-                <div class="input-row">
-                    <label><input type="checkbox" id="checkManR" checked> 右側人物 (甲)</label>
-                </div>
-                <div class="input-row">
-                    <label>質量 (m2)</label>
-                    <input type="range" id="massManR" min="20" max="120" value="80">
-                    <span id="valMassManR">80kg</span>
-                </div>
-            </div>
-            <div class="control-group">
-                <h3>台車設定</h3>
-                <div class="input-row">
-                    <label>台車質量 (M)</label>
-                    <input type="range" id="massCart" min="10" max="200" value="40">
-                    <span id="valMassCart">40kg</span>
-                </div>
-                <div class="input-row">
-                    <label><input type="checkbox" id="showCM" checked> 顯示質心線 (CM)</label>
-                </div>
-                <button class="action-btn secondary" onclick="sim1.resetPositions()">重置位置</button>
-            </div>
-        </div>
-    </div>
+        <label class="chk" id="halfWrap" style="margin-top:8px"><input type="checkbox" id="halfOn"> 走一半車身（停在車中央）</label>
+        <div class="hint" id="halfHint" style="display:none">加入人 2 時此開關無作用</div>
+      </section>
 
-    <!-- Scene 2: Bowl and Ball -->
-    <div id="scene2" class="scene">
-        <div class="canvas-wrapper">
-            <canvas id="canvas2"></canvas>
-            <div class="physics-info" id="info2">
-                <div>水平動量守恆</div>
-                <div>力學能守恆</div>
-                <div>球速度: <span id="vBall">0.0</span> m/s</div>
-                <div>質心位置: 固定</div>
-                <div style="color: #666; margin-top:5px; font-style:italic;">提示：下方紫色箭頭標記可拖曳</div>
-            </div>
+      <section class="card" id="card1">
+        <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="p2on"> <b>加入人 2（後道）</b></label>
+        <div id="p2box" class="dis">
+          <div class="ttl"><span class="dot" style="background:var(--p2)"></span>人 2（後道）<span class="state" id="st1">站立</span></div>
+          <div class="sl"><div class="lab"><span>質量 m₂</span><b><span id="m1v">50</span> kg</b></div>
+            <input type="range" id="m1" min="30" max="100" step="1" value="50"></div>
+          <div class="sl"><div class="lab"><span>速率</span><b><span id="s1v">2.0</span> m/s</b></div>
+            <input type="range" id="s1" min="0.5" max="4" step="0.1" value="2.0"></div>
+          <div class="row">
+            <button class="btn go" data-p="1" data-dir="-1">◀ 向左走</button>
+            <button class="btn stop" data-p="1" data-dir="0">■ 停止</button>
+            <button class="btn go" data-p="1" data-dir="1">向右走 ▶</button>
+          </div>
+          <div class="ttl" style="margin:12px 0 6px">兩人同時</div>
+          <div class="row">
+            <button class="btn go" data-both="ll" title="兩人同時向左">◀◀ 同向左</button>
+            <button class="btn go" data-both="rr" title="兩人同時向右">▶▶ 同向右</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn go" data-both="in" title="兩人同時往對方走">▶◀ 相向</button>
+            <button class="btn go" data-both="out" title="兩人同時背對對方走">◀▶ 背向</button>
+            <button class="btn stop" data-both="stop">■ 全停</button>
+          </div>
         </div>
-        <div class="controls">
-            <div class="control-group">
-                <h3>系統參數</h3>
-                <div class="input-row">
-                    <label>小鋼珠質量 (m)</label>
-                    <input type="range" id="massBall" min="1" max="20" value="5">
-                    <span id="valMassBall">5kg</span>
-                </div>
-                <div class="input-row">
-                    <label>半圓碗質量 (M)</label>
-                    <input type="range" id="massBowl" min="5" max="100" value="20">
-                    <span id="valMassBowl">20kg</span>
-                </div>
-                <div class="input-row">
-                    <label>碗半徑 (R)</label>
-                    <input type="range" id="radiusBowl" min="2" max="5" step="0.5" value="3">
-                    <span id="valRadiusBowl">3m</span>
-                </div>
-            </div>
-            <div class="control-group">
-                <h3>操作控制</h3>
-                <button class="action-btn" id="btnStart2" onclick="sim2.toggleAnimation()">開始釋放</button>
-                <button class="action-btn secondary" onclick="sim2.reset()">重置系統</button>
-                <div style="margin-top:10px; font-size:0.9rem; color:#666;">
-                    * 假設地面光滑，無摩擦力。<br>
-                    * 紅色虛線為系統共同質心 (CM)。
-                </div>
-            </div>
+      </section>
+
+      <section class="card">
+        <div class="ttl"><span class="dot" style="background:var(--cart)"></span>平台車</div>
+        <div class="sl"><div class="lab"><span>質量 M</span><b><span id="Mv">100</span> kg</b></div>
+          <input type="range" id="M" min="20" max="300" step="5" value="100"></div>
+        <div class="sl"><div class="lab"><span>平台長度 L（兩端站立點間距）</span><b><span id="Lv">10.0</span> m</b></div>
+          <input type="range" id="L" min="3" max="12" step="0.5" value="10"></div>
+        <div class="hint">人站在平台兩端（視為質點），相對車可走滿 L；車板兩端各多畫 0.35 m 供站立。調整質量、平台長度或人數時，會自動重置位置。</div>
+      </section>
+
+      <section class="card">
+        <div class="ttl">顯示</div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" id="shMom" checked> 動量箭頭</label>
+          <label class="chk"><input type="checkbox" id="shDisp" checked> 位移標示</label>
+          <label class="chk"><input type="checkbox" id="shGhost" checked> 起始位置</label>
+          <label class="chk"><input type="checkbox" id="shCms" checked> 各物體質心</label>
         </div>
-    </div>
+      </section>
+
+      <section class="card">
+        <div class="ttl">即時數據</div>
+        <table>
+          <thead><tr><th></th><th>v 對地<br>(m/s)</th><th>v 相對車<br>(m/s)</th><th>p<br>(kg·m/s)</th><th>Δx<br>(m)</th></tr></thead>
+          <tbody>
+            <tr id="tr0"><td style="color:var(--p1)">人 1</td><td id="v0">0.00</td><td id="u0">0.00</td><td id="pp0">0.0</td><td id="d0">0.00</td></tr>
+            <tr id="tr1"><td style="color:var(--p2)">人 2</td><td id="v1">0.00</td><td id="u1">0.00</td><td id="pp1">0.0</td><td id="d1">0.00</td></tr>
+            <tr><td style="color:var(--cart)">車</td><td id="vc">0.00</td><td>—</td><td id="pc">0.0</td><td id="dc">0.00</td></tr>
+            <tr class="sum"><td>合計</td><td colspan="2" style="text-align:right">Σp =</td><td id="ptot">0.0</td><td></td></tr>
+          </tbody>
+        </table>
+        <div class="formula" id="fml"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ================= 分頁二：小球在碗內滑落 ================= -->
+  <div id="main2" class="pane">
+    <div id="stage2"><canvas id="cv2"></canvas></div>
+    <aside id="side2">
+      <section class="card">
+        <div class="row">
+          <button id="b2Release" class="btn go">⬇ 釋放</button>
+          <button id="b2Pause" class="btn">⏸ 暫停</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="b2Slow" class="btn">🐢 慢動作</button>
+          <button id="b2Reset" class="btn">↺ 重置</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="b2Frame" class="btn">⏭ 下一格</button>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="b2BotOn"> 小球到碗底自動暫停</label>
+        <label class="chk"><input type="checkbox" id="b2FrameMode"> 逐格模式（空白鍵每按一下前進 0.01 秒）</label>
+        <div class="hint">空白鍵：暫停／繼續（尚未釋放時按空白鍵＝釋放）　慢動作 = 0.25 倍速<br>→ 鍵或「下一格」：前進一格（一般 1/60 秒、慢動作 1/240 秒；逐格模式固定 0.01 秒）</div>
+      </section>
+
+      <section class="card">
+        <div class="ttl">參數</div>
+        <div class="sl"><div class="lab"><span>碗的質量 M</span><b><span id="b2Mv">2.0</span> kg</b></div>
+          <input type="range" id="b2M" min="0.5" max="10" step="0.1" value="2"></div>
+        <div class="sl"><div class="lab"><span>小球質量 m</span><b><span id="b2mv">1.0</span> kg</b></div>
+          <input type="range" id="b2m" min="0.1" max="5" step="0.1" value="1"></div>
+        <div class="sl"><div class="lab"><span>半徑 R（球心軌道）</span><b><span id="b2Rv">1.00</span> m</b></div>
+          <input type="range" id="b2R" min="0.5" max="2" step="0.05" value="1"></div>
+        <div class="sl"><div class="lab"><span>起始角度 θ₀（與鉛直線夾角）</span><b><span id="b2Tv">90</span>°</b></div>
+          <input type="range" id="b2T" min="10" max="90" step="1" value="90"></div>
+        <div class="hint">光滑地面、碗內壁光滑，小球視為質點（只滑動不滾動）。調整滑桿會重置，小球回到左側起始位置。</div>
+      </section>
+
+      <section class="card">
+        <div class="ttl">顯示</div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" id="b2shDisp" checked> 位移標示</label>
+          <label class="chk"><input type="checkbox" id="b2shGhost" checked> 起始位置</label>
+          <label class="chk"><input type="checkbox" id="b2shCms" checked> 各物體質心</label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="ttl">即時數據</div>
+        <table>
+          <thead><tr><th></th><th>vx<br>(m/s)</th><th>vy<br>(m/s)</th><th>Δx<br>(m)</th><th>Δy<br>(m)</th></tr></thead>
+          <tbody>
+            <tr><td style="color:#9fb4cc">碗</td><td id="b2vX">0.00</td><td>0.00</td><td id="b2dX">0.00</td><td>0.00</td></tr>
+            <tr><td style="color:#ff9a3d">小球</td><td id="b2vbx">0.00</td><td id="b2vby">0.00</td><td id="b2dbx">0.00</td><td id="b2dby">0.00</td></tr>
+            <tr class="sum"><td>系統質心</td><td id="b2vcx">0.00</td><td id="b2vcy">0.00</td><td id="b2dcx">0.00</td><td id="b2dcy">0.00</td></tr>
+          </tbody>
+        </table>
+        <div class="formula" id="b2fml"></div>
+      </section>
+
+      <section class="card">
+        <div class="ttl" id="b2thTtl">小球到碗底時（理論值）</div>
+        <div class="formula" id="b2theory"></div>
+      </section>
+    </aside>
+  </div>
 </div>
 
 <script>
-/**
- * 物理模擬核心邏輯
- * * 1. 人船模型 (CartSimulation): 基於質心守恆公式 (靜態/幾何變換)
- * 2. 滑塊曲面 (BowlSimulation): 基於運動方程式 (動態/數值積分)
- */
-
-// --- 通用工具 ---
-function getMousePos(canvas, evt) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-        x: evt.clientX - rect.left,
-        y: evt.clientY - rect.top
-    };
-}
-
-// --- 模擬一：人船模型 (Man & Cart) ---
-class CartSimulation {
-    constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
-        
-        // 物理參數 (SI單位)
-        this.M = 40;  // 車重
-        this.m1 = 50; // 左人重
-        this.m2 = 80; // 右人重
-        this.L = 10;  // 車長 (meters)
-        
-        // 狀態
-        this.activeM1 = true;
-        this.activeM2 = true;
-        this.xCart = 0; // 車子中心相對於系統質心的位置
-        this.x1Rel = -4; // 人1相對於車中心的位置 (預設往左一點)
-        this.x2Rel = 4;  // 人2相對於車中心的位置
-        
-        // 可移動標記 (Marker)
-        this.markerX = -5; // 標記位置 (meters)
-
-        // 繪圖參數
-        this.scale = 60; // pixels per meter
-        this.groundY = 300;
-        this.cartHeight = 20;
-        this.wheelRadius = 10;
-        
-        // 互動
-        this.dragging = null; // 'm1', 'm2', 'marker'
-        this.dragOffsetX = 0;
-        this.showCM = true;
-
-        this.initListeners();
-        this.resize();
-        this.calculatePhysics(); // 初始計算
-        this.draw();
-    }
-
-    initListeners() {
-        // UI Inputs
-        document.getElementById('massManL').oninput = (e) => { this.m1 = +e.target.value; document.getElementById('valMassManL').innerText = this.m1+'kg'; this.calculatePhysics(); this.draw(); };
-        document.getElementById('massManR').oninput = (e) => { this.m2 = +e.target.value; document.getElementById('valMassManR').innerText = this.m2+'kg'; this.calculatePhysics(); this.draw(); };
-        document.getElementById('massCart').oninput = (e) => { this.M = +e.target.value; document.getElementById('valMassCart').innerText = this.M+'kg'; this.calculatePhysics(); this.draw(); };
-        document.getElementById('checkManL').onchange = (e) => { this.activeM1 = e.target.checked; this.calculatePhysics(); this.draw(); };
-        document.getElementById('checkManR').onchange = (e) => { this.activeM2 = e.target.checked; this.calculatePhysics(); this.draw(); };
-        document.getElementById('showCM').onchange = (e) => { this.showCM = e.target.checked; this.draw(); };
-
-        // Mouse Interaction
-        this.canvas.addEventListener('mousedown', (e) => this.onMouseDown(e));
-        window.addEventListener('mousemove', (e) => this.onMouseMove(e));
-        window.addEventListener('mouseup', () => this.onMouseUp());
-        
-        // Touch support
-        this.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); this.onMouseDown(e.touches[0]); }, {passive: false});
-        window.addEventListener('touchmove', (e) => { if(this.dragging) { e.preventDefault(); this.onMouseMove(e.touches[0]); } }, {passive: false});
-        window.addEventListener('touchend', () => this.onMouseUp());
-    }
-
-    resize() {
-        this.canvas.width = this.canvas.parentElement.offsetWidth;
-        this.canvas.height = this.canvas.parentElement.offsetHeight;
-        this.originX = this.canvas.width / 2; // 螢幕中心設為系統質心位置 (假設質心不動)
-        this.groundY = this.canvas.height * 0.75;
-        this.draw();
-    }
-
-    // 物理核心：計算車的位置
-    calculatePhysics() {
-        let totalMass = this.M;
-        let momentSum = 0;
-
-        if (this.activeM1) {
-            totalMass += this.m1;
-            momentSum += this.m1 * this.x1Rel;
-        }
-        if (this.activeM2) {
-            totalMass += this.m2;
-            momentSum += this.m2 * this.x2Rel;
-        }
-
-        this.xCart = -momentSum / totalMass;
-    }
-
-    resetPositions() {
-        this.x1Rel = -this.L/2 + 1;
-        this.x2Rel = this.L/2 - 1;
-        this.markerX = -5;
-        this.calculatePhysics();
-        this.draw();
-    }
-
-    // 坐標變換
-    toCanvasX(physX) { return this.originX + physX * this.scale; }
-    toPhysX(canvasX) { return (canvasX - this.originX) / this.scale; }
-
-    onMouseDown(evt) {
-        const pos = getMousePos(this.canvas, evt);
-        const mousePhysX = this.toPhysX(pos.x);
-        
-        const cartX = this.xCart;
-        const hitThreshold = 0.8; // meter for people
-        const markerThreshold = 0.5; // meter for marker
-
-        // Check Marker (Bottom Priority, but visual is distinct)
-        // Hit test for marker (Check Y coordinate too to differentiate)
-        if (Math.abs(mousePhysX - this.markerX) < markerThreshold && pos.y > this.groundY) {
-            this.dragging = 'marker';
-            this.dragOffsetX = this.markerX - mousePhysX;
-            return;
-        }
-
-        // Check People
-        if (this.activeM1 && Math.abs(mousePhysX - (cartX + this.x1Rel)) < hitThreshold && pos.y < this.groundY) {
-            this.dragging = 'm1';
-            this.dragOffsetX = this.x1Rel - (mousePhysX - cartX); 
-        } else if (this.activeM2 && Math.abs(mousePhysX - (cartX + this.x2Rel)) < hitThreshold && pos.y < this.groundY) {
-            this.dragging = 'm2';
-            this.dragOffsetX = this.x2Rel - (mousePhysX - cartX);
-        }
-    }
-
-    onMouseMove(evt) {
-        if (!this.dragging) return;
-        
-        const pos = getMousePos(this.canvas, evt);
-        let mousePhysX = this.toPhysX(pos.x);
-        
-        if (this.dragging === 'marker') {
-            this.markerX = mousePhysX + this.dragOffsetX;
-            this.draw();
-            return;
-        }
-
-        let totalMass = this.M + (this.activeM1 ? this.m1 : 0) + (this.activeM2 ? this.m2 : 0);
-        
-        if (this.dragging === 'm1') {
-            let term = 0;
-            if (this.activeM2) term = (this.m2 * this.x2Rel) / totalMass;
-            let factor = 1 - (this.m1 / totalMass);
-            if (factor > 0) {
-                this.x1Rel = (mousePhysX + term) / factor;
-            }
-        } else if (this.dragging === 'm2') {
-            let term = 0;
-            if (this.activeM1) term = (this.m1 * this.x1Rel) / totalMass;
-            let factor = 1 - (this.m2 / totalMass);
-            if (factor > 0) {
-                this.x2Rel = (mousePhysX + term) / factor;
-            }
-        }
-
-        // 限制人不能跑出車子 (修改：允許移動到最邊緣，limit = L/2)
-        let limit = this.L / 2; // 剛好在邊緣，所以有一半身體(一隻腳)會懸空
-        
-        if (this.dragging === 'm1') this.x1Rel = Math.max(-limit, Math.min(limit, this.x1Rel));
-        if (this.dragging === 'm2') this.x2Rel = Math.max(-limit, Math.min(limit, this.x2Rel));
-
-        this.calculatePhysics();
-        this.draw();
-    }
-
-    onMouseUp() {
-        this.dragging = null;
-    }
-
-    draw() {
-        const ctx = this.ctx;
-        const width = this.canvas.width;
-        const height = this.canvas.height;
-        
-        ctx.clearRect(0, 0, width, height);
-        
-        // 1. 畫地面與刻度
-        ctx.strokeStyle = '#9ca3af';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, this.groundY);
-        ctx.lineTo(width, this.groundY);
-        ctx.stroke();
-        
-        // 刻度
-        ctx.font = '12px Arial';
-        ctx.fillStyle = '#6b7280';
-        ctx.textAlign = 'center';
-        for (let x = -10; x <= 10; x++) {
-            let cx = this.toCanvasX(x);
-            if (cx > 0 && cx < width) {
-                ctx.beginPath();
-                ctx.moveTo(cx, this.groundY);
-                ctx.lineTo(cx, this.groundY + 10);
-                ctx.stroke();
-                if (x % 2 === 0) ctx.fillText(x + "m", cx, this.groundY + 25);
-            }
-        }
-
-        // 2. 畫質心 (CM) 標記 - 鉛直虛線
-        if (this.showCM) {
-            let cmX = this.toCanvasX(0); 
-            ctx.strokeStyle = '#ef4444'; 
-            ctx.lineWidth = 2;
-            ctx.setLineDash([8, 8]); 
-            ctx.beginPath();
-            ctx.moveTo(cmX, 0);
-            ctx.lineTo(cmX, this.groundY + 30);
-            ctx.stroke();
-            ctx.setLineDash([]); 
-
-            ctx.fillStyle = '#ef4444';
-            ctx.fillText("CM", cmX + 15, 50);
-            
-            ctx.beginPath();
-            ctx.arc(cmX, this.groundY - 5, 5, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // 車子位置
-        let cartCX = this.toCanvasX(this.xCart);
-        let cartY = this.groundY - this.wheelRadius * 2 - this.cartHeight;
-        let cartW = this.L * this.scale;
-        
-        // 3. 畫輪子
-        ctx.fillStyle = '#4b5563';
-        let wheelY = this.groundY - this.wheelRadius;
-        ctx.beginPath();
-        ctx.arc(cartCX - cartW/2 + 30, wheelY, this.wheelRadius, 0, Math.PI*2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cartCX + cartW/2 - 30, wheelY, this.wheelRadius, 0, Math.PI*2);
-        ctx.fill();
-
-        // 4. 畫車身
-        ctx.fillStyle = '#d97706'; 
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 3;
-        ctx.fillRect(cartCX - cartW/2, cartY, cartW, this.cartHeight);
-        ctx.strokeRect(cartCX - cartW/2, cartY, cartW, this.cartHeight);
-        
-        // NEW: 畫台車質心 (黃點) - 正中間
-        let cartCenterY = cartY + this.cartHeight / 2;
-        ctx.fillStyle = '#facc15'; // Yellow
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cartCX, cartCenterY, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // 5. 畫人
-        const drawPerson = (relX, mass, color, label) => {
-            let px = cartCX + relX * this.scale;
-            let py = cartY - 15; 
-            let size = 20 + (mass - 40) * 0.15;
-            
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(px, py - size - 10, 10, 0, Math.PI*2); 
-            ctx.fill();
-            
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(px, py - size);
-            ctx.lineTo(px, py); // 軀幹
-            
-            ctx.moveTo(px, py);
-            ctx.lineTo(px - 10, py + 15); // 左腳
-            ctx.moveTo(px, py);
-            ctx.lineTo(px + 10, py + 15); // 右腳
-            
-            ctx.moveTo(px, py - size + 5);
-            ctx.lineTo(px - 10, py - size + 15);
-            ctx.moveTo(px, py - size + 5);
-            ctx.lineTo(px + 10, py - size + 15);
-            ctx.stroke();
-
-            ctx.fillStyle = '#000';
-            ctx.fillText(label, px, py - size - 25);
-        };
-
-        if (this.activeM1) drawPerson(this.x1Rel, this.m1, '#10b981', '乙');
-        if (this.activeM2) drawPerson(this.x2Rel, this.m2, '#3b82f6', '甲');
-
-        // NEW: 畫可移動標記 (紫色箭頭)
-        let mkX = this.toCanvasX(this.markerX);
-        let mkY = this.groundY + 15;
-        
-        ctx.fillStyle = '#8b5cf6'; // Violet
-        ctx.strokeStyle = '#5b21b6';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(mkX, mkY); // Tip
-        ctx.lineTo(mkX - 8, mkY + 15); // Left
-        ctx.lineTo(mkX - 3, mkY + 15);
-        ctx.lineTo(mkX - 3, mkY + 25); // Stem
-        ctx.lineTo(mkX + 3, mkY + 25);
-        ctx.lineTo(mkX + 3, mkY + 15);
-        ctx.lineTo(mkX + 8, mkY + 15); // Right
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-    }
-}
-
-// --- 模擬二：滑塊與曲面 (Bowl & Ball) ---
-class BowlSimulation {
-    constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
-        
-        this.m = 5;  
-        this.M = 20; 
-        this.R = 3;  
-        this.g = 9.8;
-        
-        // 初始化角度為精確的 -90度 (球心與圓心等高)
-        this.theta = -Math.PI / 2; 
-        this.omega = 0; 
-        this.xBowl = 0; 
-        this.vBowl = 0; 
-        
-        this.fixedCmPx = 0; // 用於儲存初始質心位置
-        
-        // 可移動標記
-        this.markerX = -3; // 預設標記位置
-
-        this.running = false;
-        this.lastTime = 0;
-        this.scale = 60; 
-        this.groundY = 320;
-        
-        // 互動
-        this.dragging = false;
-        this.dragOffsetX = 0;
-
-        this.initListeners();
-        this.resize();
-        this.reset();
-        
-        requestAnimationFrame((t) => this.loop(t));
-    }
-
-    initListeners() {
-        document.getElementById('massBall').oninput = (e) => { this.m = +e.target.value; document.getElementById('valMassBall').innerText = this.m+'kg'; this.reset(); };
-        document.getElementById('massBowl').oninput = (e) => { this.M = +e.target.value; document.getElementById('valMassBowl').innerText = this.M+'kg'; this.reset(); };
-        document.getElementById('radiusBowl').oninput = (e) => { this.R = +e.target.value; document.getElementById('valRadiusBowl').innerText = this.R+'m'; this.reset(); };
-    
-        // Add Mouse Listeners for Marker
-        this.canvas.addEventListener('mousedown', (e) => this.onMouseDown(e));
-        window.addEventListener('mousemove', (e) => this.onMouseMove(e));
-        window.addEventListener('mouseup', () => this.onMouseUp());
-        
-        // Touch support
-        this.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); this.onMouseDown(e.touches[0]); }, {passive: false});
-        window.addEventListener('touchmove', (e) => { if(this.dragging) { e.preventDefault(); this.onMouseMove(e.touches[0]); } }, {passive: false});
-        window.addEventListener('touchend', () => this.onMouseUp());
-    }
-
-    // --- Added missing toPhysX method ---
-    toPhysX(canvasX) { 
-        return (canvasX - this.originX) / this.scale; 
-    }
-
-    onMouseDown(evt) {
-        const pos = getMousePos(this.canvas, evt);
-        const mousePhysX = this.toPhysX(pos.x);
-        
-        // Hit test for marker
-        if (Math.abs(mousePhysX - this.markerX) < 0.5 && pos.y > this.groundY) {
-            this.dragging = true;
-            this.dragOffsetX = this.markerX - mousePhysX;
-        }
-    }
-
-    onMouseMove(evt) {
-        if (this.dragging) {
-            const pos = getMousePos(this.canvas, evt);
-            const mousePhysX = this.toPhysX(pos.x);
-            this.markerX = mousePhysX + this.dragOffsetX;
-            if (!this.running) this.draw(); // Redraw if not animating
-        }
-    }
-
-    onMouseUp() {
-        this.dragging = false;
-    }
-
-    resize() {
-        this.canvas.width = this.canvas.parentElement.offsetWidth;
-        this.canvas.height = this.canvas.parentElement.offsetHeight;
-        this.originX = this.canvas.width / 2;
-        this.groundY = this.canvas.height * 0.8;
-        // Resize 會改變 originX，需要重算視覺質心位置
-        this.calculateFixedCM();
-        this.draw();
-    }
-
-    toggleAnimation() {
-        this.running = !this.running;
-        const btn = document.getElementById('btnStart2');
-        if (this.running) {
-            btn.innerText = "暫停模擬";
-            btn.classList.add('stop');
-            this.lastTime = performance.now();
-        } else {
-            btn.innerText = "繼續模擬";
-            btn.classList.remove('stop');
-        }
-    }
-
-    calculateFixedCM() {
-        // 在初始狀態下計算質心的螢幕座標，並將其鎖定
-        // 此時 xBowl = 0 (相對於 originX)
-        const rPx = this.R * this.scale;
-        const ballRadius = 12;
-        const trajR = rPx - ballRadius;
-        
-        // 初始球的位置 (相對 originX)
-        // x_ball = x_bowl + trajR * sin(theta)
-        // x_bowl = 0
-        const initialBallRelX = trajR * Math.sin(this.theta);
-        const initialBowlRelX = 0;
-        
-        const cmRelX = (this.M * initialBowlRelX + this.m * initialBallRelX) / (this.M + this.m);
-        this.fixedCmPx = this.originX + cmRelX;
-    }
-
-    reset() {
-        this.running = false;
-        document.getElementById('btnStart2').innerText = "開始釋放";
-        document.getElementById('btnStart2').classList.remove('stop');
-        
-        // 修正：初始位置在 -PI/2 (球心對齊碗最高點水平線)
-        this.theta = -Math.PI / 2; 
-        this.omega = 0;
-        this.xBowl = 0;
-        this.vBowl = 0;
-        
-        this.calculateFixedCM(); // 計算並鎖定質心線位置
-        
-        this.draw();
-        this.updateInfo();
-    }
-
-    // 計算角加速度 alpha
-    calculateAlpha(theta, omega) {
-        const sinT = Math.sin(theta);
-        const cosT = Math.cos(theta);
-        const num = -(this.M + this.m) * this.g * sinT - this.m * this.R * omega * omega * sinT * cosT;
-        const den = this.R * (this.M + this.m * sinT * sinT);
-        return num / den;
-    }
-
-    updatePhysics(dt) {
-        if (dt > 0.05) dt = 0.05;
-
-        // 使用 RK4 (Runge-Kutta 4th Order) 積分法來替代歐拉法，大幅提高精確度
-        // 狀態變數: theta, omega
-        
-        // k1
-        const k1_theta = this.omega;
-        const k1_omega = this.calculateAlpha(this.theta, this.omega);
-
-        // k2
-        const k2_theta = this.omega + 0.5 * dt * k1_omega;
-        const k2_omega = this.calculateAlpha(this.theta + 0.5 * dt * k1_theta, this.omega + 0.5 * dt * k1_omega);
-
-        // k3
-        const k3_theta = this.omega + 0.5 * dt * k2_omega;
-        const k3_omega = this.calculateAlpha(this.theta + 0.5 * dt * k2_theta, this.omega + 0.5 * dt * k2_omega);
-
-        // k4
-        const k4_theta = this.omega + dt * k3_omega;
-        const k4_omega = this.calculateAlpha(this.theta + dt * k3_theta, this.omega + dt * k3_omega);
-
-        // 更新狀態
-        this.theta += (dt / 6.0) * (k1_theta + 2 * k2_theta + 2 * k3_theta + k4_theta);
-        this.omega += (dt / 6.0) * (k1_omega + 2 * k2_omega + 2 * k3_omega + k4_omega);
-        
-        // 根據水平動量守恆，計算碗的速度
-        this.vBowl = - (this.m * this.R * this.omega * Math.cos(this.theta)) / (this.M + this.m);
-        this.xBowl += this.vBowl * dt;
-    }
-
-    updateInfo() {
-        let v_rel = this.R * this.omega;
-        let v_bx = this.vBowl + v_rel * Math.cos(this.theta);
-        let v_by = v_rel * Math.sin(this.theta);
-        let v_total = Math.sqrt(v_bx*v_bx + v_by*v_by);
-        
-        document.getElementById('vBall').innerText = v_total.toFixed(2);
-    }
-
-    loop(timestamp) {
-        if (this.running) {
-            const dt = (timestamp - this.lastTime) / 1000;
-            this.lastTime = timestamp;
-            const steps = 5;
-            for(let i=0; i<steps; i++) {
-                this.updatePhysics(dt/steps);
-            }
-            this.updateInfo();
-        }
-        this.draw();
-        requestAnimationFrame((t) => this.loop(t));
-    }
-
-    toCanvasX(physX) { return this.originX + physX * this.scale; }
-
-    draw() {
-        const ctx = this.ctx;
-        const width = this.canvas.width;
-        const height = this.canvas.height;
-        
-        ctx.clearRect(0, 0, width, height);
-        
-        // 1. 地面
-        ctx.strokeStyle = '#9ca3af';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, this.groundY);
-        ctx.lineTo(width, this.groundY);
-        ctx.stroke();
-
-        // 2. 刻度尺
-        ctx.font = '12px Arial';
-        ctx.fillStyle = '#6b7280';
-        ctx.textAlign = 'center';
-        // 這裡我們畫的是實驗室座標系 (Lab Frame) 的刻度，因為碗在移動
-        for (let x = -10; x <= 10; x++) {
-            let cx_tick = this.toCanvasX(x);
-            if (cx_tick > 0 && cx_tick < width) {
-                ctx.beginPath();
-                ctx.moveTo(cx_tick, this.groundY);
-                ctx.lineTo(cx_tick, this.groundY + 10);
-                ctx.stroke();
-                if (x % 2 === 0) ctx.fillText(x + "m", cx_tick, this.groundY + 25);
-            }
-        }
-
-        // 碗中心坐標
-        const cx = this.toCanvasX(this.xBowl);
-        // cy 是碗的幾何中心(圓心)，也是碗口平面的高度
-        const rPx = this.R * this.scale;
-
-        // 畫碗 (半圓)
-        ctx.fillStyle = 'rgba(147, 197, 253, 0.5)'; 
-        ctx.strokeStyle = '#2563eb';
-        ctx.lineWidth = 4;
-        
-        ctx.beginPath();
-        ctx.arc(cx, this.groundY - rPx, rPx, 0, Math.PI); 
-        ctx.fill();
-        ctx.stroke();
-        
-        ctx.fillStyle = '#1e40af';
-        ctx.fillRect(cx - rPx, this.groundY, rPx*2, 5);
-
-        // NEW: 畫碗的質心 (黃點) - 修正為半圓形質心位置 (4R/3pi)
-        // 圓心在 cy = this.groundY - rPx
-        // 質心在圓心下方 4R/(3pi) 處
-        let bowlCMY = (this.groundY - rPx) + (4 * rPx) / (3 * Math.PI);
-
-        ctx.fillStyle = '#facc15'; // Yellow
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, bowlCMY, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // 畫球
-        const ballRadius = 12;
-        const trajR = rPx - ballRadius;
-        const ballPx = cx + trajR * Math.sin(this.theta);
-        const ballPy = (this.groundY - rPx) + trajR * Math.cos(this.theta); 
-        
-        ctx.fillStyle = '#f59e0b'; 
-        ctx.beginPath();
-        ctx.arc(ballPx, ballPy, ballRadius, 0, Math.PI*2); 
-        ctx.fill();
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // 畫系統共同質心 (CM) - 紅色虛線
-        let cmPx = this.fixedCmPx;
-
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 8]);
-        ctx.beginPath();
-        ctx.moveTo(cmPx, 0);
-        ctx.lineTo(cmPx, this.groundY + 30);
-        ctx.stroke();
-        ctx.setLineDash([]); 
-        
-        ctx.fillStyle = '#ef4444';
-        ctx.font = '12px Arial';
-        ctx.fillText("CM", cmPx + 5, 20);
-
-        // NEW: 畫可移動標記 (紫色箭頭)
-        let mkX = this.toCanvasX(this.markerX);
-        let mkY = this.groundY + 15;
-        
-        ctx.fillStyle = '#8b5cf6'; // Violet
-        ctx.strokeStyle = '#5b21b6';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(mkX, mkY); // Tip
-        ctx.lineTo(mkX - 8, mkY + 15); // Left
-        ctx.lineTo(mkX - 3, mkY + 15);
-        ctx.lineTo(mkX - 3, mkY + 25); // Stem
-        ctx.lineTo(mkX + 3, mkY + 25);
-        ctx.lineTo(mkX + 3, mkY + 15);
-        ctx.lineTo(mkX + 8, mkY + 15); // Right
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // 標記初始位置 (灰色虛線)
-        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-        ctx.setLineDash([2, 4]);
-        ctx.beginPath();
-        ctx.moveTo(this.originX, 0);
-        ctx.lineTo(this.originX, height);
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
-}
-
-// --- 初始化與切換邏輯 ---
-let sim1, sim2;
-
-window.onload = function() {
-    sim1 = new CartSimulation('canvas1');
-    sim2 = new BowlSimulation('canvas2');
-    
-    window.addEventListener('resize', () => {
-        sim1.resize();
-        sim2.resize();
+// ================= 分頁切換 =================
+window.ACTIVE_TAB=1;
+(()=>{
+  const sub={1:'光滑地面・忽略輪子摩擦與轉動慣量・取向右為正',2:'光滑地面・碗內壁光滑・取向右、向上為正'};
+  document.querySelectorAll('.tabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const n=+b.dataset.tab; window.ACTIVE_TAB=n;
+      document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+      document.getElementById('main').classList.toggle('on',n===1);
+      document.getElementById('main2').classList.toggle('on',n===2);
+      document.getElementById('subTxt').textContent=sub[n];
+      b.blur();
     });
-};
+  });
+})();
+</script>
 
-function switchTab(sceneId) {
-    document.querySelectorAll('.scene').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    
-    document.getElementById(sceneId).classList.add('active');
-    
-    if(sceneId === 'scene1') {
-        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
-        sim1.resize(); 
-    } else {
-        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
-        sim2.resize();
-    }
+<script>
+// ================= 分頁二：小球在碗內滑落 =================
+(() => {
+const G=9.8, RB=0.09;          // 重力加速度、小球半徑（固定大小）
+const T={M:2, m:1, R:1, th0:Math.PI/2, released:false, paused:false, slow:false,
+         phi:-Math.PI/2, w:0, X:0, X0:0, ph0:-Math.PI/2,
+         show:{disp:true, ghost:true, cms:true}, scale:100, botOn:false, atBottom:false, frameMode:false};
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function fmt(v,dg=2){ if(Math.abs(v)<0.5*Math.pow(10,-dg)) return (0).toFixed(dg); return (v>0?'+':'')+v.toFixed(dg); }
+
+// 幾何（公尺）：碗內殼半徑 Ri = R + 小球半徑；碗座高 hb；碗心（球心軌道圓心）高度 Yc
+const geo=()=>{ const Ri=T.R+RB, Ro=Ri+0.06, hb=0.25*T.R; return {Ri,Ro,hb,Yc:hb+Ro}; };
+
+// ---------- 物理 ----------
+// 廣義座標 φ（小球偏離最低點的角度，向右為正）；碗的位置 X 由「水平質心固定於 0」決定：
+//   X = −m R sinφ /(M+m)
+// 運動方程式：φ'' = −sinφ[(M+m)g + mR cosφ φ'²] / [R(M + m sin²φ)]
+function acc(phi,w){ const s=Math.sin(phi), c=Math.cos(phi);
+  return -s*((T.M+T.m)*G+T.m*T.R*c*w*w)/(T.R*(T.M+T.m*s*s)); }
+function energyW(phi){ // 由能量守恆（含水平動量為 0）得 |φ'|
+  const s=Math.sin(phi), q=2*G*(T.M+T.m)*(Math.cos(phi)-Math.cos(T.ph0))/(T.R*(T.M+T.m*s*s));
+  return q>0?Math.sqrt(q):0; }
+function step(dt){
+  const p=T.phi, w=T.w;
+  const k1p=w, k1w=acc(p,w);
+  const k2p=w+0.5*dt*k1w, k2w=acc(p+0.5*dt*k1p,w+0.5*dt*k1w);
+  const k3p=w+0.5*dt*k2w, k3w=acc(p+0.5*dt*k2p,w+0.5*dt*k2w);
+  const k4p=w+dt*k3w,     k4w=acc(p+dt*k3p,w+dt*k3w);
+  T.phi+=dt*(k1p+2*k2p+2*k3p+k4p)/6;
+  T.w  +=dt*(k1w+2*k2w+2*k3w+k4w)/6;
+  // 能量修正：避免數值誤差累積讓小球越過碗緣
+  if(Math.abs(T.phi)>T.th0){ T.phi=Math.sign(T.phi)*T.th0; }
+  const we=energyW(T.phi);
+  if(we>1e-3 && Math.abs(T.w)>1e-3) T.w=Math.sign(T.w)*we;
+  computeX();
+}
+function computeX(){ T.X=-T.m*T.R*Math.sin(T.phi)/(T.M+T.m); }
+function kin(){ // 各速度、加速度、地面正向力
+  const s=Math.sin(T.phi), c=Math.cos(T.phi), w=T.w, a=acc(T.phi,w), Mt=T.M+T.m;
+  const vX=-T.m*T.R*c*w/Mt;
+  const vbx=vX+T.R*c*w, vby=T.R*s*w;
+  const aby=T.R*(c*w*w+s*a);
+  return {vX,vbx,vby,aby,N:Mt*G+T.m*aby};
 }
 
+function reset(){
+  T.ph0=-T.th0; T.phi=T.ph0; T.w=0; T.released=false; setPause(false); T.atBottom=false;
+  computeX(); T.X0=T.X;
+  $('b2Release').disabled=false; $('b2Release').textContent='⬇ 釋放'; $('b2Release').classList.remove('dis');
+  fit(); panel();
+}
+
+// ---------- 畫布 ----------
+const cv=$('cv2'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,GY=0,CX=0;
+function resize(){ const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1;
+  W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); fit(); }
+function fit(){ if(!W) return; const g=geo();
+  T.scale=Math.min(W/(2*(g.Ro+T.R+0.3)), H*0.66/(g.Yc+0.5)); GY=H*0.78; CX=W/2; }
+const sx=x=>CX+x*T.scale, sy=y=>GY-y*T.scale;
+
+function arrow(x1,y1,x2,y2,color,w){
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy); if(L<2) return;
+  const hl=Math.min(11,L*0.5), ux=dx/L, uy=dy/L;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-ux*hl,y2-uy*hl); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-ux*hl-uy*hl*0.5,y2-uy*hl+ux*hl*0.5);
+  ctx.lineTo(x2-ux*hl+uy*hl*0.5,y2-uy*hl-ux*hl*0.5); ctx.closePath(); ctx.fill();
+}
+
+function drawBowl(X,ghost){
+  const g=geo(), s=T.scale, cx=sx(X), cy=sy(g.Yc);
+  const w=0.9*g.Ro, yTop=g.Yc-Math.sqrt(g.Ro*g.Ro-(w/2)*(w/2));
+  // 碗座外形：頂面貼合碗外壁弧線（不畫水平頂面，避免從碗內透出）
+  const a=Math.atan2(Math.sqrt(g.Ro*g.Ro-(w/2)*(w/2)),w/2);
+  const standPath=()=>{ ctx.beginPath(); ctx.moveTo(sx(X-w/2),GY); ctx.lineTo(sx(X-w/2),sy(yTop));
+    ctx.arc(cx,cy,g.Ro*s,Math.PI-a,a,true); ctx.lineTo(sx(X+w/2),GY); ctx.closePath(); };
+  if(ghost){
+    ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(159,180,204,0.45)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(cx,cy,g.Ro*s,0,Math.PI); ctx.stroke();
+    standPath(); ctx.stroke();
+    ctx.setLineDash([]); return;
+  }
+  // 影子
+  ctx.beginPath(); ctx.ellipse(cx,GY,w*0.6*s,4,0,0,Math.PI*2); ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fill();
+  // 碗座
+  const gb=ctx.createLinearGradient(sx(X-w/2),0,sx(X+w/2),0);
+  gb.addColorStop(0,'#7d838c'); gb.addColorStop(0.5,'#b4bac3'); gb.addColorStop(1,'#6f757e');
+  ctx.fillStyle=gb; standPath(); ctx.fill();
+  // 碗殼（半球，剖面）
+  const gs=ctx.createRadialGradient(cx,cy,g.Ri*s,cx,cy,g.Ro*s);
+  gs.addColorStop(0,'#eef1f5'); gs.addColorStop(1,'#8f98a5');
+  ctx.beginPath(); ctx.arc(cx,cy,g.Ro*s,0,Math.PI); ctx.arc(cx,cy,g.Ri*s,Math.PI,0,true); ctx.closePath();
+  ctx.fillStyle=gs; ctx.fill(); ctx.strokeStyle='#4b525c'; ctx.lineWidth=1.2; ctx.stroke();
+  // 碗緣
+  ctx.fillStyle='#d5dae1';
+  ctx.fillRect(cx-g.Ro*s,cy-3,(g.Ro-g.Ri)*s,4); ctx.fillRect(cx+g.Ri*s,cy-3,(g.Ro-g.Ri)*s,4);
+}
+function drawBall(x,y,alpha){
+  const s=T.scale, r=RB*s, X=sx(x), Y=sy(y);
+  ctx.globalAlpha=alpha;
+  const gr=ctx.createRadialGradient(X-r*0.35,Y-r*0.35,r*0.1,X,Y,r);
+  gr.addColorStop(0,'#ffe0b0'); gr.addColorStop(0.55,'#f4a24c'); gr.addColorStop(1,'#b8651c');
+  ctx.beginPath(); ctx.arc(X,Y,r,0,Math.PI*2); ctx.fillStyle=gr; ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  const s=T.scale, g=geo(), fs=clamp(s*0.11,11,15);
+  ctx.font=`${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; ctx.textBaseline='middle';
+
+  // 地面與刻度（每 0.1 m，每 0.5 m 標數字）
+  const gg=ctx.createLinearGradient(0,GY,0,H); gg.addColorStop(0,'#1c1f26'); gg.addColorStop(1,'#07080a');
+  ctx.fillStyle=gg; ctx.fillRect(0,GY,W,H-GY);
+  ctx.strokeStyle='#6b7385'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,GY); ctx.lineTo(W,GY); ctx.stroke();
+  ctx.textAlign='center';
+  const k0=Math.floor(-CX/s*10)-1, k1=Math.ceil((W-CX)/s*10)+1;
+  for(let k=k0;k<=k1;k++){
+    const X=sx(k/10), major=k%5===0;
+    ctx.strokeStyle=major?'#8a93a5':'#3f4654'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(X,GY); ctx.lineTo(X,GY+(major?9:4)); ctx.stroke();
+    if(major){ ctx.fillStyle='#8a93a5'; ctx.fillText((k/10).toFixed(1),X,GY+9+fs*0.7); }
+  }
+  ctx.textAlign='right'; ctx.fillStyle='#8a93a5'; ctx.fillText('x (m)  正方向 →',W-10,GY-fs*0.9);
+
+  const bx=T.X+T.R*Math.sin(T.phi), by=g.Yc-T.R*Math.cos(T.phi);
+  const bx0=T.X0+T.R*Math.sin(T.ph0), by0=g.Yc-T.R*Math.cos(T.ph0);
+  const yBowl=g.Yc-0.55*g.Ro;  // 碗（含碗座）質心高度示意位置，不影響 Δy
+  const Mt=T.M+T.m, ycm=(T.M*yBowl+T.m*by)/Mt, ycm0=(T.M*yBowl+T.m*by0)/Mt;
+
+  if(T.show.ghost){ drawBowl(T.X0,true); drawBall(bx0,by0,0.25); }
+  drawBowl(T.X,false);
+
+  // 碗緣虛線、半徑 R
+  const cx=sx(T.X), cy=sy(g.Yc);
+  ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(cx-g.Ri*s,cy); ctx.lineTo(cx+g.Ri*s,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(sx(bx),sy(by)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.textAlign='left';
+  ctx.fillText('R',(cx+sx(bx))/2+6,(cy+sy(by))/2);
+  ctx.beginPath(); ctx.arc(cx,cy,2.5,0,Math.PI*2); ctx.fill();
+
+  drawBall(bx,by,1);
+
+  // 系統質心：鉛直虛線（x 固定）、起始高度標線
+  const xc=sx(0), yc=sy(ycm), yc0=sy(ycm0), cr=clamp(s*0.06,7,12);
+  ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,213,74,0.7)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(xc,sy(g.Yc+0.4)); ctx.lineTo(xc,GY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(255,213,74,0.55)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(xc-26,yc0); ctx.lineTo(xc+26,yc0); ctx.stroke();
+  if(Math.abs(yc-yc0)>4) arrow(xc+34,yc0,xc+34,yc,'#ffd54a',2);
+  ctx.beginPath(); ctx.arc(xc,yc,cr,0,Math.PI*2); ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fill();
+  ctx.strokeStyle='#ffd54a'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(xc-cr,yc); ctx.lineTo(xc+cr,yc); ctx.moveTo(xc,yc-cr); ctx.lineTo(xc,yc+cr); ctx.stroke();
+  ctx.fillStyle='#ffd54a'; ctx.textAlign='left';
+  ctx.fillText(`Δy質心 = ${fmt(ycm-ycm0,3)} m`,xc+42,(yc+yc0)/2);
+  ctx.textAlign='center';
+  ctx.fillText('系統質心：水平位置固定（x = 0），鉛直方向會移動',xc,sy(g.Yc+0.4)-fs*0.8);
+
+  // 各物體質心
+  if(T.show.cms){
+    const dot=(x,y,c)=>{ ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fillStyle=c; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke(); };
+    dot(sx(T.X),sy(yBowl),'#9fb4cc');
+    dot(sx(bx),sy(by),'#ff9a3d');
+  }
+
+  // 位移標示（地面下方）
+  if(T.show.disp){
+    const rows=[{y:GY+fs*3.3,x0:T.X0,x:T.X,c:'#9fb4cc',n:'Δx碗'},{y:GY+fs*5.3,x0:bx0,x:bx,c:'#ff9a3d',n:'Δx球'}];
+    rows.forEach(o=>{
+      const a=sx(o.x0), b=sx(o.x), d=o.x-o.x0;
+      ctx.strokeStyle=o.c; ctx.globalAlpha=0.5; ctx.setLineDash([3,3]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(a,GY); ctx.lineTo(a,o.y+6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.moveTo(a,o.y-6); ctx.lineTo(a,o.y+6); ctx.lineWidth=2; ctx.stroke();
+      arrow(a,o.y,b,o.y,o.c,2.5);
+      ctx.fillStyle=o.c; ctx.textAlign=d>=0?'left':'right';
+      ctx.fillText(`${o.n} = ${fmt(d,3)} m`,Math.abs(b-a)<3?a+8:b+(d>=0?8:-8),o.y);
+    });
+  }
+
+  ctx.textAlign='left'; ctx.font=`bold ${fs+2}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  if(!T.released){ ctx.fillStyle='rgba(120,220,140,0.9)'; ctx.fillText('按「釋放」或空白鍵開始',14,22); }
+  else if(T.frameMode && !T.atBottom){ ctx.fillStyle='rgba(120,200,255,0.95)'; ctx.fillText('⏭ 逐格模式：每按一下空白鍵前進 0.01 秒',14,22); }
+  else if(T.paused && T.atBottom){ ctx.fillStyle='rgba(255,154,61,0.95)'; ctx.fillText('● 小球在碗底（φ = 0）— 可對照右側理論值，空白鍵繼續',14,22); }
+  else if(T.paused){ ctx.fillStyle='rgba(255,213,74,0.9)'; ctx.fillText('⏸ 已暫停（空白鍵繼續）',14,22); }
+  else if(T.slow){ ctx.fillStyle='rgba(255,213,74,0.8)'; ctx.fillText('🐢 慢動作 0.25×',14,22); }
+}
+
+// ---------- 面板 ----------
+function panel(){
+  const g=geo(), k=kin(), Mt=T.M+T.m;
+  const bx=T.X+T.R*Math.sin(T.phi), by=g.Yc-T.R*Math.cos(T.phi);
+  const bx0=T.X0+T.R*Math.sin(T.ph0), by0=g.Yc-T.R*Math.cos(T.ph0);
+  $('b2vX').textContent=fmt(k.vX); $('b2dX').textContent=fmt(T.X-T.X0,3);
+  $('b2vbx').textContent=fmt(k.vbx); $('b2vby').textContent=fmt(k.vby);
+  $('b2dbx').textContent=fmt(bx-bx0,3); $('b2dby').textContent=fmt(by-by0,3);
+  const dcx=(T.M*(T.X-T.X0)+T.m*(bx-bx0))/Mt;
+  $('b2vcx').textContent=fmt((T.M*k.vX+T.m*k.vbx)/Mt); $('b2vcy').textContent=fmt(T.m*k.vby/Mt);
+  $('b2dcx').textContent=fmt(dcx,3); $('b2dcy').textContent=fmt(T.m*(by-by0)/Mt,3);
+  const px=T.M*k.vX+T.m*k.vbx;
+  $('b2fml').innerHTML=
+    `水平總動量 Mv碗 + mv球x = <b>${fmt(px,2)}</b> kg·m/s<br>`+
+    `地面正向力 N = <b>${k.N.toFixed(2)}</b> N<br>`+
+    `(M+m)g = ${(Mt*G).toFixed(2)} N　→　N /(M+m)g = <b>${(k.N/(Mt*G)).toFixed(3)}</b>`;
+  const sn=Math.sin(T.th0), cs=Math.cos(T.th0);
+  $('b2theory').innerHTML=
+    `碗：Δx = −mR sinθ₀/(M+m) = <b>${fmt(-T.m*T.R*sn/Mt,3)}</b> m（←）<br>`+
+    `小球：Δx = +MR sinθ₀/(M+m) = <b>${fmt(T.M*T.R*sn/Mt,3)}</b> m（→）<br>`+
+    `系統質心：Δy = −mR(1−cosθ₀)/(M+m) = <b>${fmt(-T.m*T.R*(1-cs)/Mt,3)}</b> m（↓）<br>`+
+    `小球對地速率 = √[2gR(1−cosθ₀)·M/(M+m)] = <b>${Math.sqrt(2*G*T.R*(1-cs)*T.M/Mt).toFixed(2)}</b> m/s`;
+}
+
+// ---------- 控制 ----------
+function setPause(v){ T.paused=v; $('b2Pause').textContent=v?'▶ 繼續':'⏸ 暫停'; $('b2Pause').classList.toggle('on',v);
+  if(!v) T.atBottom=false; hiTheory(); }
+function hiTheory(){ const c=$('b2thTtl'); if(!c) return; const sec=c.parentElement;
+  sec.style.borderColor=T.atBottom?'#ff9a3d':''; c.style.color=T.atBottom?'#ff9a3d':''; }
+// 前進 sim 秒；若開啟碗底暫停且小球通過最低點，就停在 φ = 0 處
+function advance(sim){
+  const n=Math.max(1,Math.ceil(sim/0.0005)), h=sim/n;
+  for(let i=0;i<n;i++){
+    const p0=T.phi, w0=T.w;
+    step(h);
+    if(T.botOn && p0*T.phi<0){
+      // 狀態直接設在 φ = 0：角速度由能量守恆求得，碗位置由水平質心固定求得（皆為精確值）
+      T.phi=0; T.w=Math.sign(w0)*energyW(0); computeX();
+      T.atBottom=true; setPause(true); T.atBottom=true; hiTheory();
+      return true;
+    }
+  }
+  return false;
+}
+function frameStep(){
+  if(!T.released){ release(); }
+  setPause(true);
+  advance(T.frameMode ? 0.01 : (1/60)*(T.slow?0.25:1));
+}
+function release(){ if(T.released) return; T.released=true; setPause(false);
+  $('b2Release').textContent='已釋放'; $('b2Release').classList.add('dis'); }
+$('b2Release').onclick=e=>{ release(); e.currentTarget.blur(); };
+$('b2Pause').onclick=e=>{ if(T.released && !T.frameMode) setPause(!T.paused); e.currentTarget.blur(); };
+$('b2Slow').onclick=e=>{ T.slow=!T.slow; e.currentTarget.classList.toggle('on',T.slow); e.currentTarget.blur(); };
+$('b2Reset').onclick=e=>{ reset(); hiTheory(); e.currentTarget.blur(); };
+$('b2Frame').onclick=e=>{ frameStep(); e.currentTarget.blur(); };
+$('b2BotOn').addEventListener('change',e=>{ T.botOn=e.target.checked; e.target.blur(); });
+$('b2FrameMode').addEventListener('change',e=>{ T.frameMode=e.target.checked; if(T.frameMode && T.released) setPause(true); e.target.blur(); });
+window.addEventListener('keydown',e=>{
+  if(e.code==='ArrowRight' && window.ACTIVE_TAB===2){ e.preventDefault(); frameStep(); return; }
+  if(e.code!=='Space' || window.ACTIVE_TAB!==2) return;
+  e.preventDefault(); if(document.activeElement) document.activeElement.blur();
+  if(T.frameMode){ frameStep(); return; }   // 逐格模式：空白鍵＝前進 0.01 秒
+  if(!T.released) release(); else setPause(!T.paused);
+});
+function bind(id,lab,dec,fn){ const el=$(id);
+  el.addEventListener('input',()=>{ const v=+el.value; $(lab).textContent=v.toFixed(dec); fn(v); reset(); }); }
+bind('b2M','b2Mv',1,v=>T.M=v);
+bind('b2m','b2mv',1,v=>T.m=v);
+bind('b2R','b2Rv',2,v=>T.R=v);
+bind('b2T','b2Tv',0,v=>T.th0=v*Math.PI/180);
+[['b2shDisp','disp'],['b2shGhost','ghost'],['b2shCms','cms']].forEach(([id,k])=>{
+  $(id).addEventListener('change',e=>{ T.show[k]=e.target.checked; });
+});
+
+// ---------- 主迴圈 ----------
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(0.05,(t-last)/1000); last=t;
+  if(window.ACTIVE_TAB===2){
+    if(T.released && !T.paused && !T.frameMode){
+      advance(dt*(T.slow?0.25:1));
+    }
+    draw(); panel();
+  }
+  requestAnimationFrame(loop);
+}
+new ResizeObserver(()=>resize()).observe($('stage2'));
+resize(); reset();
+requestAnimationFrame(loop);
+})();
+</script>
+
+<script>
+(() => {
+// ================= 常數 =================
+const TAU = 0.35;          // 起步／停止的加減速時間 (s)
+const ANK = 0.07;          // 踝關節離地高度 (m)
+const THIGH = 0.48, SHIN = 0.47, UARM = 0.30, FARM = 0.26;
+const TOE = [0.17,-0.065], HEEL = [-0.065,-0.065]; // 腳尖／腳跟相對踝關節位置
+const R_WHEEL = 0.24, SLAB_B = 0.48, DECK = 0.72, DEPTH = 0.32;
+const LANE = [0.07, 0.25];  // 人1 前道、人2 後道：腳底在車面上的高度偏移
+const RUN_ON = 2.5, RUN_OFF = 2.4; // 相對車速率超過 2.5 m/s 轉為跑步
+const MOM_K = 1/60;        // 動量箭頭：每 kg·m/s 對應的長度 (m)
+
+const COL = [
+  {shirt:'#d9dce2', pants:'#e2692b', longPants:false, skin:'#e8b48f', hair:'#2a1d17', shoe:'#2f8a96', sole:'#e9eef0', mark:'#ff8a3d', female:false, size:1},
+  {shirt:'#d94f8a', pants:'#2d2a3e', longPants:true,  skin:'#f1c6a6', hair:'#3a2216', shoe:'#f2f2f2', sole:'#bdbdbd', mark:'#4fb3ff', female:true,  size:0.92}
+];
+
+// ================= 狀態 =================
+const S = {
+  ref:'ground', paused:false, slow:false,
+  M:100, L:10, p2on:false,
+  show:{mom:true, disp:true, ghost:true, cms:true}, half:false,
+  X:0, X0:0, V:0, scale:40
+};
+function mkPerson(i){
+  return {i, m:50, speed:2.0, target:0, moveDir:0, f:0, face:i?1:-1, face0:i?1:-1,
+          r:0, r0:0, u:0, v:0, phase:i?0.5:0, runW:0, running:false, edgeStop:false, brake:null, stopAt:null};
+}
+const P = [mkPerson(0), mkPerson(1)];
+const active = () => S.p2on ? P : [P[0]];
+const PAD = 0.35;                 // 車板在站立點外各多延伸的長度（讓腳不踩出車外）
+const edge = () => S.L/2;          // L＝兩端站立點間距，人相對車可走滿 L
+const Mtot = () => S.M + active().reduce((a,p)=>a+p.m,0);
+
+// ================= 工具 =================
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>t*t*(3-2*t);
+function shade(hex,k){ // k<1 變暗
+  const n=parseInt(hex.slice(1),16);
+  const r=Math.round(((n>>16)&255)*k), g=Math.round(((n>>8)&255)*k), b=Math.round((n&255)*k);
+  return `rgb(${r},${g},${b})`;
+}
+function fmt(v,dg=2){ if(Math.abs(v)<0.5*Math.pow(10,-dg)) return (0).toFixed(dg); return (v>0?'+':'')+v.toFixed(dg); }
+
+// ================= 物理 =================
+// 質心固定於 x = 0：車的位置由約束 X = −Σ m r / M總 決定（r 為人相對車中心的位置）
+function computeX(){ S.X = -active().reduce((a,p)=>a+p.m*p.r,0)/Mtot(); }
+
+function solveVel(){
+  const ps = active(), Mt = Mtot();
+  let V;
+  if(S.ref==='cart'){
+    ps.forEach(p=>{ p.u = p.moveDir*p.speed*p.f; });
+    V = -ps.reduce((a,p)=>a+p.m*p.u,0)/Mt;
+  }else{
+    // 走動者的「對地」速度為 f·v目標；站立者（f=0）隨車。連續解：
+    // V = −Σ m f vT / (M總 − Σ m f)，u = f (vT − V)
+    let num=0, mf=0;
+    ps.forEach(p=>{ const vT=p.moveDir*p.speed; num+=p.m*p.f*vT; mf+=p.m*p.f; });
+    V = -num/(Mt-mf);
+    ps.forEach(p=>{ p.u = p.f*(p.moveDir*p.speed - V); });
+  }
+  S.V = V;
+  ps.forEach(p=>{ p.v = V + p.u; });
+}
+
+function atEdge(p,dir){ const e=edge(); return dir>0 ? p.r>=e-0.02 : p.r<=-e+0.02; }
+// 走一半車身：僅單人模式有效；停止點為左端、中央、右端
+const halfActive = p => S.half && !S.p2on && p.i===0;
+function nextStop(p,dir){
+  const e=edge(), st=[-e,0,e];
+  if(dir>0){ for(const v of st) if(v>p.r+0.02) return v; }
+  else { for(let k=st.length-1;k>=0;k--) if(st[k]<p.r-0.02) return st[k]; }
+  return dir*e;
+}
+
+function ctrl(p,dt){
+  if(p.brake) return;           // 精準煞停中，由 step() 控制
+  if(p.target!==0 && p.moveDir!==p.target){
+    if(p.moveDir!==0){ p.f-=dt/TAU; if(p.f<=0){p.f=0;p.moveDir=0;} }
+    else if(atEdge(p,p.target)){ p.target=0; p.edgeStop=true; }
+    else { p.moveDir=p.target; p.face=p.target; p.edgeStop=false; p.stopAt=halfActive(p)?nextStop(p,p.target):null; }
+  }else if(p.target!==0){ p.f=Math.min(1,p.f+dt/TAU); }
+  else if(p.moveDir!==0){ p.f-=dt/TAU; if(p.f<=0){p.f=0;p.moveDir=0;} }
+}
+
+function step(dt){
+  const ps=active(), e=edge();
+  ps.forEach(p=>ctrl(p,dt));
+  // 精準煞停：等減速 |u| = √(2a·剩餘距離)，恰好在邊緣停止點速度歸零
+  ps.forEach(p=>{
+    if(!p.brake) return;
+    const rem=Math.max(0,p.brake.sg*(p.brake.stop-p.r));
+    const want=Math.sqrt(2*p.brake.a*rem);
+    if(Math.abs(p.u)>1e-9) p.f=clamp(p.f*want/Math.abs(p.u),0,1);
+  });
+  solveVel();
+  ps.forEach(p=>{
+    // 接近邊緣：進入精準煞停
+    if(!p.brake && p.target!==0 && Math.abs(p.u)>1e-6){
+      const sg=Math.sign(p.u);
+      const stop=(p.stopAt!==null && Math.sign(p.stopAt-p.r)===sg)?p.stopAt:sg*e;
+      const rem=sg*(stop-p.r);
+      const dstop=Math.abs(p.u)*p.f*TAU/2;
+      if(rem<=dstop+Math.abs(p.u)*dt){
+        p.target=0; p.edgeStop=true;
+        p.brake={sg, stop, a:p.u*p.u/(2*Math.max(rem,1e-4))};
+      }
+    }
+    const g=gaitParams(p);
+    p.r += p.u*dt;
+    if(p.brake && p.brake.sg*(p.brake.stop-p.r)<=1e-3){
+      p.r=p.brake.stop; p.f=0; p.moveDir=0; p.brake=null; p.stopAt=null;
+    }
+    if(p.r>e){ p.r=e; if(p.u>0){p.f=0;p.moveDir=0;p.target=0;p.edgeStop=true;p.brake=null;} }
+    if(p.r<-e){ p.r=-e; if(p.u<0){p.f=0;p.moveDir=0;p.target=0;p.edgeStop=true;p.brake=null;} }
+    p.phase += Math.abs(p.u)*dt/(g.Ce*COL[p.i].size); // 步態由「相對車」位移驅動 → 腳著地不滑動（依身高縮放步幅）
+    if(Math.abs(p.u)>0.05) p.face=Math.sign(p.u);
+    const a=Math.abs(p.u);
+    if(!p.running && a>RUN_ON) p.running=true;
+    if(p.running && a<RUN_OFF) p.running=false;
+    p.runW += ((p.running?1:0)-p.runW)*Math.min(1,dt/0.3);
+  });
+  computeX();
+}
+
+function reset(){
+  const e=edge();
+  P.forEach((p,i)=>{
+    p.r = i===0 ? e : -e;      // 起點＝邊緣停止點
+    p.r0=p.r; p.f=0; p.target=0; p.moveDir=0; p.u=0; p.v=0; p.brake=null; p.stopAt=null;
+    p.face=p.face0=(i===0?-1:1); p.phase=i?0.5:0; p.runW=0; p.running=false; p.edgeStop=false;
+  });
+  S.V=0; computeX(); S.X0=S.X;
+  fitScale(); updatePanel();
+}
+
+// ================= 步態 =================
+function gaitParams(p){
+  const a=Math.abs(p.u), w=p.runW;
+  const b=smooth(clamp(a/0.9,0,1));
+  const q=clamp(a/0.15,0,1);
+  const beta=lerp(0.62,0.32,w);                       // 支撐期比例（走 0.62、跑 0.32）
+  const Cw=clamp(0.6+0.3*a,0.7,1.25), Cr=Math.min(2.7,0.9+0.45*a); // 一個步態週期前進距離
+  const Ce=Math.max(0.35,lerp(Cw,Cr,w)*b);
+  return {a,w,b,q,beta,Ce,
+    d:beta*Ce/2,
+    h:lerp(0.12,0.30,w)*b,
+    hip:lerp(1.01,lerp(0.975,0.90,w),b),
+    bob:lerp(0.022,-0.035,w)*b,
+    lean:lerp(0.03,lerp(0.07,0.22,w),b),
+    armSw:lerp(0.03,lerp(0.38,0.8,w),b),
+    elbow:lerp(0.15,lerp(0.3,1.55,w),b)};
+}
+// 腳掌繞支點（腳尖或腳跟）轉動 phi 時的踝關節位置；支點固定在車面上
+function rollAnkle(xf,phi,pv){
+  const c=Math.cos(phi), sn=Math.sin(phi);
+  const pvx=xf+pv[0], pvy=ANK+pv[1];
+  return {x:pvx-(pv[0]*c-pv[1]*sn), y:pvy-(pv[0]*sn+pv[1]*c)};
+}
+function footPos(ph,g,standX){
+  ph-=Math.floor(ph);
+  const phiR=-0.6*g.b, phiF=0.35*g.b*(1-g.w);   // 蹬離（腳跟抬起）、著地（腳尖翹起）
+  let x,y,pitch;
+  if(ph<g.beta){
+    const s=ph/g.beta;
+    x=g.d-2*g.d*s; y=ANK; pitch=0;
+    if(s>0.65){ const t=(s-0.65)/0.35; pitch=phiR*t*t; const r=rollAnkle(x,pitch,TOE); x=r.x; y=r.y; }
+    else if(s<0.15){ const t=1-s/0.15; pitch=phiF*t*t; const r=rollAnkle(x,pitch,HEEL); x=r.x; y=r.y; }
+  }else{
+    const s=(ph-g.beta)/(1-g.beta);
+    const sk=Math.pow(s,1+0.7*g.w);
+    const e=sk-Math.sin(2*Math.PI*sk)/(2*Math.PI);
+    x=-g.d+2*g.d*e;
+    y=ANK+g.h*Math.sin(Math.PI*s);
+    const rA=rollAnkle(-g.d,phiR,TOE), rB=rollAnkle(g.d,phiF,HEEL);
+    const wa=(1-s)*(1-s), wb=s*s;
+    x+=(rA.x+g.d)*wa+(rB.x-g.d)*wb;
+    y+=(rA.y-ANK)*wa+(rB.y-ANK)*wb;
+    pitch=phiR*wa+phiF*wb;
+  }
+  return {x:lerp(standX,x,g.q), y:lerp(ANK,y,g.q), pitch:pitch*g.q};
+}
+function ik(hx,hy,ax,ay){
+  let dx=ax-hx, dy=ay-hy, D=Math.hypot(dx,dy); const mx=THIGH+SHIN-1e-3;
+  if(D>mx){ ax=hx+dx/D*mx; ay=hy+dy/D*mx; D=mx; }
+  const th=Math.atan2(ay-hy,ax-hx);
+  const al=Math.acos(clamp((THIGH*THIGH+D*D-SHIN*SHIN)/(2*THIGH*D),-1,1));
+  return {kx:hx+THIGH*Math.cos(th+al), ky:hy+THIGH*Math.sin(th+al), ax, ay};
+}
+
+// ================= 畫布 =================
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1, GY=0, CX=0;
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=window.devicePixelRatio||1;
+  W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  fitScale();
+}
+function fitScale(){
+  if(!W) return;
+  const e=edge(), mp=active().reduce((a,p)=>a+p.m,0);
+  const extent=mp*(S.L/2-0.35)/Mtot()+S.L/2+1.2;   // 維持原本的畫面縮放比例
+  S.scale=Math.min(W/(2*extent), H/6.3);
+  GY=H*0.66; CX=W/2;
+}
+const sx=x=>CX+x*S.scale, sy=y=>GY-y*S.scale;
+
+function capsule(x1,y1,x2,y2,r1,r2,fill){
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1e-6, nx=-dy/L, ny=dx/L;
+  ctx.beginPath();
+  ctx.moveTo(x1+nx*r1,y1+ny*r1); ctx.lineTo(x2+nx*r2,y2+ny*r2);
+  ctx.lineTo(x2-nx*r2,y2-ny*r2); ctx.lineTo(x1-nx*r1,y1-ny*r1); ctx.closePath();
+  ctx.fillStyle=fill; ctx.fill();
+  ctx.beginPath(); ctx.arc(x1,y1,r1,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x2,y2,r2,0,Math.PI*2); ctx.fill();
+}
+
+// 以公尺為單位、y 向上、面向 +x 的局部座標畫人
+function drawPersonLocal(p,col,alpha){
+  const g=gaitParams(p);
+  const ph=p.phase;
+  const hipY=g.hip+g.bob*Math.cos(4*Math.PI*(ph-g.beta/2));
+  const lean=g.lean;
+  const H0={x:0,y:hipY};
+  const Sh={x:Math.sin(lean)*0.50, y:hipY+Math.cos(lean)*0.50};
+  const F=t=>Math.cos(2*Math.PI*t-Math.PI*(g.beta-0.5));
+
+  function leg(phase,standX,dark){
+    const fp=footPos(phase,g,standX);
+    const k=ik(H0.x,H0.y,fp.x,fp.y);
+    const sk=dark?shade(col.skin,0.7):col.skin;
+    const pa=dark?shade(col.pants,0.68):col.pants;
+    const shoe=dark?shade(col.shoe,0.68):col.shoe;
+    // 大腿
+    if(col.longPants){
+      capsule(H0.x,H0.y,k.kx,k.ky,0.085,0.065,pa);
+      capsule(k.kx,k.ky,k.ax,k.ay,0.062,0.045,pa);
+    }else{
+      capsule(H0.x,H0.y,k.kx,k.ky,0.074,0.056,sk);
+      const mx=lerp(H0.x,k.kx,0.5), my=lerp(H0.y,k.ky,0.5);
+      capsule(H0.x,H0.y,mx,my,0.084,0.07,pa);
+      capsule(k.kx,k.ky,k.ax,k.ay,0.056,0.038,sk);
+    }
+    // 鞋
+    const c=Math.cos(fp.pitch), s=Math.sin(fp.pitch);
+    const pts=[[-0.065,0.02],[-0.07,-0.06],[0.19,-0.065],[0.21,-0.03],[0.15,0.0],[0.04,0.035]];
+    ctx.beginPath();
+    pts.forEach((q,i)=>{const X=k.ax+q[0]*c-q[1]*s, Y=k.ay+q[0]*s+q[1]*c; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});
+    ctx.closePath(); ctx.fillStyle=shoe; ctx.fill();
+    ctx.beginPath();
+    [[-0.07,-0.06],[0.19,-0.065],[0.2,-0.045],[-0.07,-0.04]].forEach((q,i)=>{const X=k.ax+q[0]*c-q[1]*s, Y=k.ay+q[0]*s+q[1]*c; i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});
+    ctx.closePath(); ctx.fillStyle=dark?shade('#cccccc',0.7):col.sole; ctx.fill();
+  }
+  function arm(phase,dark){
+    const psi=-g.armSw*F(phase)+0.08*g.w;
+    const E={x:Sh.x+UARM*Math.sin(psi), y:Sh.y-UARM*Math.cos(psi)};
+    const phi=psi+g.elbow+0.25*Math.max(0,psi)*(1-g.w);
+    const Hd={x:E.x+FARM*Math.sin(phi), y:E.y-FARM*Math.cos(phi)};
+    const sh=dark?shade(col.shirt,0.66):col.shirt, sk=dark?shade(col.skin,0.7):col.skin;
+    capsule(E.x,E.y,Hd.x,Hd.y,0.042,0.034,sk);
+    ctx.beginPath(); ctx.arc(Hd.x,Hd.y,0.048,0,Math.PI*2); ctx.fillStyle=sk; ctx.fill();
+    capsule(Sh.x,Sh.y,E.x,E.y,0.062,0.05,sh);
+  }
+
+  ctx.globalAlpha=alpha;
+  arm(ph,true);                 // 遠側手
+  leg(ph+0.5,-0.06,true);       // 遠側腳
+  // 軀幹
+  const tr=col.female?0.9:1;
+  capsule(H0.x,H0.y+0.05,Sh.x,Sh.y-0.02,0.125*tr,0.135*tr,col.shirt);
+  // 腰部（褲）
+  const wx=Math.sin(lean)*0.12, wy=Math.cos(lean)*0.12;
+  capsule(H0.x,H0.y,H0.x+wx,H0.y+wy,0.13,0.128,col.pants);
+  // 脖子、頭
+  capsule(Sh.x,Sh.y,Sh.x+0.03,Sh.y+0.09,0.045,0.045,col.skin);
+  const hc={x:Sh.x+0.04+Math.sin(lean)*0.04, y:Sh.y+0.19};
+  let tie=null;
+  if(col.female){ // 馬尾：速度越快越往後飄，並隨步伐甩動
+    const sw=0.45+0.6*clamp(g.a/3,0,1)+0.14*Math.sin(4*Math.PI*ph)*g.b;
+    const bx=hc.x-0.095, by=hc.y+0.045;
+    capsule(bx,by,bx-0.24*Math.sin(sw),by-0.24*Math.cos(sw),0.045,0.018,col.hair);
+    tie={x:bx+0.005,y:by};
+  }
+  ctx.beginPath(); ctx.ellipse(hc.x-0.012,hc.y+0.018,0.113,0.103,0,0,Math.PI*2); ctx.fillStyle=col.hair; ctx.fill();
+  ctx.beginPath(); ctx.arc(hc.x+0.014,hc.y-0.01,0.097,0,Math.PI*2); ctx.fillStyle=col.skin; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hc.x-0.075,hc.y+0.065,0.06,0.04,-0.4,0,Math.PI*2); ctx.fillStyle=col.hair; ctx.fill(); // 後腦頭髮
+  ctx.beginPath(); ctx.moveTo(hc.x+0.1,hc.y+0.01); ctx.lineTo(hc.x+0.135,hc.y-0.025); ctx.lineTo(hc.x+0.1,hc.y-0.04); ctx.closePath(); ctx.fillStyle=shade(col.skin,0.9); ctx.fill(); // 鼻
+  ctx.beginPath(); ctx.ellipse(hc.x-0.02,hc.y-0.005,0.022,0.03,0,0,Math.PI*2); ctx.fillStyle=shade(col.skin,0.82); ctx.fill(); // 耳
+  ctx.beginPath(); ctx.arc(hc.x+0.068,hc.y+0.012,0.011,0,Math.PI*2); ctx.fillStyle='#1a1a1a'; ctx.fill(); // 眼
+  ctx.beginPath(); ctx.moveTo(hc.x+0.06,hc.y+0.035); ctx.lineTo(hc.x+0.095,hc.y+0.035); ctx.lineWidth=0.008; ctx.strokeStyle='#3a2620'; ctx.stroke(); // 眉
+  ctx.beginPath(); ctx.moveTo(hc.x+0.07,hc.y-0.06); ctx.lineTo(hc.x+0.095,hc.y-0.058); ctx.lineWidth=col.female?0.011:0.007; ctx.strokeStyle=col.female?'#c2526a':'#8a4a3a'; ctx.stroke(); // 嘴
+  if(tie){ ctx.beginPath(); ctx.arc(tie.x,tie.y,0.024,0,Math.PI*2); ctx.fillStyle='#ff7eb6'; ctx.fill(); } // 髮圈
+  leg(ph,0.06,false);           // 近側腳
+  arm(ph+0.5,false);            // 近側手
+  ctx.globalAlpha=1;
+  return {cmY:hipY+0.08};
+}
+
+function drawPerson(p,xWorld,laneOff,alpha){
+  ctx.save();
+  ctx.translate(sx(xWorld),sy(DECK+laneOff));
+  const k=COL[p.i].size;
+  ctx.scale(p.face*S.scale*k,-S.scale*k);
+  const r=drawPersonLocal(p,COL[p.i],alpha);
+  ctx.restore();
+  return {cmY:r.cmY*k};
+}
+
+function drawCart(X,ghost){
+  const L=S.L+2*PAD, s=S.scale;
+  ctx.save();
+  ctx.translate(sx(X),GY); ctx.scale(s,-s);
+  const x0=-L/2, x1=L/2;
+  if(ghost){
+    ctx.setLineDash([0.15,0.12]); ctx.lineWidth=0.03; ctx.strokeStyle='rgba(185,227,122,0.45)';
+    ctx.strokeRect(x0,SLAB_B,L,DECK-SLAB_B);
+    ctx.beginPath(); ctx.moveTo(x0,DECK); ctx.lineTo(x0+0.12,DECK+DEPTH); ctx.lineTo(x1-0.12,DECK+DEPTH); ctx.lineTo(x1,DECK); ctx.stroke();
+    ctx.restore(); return;
+  }
+  // 影子
+  ctx.beginPath(); ctx.ellipse(0,0.0,L/2+0.2,0.07,0,0,Math.PI*2); ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fill();
+  // 車面（俯視透視）
+  const gtop=ctx.createLinearGradient(0,DECK,0,DECK+DEPTH);
+  gtop.addColorStop(0,'#a87a4c'); gtop.addColorStop(1,'#6f4e30');
+  ctx.beginPath(); ctx.moveTo(x0,DECK); ctx.lineTo(x0+0.12,DECK+DEPTH); ctx.lineTo(x1-0.12,DECK+DEPTH); ctx.lineTo(x1,DECK); ctx.closePath();
+  ctx.fillStyle=gtop; ctx.fill();
+  ctx.strokeStyle='rgba(40,25,12,0.55)'; ctx.lineWidth=0.012;
+  for(let k=1;k<4;k++){ const yy=DECK+DEPTH*k/4, inset=0.12*k/4;
+    ctx.beginPath(); ctx.moveTo(x0+inset,yy); ctx.lineTo(x1-inset,yy); ctx.stroke(); }
+  // 前道／後道分隔虛線
+  ctx.setLineDash([0.2,0.15]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=0.012;
+  ctx.beginPath(); ctx.moveTo(x0+0.06,DECK+0.16); ctx.lineTo(x1-0.06,DECK+0.16); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+function drawCartFront(X){
+  const L=S.L+2*PAD, s=S.scale;
+  ctx.save(); ctx.translate(sx(X),GY); ctx.scale(s,-s);
+  const x0=-L/2, x1=L/2;
+  const gf=ctx.createLinearGradient(0,SLAB_B,0,DECK);
+  gf.addColorStop(0,'#5a3d24'); gf.addColorStop(1,'#8d6640');
+  ctx.fillStyle=gf; ctx.fillRect(x0,SLAB_B,L,DECK-SLAB_B);
+  ctx.fillStyle='#b8b8b8'; ctx.fillRect(x0,DECK-0.025,L,0.025);         // 金屬包邊
+  ctx.fillStyle='#4a4a4a'; ctx.fillRect(x0-0.04,SLAB_B,0.06,DECK-SLAB_B+0.02);
+  ctx.fillRect(x1-0.02,SLAB_B,0.06,DECK-SLAB_B+0.02);
+  // 車身刻度（每 1 m），中央長刻度
+  ctx.strokeStyle='rgba(255,240,200,0.55)'; ctx.lineWidth=0.018;
+  for(let k=Math.ceil(-L/2+0.01);k<=Math.floor(L/2-0.01);k++){
+    const len=k===0?0.14:0.07;
+    ctx.beginPath(); ctx.moveTo(k,DECK-0.03); ctx.lineTo(k,DECK-0.03-len); ctx.stroke();
+  }
+  // 輪子
+  const n=Math.max(2,Math.round(L/4)+1), span=L/2-0.8;
+  const ang=-X/R_WHEEL;
+  for(let k=0;k<n;k++){
+    const wx=n===1?0:-span+2*span*k/(n-1);
+    ctx.fillStyle='#3b3f47';
+    ctx.beginPath(); ctx.moveTo(wx-0.12,SLAB_B); ctx.lineTo(wx+0.12,SLAB_B); ctx.lineTo(wx+0.04,R_WHEEL); ctx.lineTo(wx-0.04,R_WHEEL); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.translate(wx,R_WHEEL); ctx.rotate(ang);
+    ctx.beginPath(); ctx.arc(0,0,R_WHEEL,0,Math.PI*2); ctx.fillStyle='#1b1d21'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,R_WHEEL*0.64,0,Math.PI*2); ctx.fillStyle='#9aa3ae'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,R_WHEEL*0.52,0,Math.PI*2); ctx.fillStyle='#5d6570'; ctx.fill();
+    ctx.strokeStyle='#c9d0d8'; ctx.lineWidth=0.025;
+    for(let j=0;j<5;j++){ const a=j*2*Math.PI/5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*R_WHEEL*0.55,Math.sin(a)*R_WHEEL*0.55); ctx.stroke(); }
+    ctx.fillStyle='#e04a3a'; ctx.beginPath(); ctx.arc(R_WHEEL*0.82,0,0.02,0,Math.PI*2); ctx.fill(); // 轉動標記
+    ctx.beginPath(); ctx.arc(0,0,0.045,0,Math.PI*2); ctx.fillStyle='#dfe4ea'; ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function arrow(x1,y1,x2,y2,color,w){
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy);
+  if(L<2) return;
+  const hl=Math.min(12,L*0.5), ux=dx/L, uy=dy/L;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-ux*hl,y2-uy*hl); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-ux*hl-uy*hl*0.5,y2-uy*hl+ux*hl*0.5);
+  ctx.lineTo(x2-ux*hl+uy*hl*0.5,y2-uy*hl-ux*hl*0.5); ctx.closePath(); ctx.fill();
+}
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  const s=S.scale, fs=clamp(s*0.3,11,15);
+  ctx.font=`${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  ctx.textBaseline='middle';
+
+  // 地面
+  const gg=ctx.createLinearGradient(0,GY,0,H);
+  gg.addColorStop(0,'#1c1f26'); gg.addColorStop(1,'#07080a');
+  ctx.fillStyle=gg; ctx.fillRect(0,GY,W,H-GY);
+  ctx.strokeStyle='#6b7385'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,GY); ctx.lineTo(W,GY); ctx.stroke();
+  const xmin=Math.floor(-CX/s)-1, xmax=Math.ceil((W-CX)/s)+1;
+  ctx.textAlign='center';
+  for(let k=xmin;k<=xmax;k++){
+    const X=sx(k), major=k%5===0;
+    ctx.strokeStyle=major?'#8a93a5':'#4a5160'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(X,GY); ctx.lineTo(X,GY+(major?10:5)); ctx.stroke();
+    if(major){ ctx.fillStyle='#8a93a5'; ctx.fillText(k+'',X,GY+10+fs*0.7); }
+  }
+  ctx.textAlign='right'; ctx.fillStyle='#8a93a5'; ctx.fillText('x (m)  正方向 →',W-10,GY+10+fs*0.7);
+
+  const ps=active(), X=S.X;
+
+  // 起始位置殘影
+  if(S.show.ghost){
+    drawCart(S.X0,true);
+    [...ps].reverse().forEach(p=>{
+      const g0={i:p.i,u:0,runW:0,phase:0,face:p.face0};
+      drawPerson(g0,S.X0+p.r0,LANE[p.i],0.16);
+    });
+  }
+
+  // 車面、後道人、車前板、前道人
+  drawCart(X,false);
+  const cm={};
+  if(S.p2on) cm[1]=drawPerson(P[1],X+P[1].r,LANE[1],1);
+  drawCartFront(X);
+  if(S.half && !S.p2on){ // 中央停止點標記
+    const tx=sx(X), ty=sy(DECK), h=Math.max(8,0.22*S.scale);
+    ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(tx-h*0.6,ty+h); ctx.lineTo(tx+h*0.6,ty+h); ctx.closePath();
+    ctx.fillStyle='#ff8a3d'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke();
+  }
+  cm[0]=drawPerson(P[0],X+P[0].r,LANE[0],1);
+
+  // 系統質心
+  const Mt=Mtot();
+  let ycm=S.M*0.6;
+  ps.forEach(p=>{ ycm+=p.m*(DECK+LANE[p.i]+(cm[p.i]?cm[p.i].cmY:1.0)); });
+  ycm/=Mt;
+  const xcmWorld=(S.M*X+ps.reduce((a,p)=>a+p.m*(X+p.r),0))/Mt;
+  ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,213,74,0.75)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(sx(xcmWorld),sy(4.0)); ctx.lineTo(sx(xcmWorld),GY+4); ctx.stroke(); ctx.setLineDash([]);
+  const cx=sx(xcmWorld), cy=sy(ycm), cr=clamp(s*0.16,7,12);
+  ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2); ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fill();
+  ctx.strokeStyle='#ffd54a'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx-cr,cy); ctx.lineTo(cx+cr,cy); ctx.moveTo(cx,cy-cr); ctx.lineTo(cx,cy+cr); ctx.stroke();
+  ctx.textAlign='center'; ctx.fillStyle='#ffd54a';
+  ctx.fillText(`系統質心 x = ${fmt(xcmWorld)} m（固定不動）`,cx,sy(4.0)-fs*0.8);
+
+  // 各物體質心
+  if(S.show.cms){
+    const dot=(x,y,c)=>{ ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fillStyle=c; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke(); };
+    dot(sx(X),sy(0.6),'#b9e37a');
+    ps.forEach(p=>dot(sx(X+p.r),sy(DECK+LANE[p.i]+cm[p.i].cmY),COL[p.i].mark));
+  }
+
+  // 動量箭頭
+  if(S.show.mom){
+    const rows=[{y:2.95,x:X+P[0].r,p:P[0].m*P[0].v,c:'#ff8a3d',n:'p₁'}];
+    if(S.p2on) rows.push({y:3.3,x:X+P[1].r,p:P[1].m*P[1].v,c:'#4fb3ff',n:'p₂'});
+    rows.push({y:S.p2on?3.65:3.3,x:X,p:S.M*S.V,c:'#b9e37a',n:'p車'});
+    rows.forEach(o=>{
+      const x1=sx(o.x), x2=sx(o.x+o.p*MOM_K), y=sy(o.y);
+      ctx.beginPath(); ctx.arc(x1,y,3,0,Math.PI*2); ctx.fillStyle=o.c; ctx.fill();
+      arrow(x1,y,x2,y,o.c,3.5);
+      ctx.fillStyle=o.c; ctx.textAlign=o.p>=0?'left':'right';
+      const tx=Math.abs(x2-x1)<3?x1+8:x2+(o.p>=0?8:-8);
+      ctx.fillText(`${o.n} = ${fmt(o.p,1)}`,tx,y);
+    });
+  }
+
+  // 位移標示
+  if(S.show.disp){
+    const rows=[{y:-0.62,x0:S.X0,x:X,c:'#b9e37a',n:'Δx車'},{y:-0.98,x0:S.X0+P[0].r0,x:X+P[0].r,c:'#ff8a3d',n:'Δx₁'}];
+    if(S.p2on) rows.push({y:-1.34,x0:S.X0+P[1].r0,x:X+P[1].r,c:'#4fb3ff',n:'Δx₂'});
+    rows.forEach(o=>{
+      const a=sx(o.x0), b=sx(o.x), y=sy(o.y), d=o.x-o.x0;
+      ctx.strokeStyle=o.c; ctx.globalAlpha=0.5; ctx.setLineDash([3,3]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(a,GY); ctx.lineTo(a,y+6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.moveTo(a,y-6); ctx.lineTo(a,y+6); ctx.lineWidth=2; ctx.stroke();
+      arrow(a,y,b,y,o.c,2.5);
+      ctx.fillStyle=o.c; ctx.textAlign=d>=0?'left':'right';
+      const tx=Math.abs(b-a)<3?a+8:b+(d>=0?8:-8);
+      ctx.fillText(`${o.n} = ${fmt(d)} m`,tx,y);
+    });
+  }
+
+  if(S.paused){
+    ctx.textAlign='left'; ctx.fillStyle='rgba(255,213,74,0.9)';
+    ctx.font=`bold ${fs+3}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    ctx.fillText('⏸ 已暫停（空白鍵繼續）',14,22);
+  }else if(S.slow){
+    ctx.textAlign='left'; ctx.fillStyle='rgba(255,213,74,0.8)';
+    ctx.fillText('🐢 慢動作 0.25×',14,22);
+  }
+}
+
+// ================= 面板 =================
+const $=id=>document.getElementById(id);
+function stateText(p){
+  if(Math.abs(p.u)<0.02) return p.edgeStop?(Math.abs(p.r)<0.01?'到達車中央，已停止':'到達邊緣，已停止'):'站立';
+  return (p.running?'跑步':'走路')+(p.f<0.999?'（加減速中）':'');
+}
+function updatePanel(){
+  const ps=active();
+  ps.forEach(p=>{
+    $('v'+p.i).textContent=fmt(p.v); $('u'+p.i).textContent=fmt(p.u);
+    $('pp'+p.i).textContent=fmt(p.m*p.v,1);
+    $('d'+p.i).textContent=fmt((S.X+p.r)-(S.X0+p.r0));
+    $('st'+p.i).textContent=stateText(p);
+  });
+  $('vc').textContent=fmt(S.V); $('pc').textContent=fmt(S.M*S.V,1);
+  $('dc').textContent=fmt(S.X-S.X0);
+  const ptot=S.M*S.V+ps.reduce((a,p)=>a+p.m*p.v,0);
+  $('ptot').textContent=fmt(ptot,1);
+  const smd=S.M*(S.X-S.X0)+ps.reduce((a,p)=>a+p.m*((S.X+p.r)-(S.X0+p.r0)),0);
+  $('fml').innerHTML = S.p2on
+    ? `m₁v₁ + m₂v₂ + Mv車 = <b>${fmt(ptot,1)}</b> kg·m/s<br>m₁Δx₁ + m₂Δx₂ + MΔx車 = <b>${fmt(smd,1)}</b> kg·m`
+    : `m₁v₁ + Mv車 = <b>${fmt(ptot,1)}</b> kg·m/s<br>m₁Δx₁ + MΔx車 = <b>${fmt(smd,1)}</b> kg·m`;
+  $('tr1').style.display=S.p2on?'':'none';
+  if(!S.p2on) $('st1').textContent='—';
+}
+function refHint(){
+  $('refHint').textContent = S.ref==='ground'
+    ? '滑桿速率＝人「相對地面」的速率（課本題型）。車上未走動的人隨車移動。步態走／跑依「相對車」速率判斷（> 2.5 m/s 跑步）。'
+    : '滑桿速率＝人「相對車」的速率（腳踩車面的步速），對地速度由動量守恆算出。走／跑依此速率判斷（> 2.5 m/s 跑步）。';
+}
+
+// 控制事件
+function command(p,dir){
+  if(p.brake){ if(dir===0||dir===p.moveDir) return; p.brake=null; } // 精準煞停中：只接受反向指令
+  p.target=dir; if(dir!==0) p.edgeStop=false;
+}
+document.querySelectorAll('button[data-dir]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const p=P[+b.dataset.p]; if(p.i===1&&!S.p2on) return;
+    command(p,+b.dataset.dir);
+    b.blur();
+  });
+});
+document.querySelectorAll('button[data-both]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(!S.p2on) return;
+    const k=b.dataset.both;
+    const toward=Math.sign(P[1].r-P[0].r)||-1;   // 人1 朝向人2 的方向（依目前位置判斷）
+    const d={ll:[-1,-1], rr:[1,1], in:[toward,-toward], out:[-toward,toward], stop:[0,0]}[k];
+    command(P[0],d[0]); command(P[1],d[1]);      // 同一幀同時下指令
+    b.blur();
+  });
+});
+document.querySelectorAll('#refSeg button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#refSeg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); S.ref=b.dataset.ref; refHint(); b.blur();
+  });
+});
+function setPause(v){ S.paused=v; $('btnPause').textContent=v?'▶ 繼續':'⏸ 暫停'; $('btnPause').classList.toggle('on',v); }
+$('btnPause').onclick=e=>{ setPause(!S.paused); e.currentTarget.blur(); };
+$('btnSlow').onclick=e=>{ S.slow=!S.slow; e.currentTarget.classList.toggle('on',S.slow); e.currentTarget.blur(); };
+$('btnReset').onclick=e=>{ reset(); e.currentTarget.blur(); };
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space' && window.ACTIVE_TAB===1){ e.preventDefault(); if(document.activeElement) document.activeElement.blur(); setPause(!S.paused); }
+});
+
+function bindSlider(id,lab,dec,fn,resets){
+  const el=$(id);
+  el.addEventListener('input',()=>{ const v=+el.value; $(lab).textContent=v.toFixed(dec); fn(v); if(resets) reset(); });
+}
+bindSlider('m0','m0v',0,v=>P[0].m=v,true);
+bindSlider('m1','m1v',0,v=>P[1].m=v,true);
+bindSlider('s0','s0v',1,v=>P[0].speed=v,false);
+bindSlider('s1','s1v',1,v=>P[1].speed=v,false);
+bindSlider('M','Mv',0,v=>S.M=v,true);
+bindSlider('L','Lv',1,v=>S.L=v,true);
+$('p2on').addEventListener('change',e=>{ S.p2on=e.target.checked; $('p2box').classList.toggle('dis',!S.p2on);
+  $('halfWrap').classList.toggle('dis',S.p2on); $('halfHint').style.display=S.p2on?'':'none'; reset(); });
+$('halfOn').addEventListener('change',e=>{ S.half=e.target.checked; e.target.blur(); });
+[['shMom','mom'],['shDisp','disp'],['shGhost','ghost'],['shCms','cms']].forEach(([id,k])=>{
+  $(id).addEventListener('change',e=>{ S.show[k]=e.target.checked; });
+});
+
+// ================= 主迴圈 =================
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(0.05,(t-last)/1000); last=t;
+  if(window.ACTIVE_TAB!==1){ requestAnimationFrame(loop); return; } // 非目前分頁：凍結
+  if(!S.paused){
+    let sim=dt*(S.slow?0.25:1);
+    const n=Math.max(1,Math.ceil(sim/(1/240)));
+    for(let k=0;k<n;k++) step(sim/n);
+  }
+  draw(); updatePanel();
+  requestAnimationFrame(loop);
+}
+new ResizeObserver(()=>{ resize(); }).observe(document.getElementById('stage'));
+resize(); reset(); refHint();
+requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
