@@ -1,2741 +1,762 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高中物理模擬實驗室：一維彈性碰撞系列</title>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            height: 100%;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #0f172a;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-        .header {
-            background: #1e293b;
-            padding: 0 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-            z-index: 10;
-            position: relative; 
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-        }
-        .title {
-            color: #facc15;
-            font-size: 2.125rem; /* 桌機版 1.7 倍 */
-            font-weight: bold;
-            padding: 16px 0 14px 0;
-            margin: 0;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .title-badge {
-            background: #3b82f6;
-            color: white;
-            font-size: 1rem;
-            padding: 4px 10px;
-            border-radius: 6px;
-            vertical-align: middle;
-        }
-        .tabs {
-            display: flex;
-            gap: 6px;
-            overflow-x: auto;
-            scrollbar-width: none;
-            -webkit-overflow-scrolling: touch;
-            flex-shrink: 1;
-            min-width: 0;
-            margin-left: 20px;
-        }
-        .tabs::-webkit-scrollbar {
-            display: none;
-        }
-        .tab {
-            padding: 12px 20px;
-            background: #334155;
-            color: #94a3b8;
-            border-radius: 8px 8px 0 0;
-            cursor: pointer;
-            border: none;
-            font-size: 1rem;
-            font-weight: bold;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .tab:hover {
-            background: #475569;
-            color: #f8fafc;
-        }
-        .tab.active {
-            background: #3b82f6;
-            color: white;
-            box-shadow: 0 -2px 10px rgba(59, 130, 246, 0.3);
-        }
-        .iframe-container {
-            flex: 1;
-            width: 100%;
-            background: #ffffff;
-            position: relative;
-        }
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-        }
-        
-        /* 手機版微調標題與選單大小 */
-        @media (max-width: 600px) {
-            .header { 
-                padding: 0 10px; 
-                flex-direction: column; 
-                align-items: stretch; 
-            }
-            .title { 
-                font-size: 1.07rem; /* 手機版縮小為 0.6 倍 */
-                padding: 10px 0 8px 0; 
-                gap: 8px;
-            }
-            .title-badge { 
-                font-size: 0.6rem; /* 徽章也等比縮小 */
-                padding: 2px 5px; 
-            }
-            .tabs { 
-                margin-left: 0; 
-                margin-bottom: 0;
-                gap: 4px;
-            }
-            .tab { 
-                padding: 6px 12px; 
-                font-size: 0.8rem; 
-                border-radius: 6px 6px 0 0;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一維碰撞模擬</title>
+<style>
+:root{--bg:#0b0e14;--panel:#11161f;--line:#263041;--txt:#e6ebf3;--mut:#93a0b5;--acc:#ffd54f;--A:#4fb0ff;--B:#ff9a3d;--ep:#7ddc8a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+#app{height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:20px;letter-spacing:1px}
+.sub{color:var(--mut);font-size:13px}
+.credit{margin-left:auto;color:var(--mut);font-size:13px}
+#main,#main2{flex:1;display:flex;min-height:0}
+#stage,#stage2{flex:1;position:relative;min-width:0}
+#cv,#cv2{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#side,#side2{width:370px;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px;scrollbar-width:thin;scrollbar-color:#3a4a60 transparent}
+.tabs{display:flex;gap:6px}
+.tabs button{background:#151a23;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:0 12px;height:26px;font-size:14px;cursor:pointer;font-family:inherit}
+.tabs button.on{background:#2b3a52;color:#fff;border-color:#4a6286;font-weight:700}
+.card{background:#151a23;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.ttl{font-size:14px;font-weight:700;margin-bottom:6px}
+.row{display:flex;gap:6px}
+.btn{flex:1;background:#1f2734;color:var(--txt);border:1px solid #344055;border-radius:8px;padding:8px 6px;font-size:14px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#283243}
+.btn.on{background:#3a3115;border-color:var(--acc);color:var(--acc)}
+.btn.go{border-color:#3f6d4a;background:#1b2d22}
+.hint{color:var(--mut);font-size:12px;margin-top:6px;line-height:1.5}
+.seg{display:flex;border:1px solid #344055;border-radius:8px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;background:#1a202a;color:var(--mut);border:none;padding:7px;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:#2b3a52;color:#fff;font-weight:700}
+.sl{margin:6px 0 8px}
+.sl .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.sl .lab b{color:var(--acc);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0;cursor:pointer}
+.chk input{accent-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 3px;text-align:right;border-bottom:1px solid #222a37}
+th{color:var(--mut);font-weight:400;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+tr.sum td{color:var(--acc);font-weight:600;border-bottom:none}
+.fm{display:block;color:var(--mut);font-size:12px;margin-top:1px}
+i{font-family:"Times New Roman",serif}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (max-width:900px){
+  #app{height:auto}
+  #main,#main2{flex-direction:column}
+  #stage,#stage2{flex:none;height:64vh;min-height:420px}
+  #stage2.tall{height:100vh;min-height:680px}
+  #side,#side2{width:100%;border-left:none;border-top:1px solid var(--line)}
+  h1{font-size:18px}
+  .credit{margin-left:0}
+}
+</style>
 </head>
 <body>
-    <div class="header">
-        <div class="title">
-            <span>一維彈性碰撞模擬動畫</span>
-            <span class="title-badge">阿發老師設計</span>
+<div id="app">
+  <header>
+    <h1>一維碰撞模擬</h1>
+    <div class="tabs" id="tabs"><button data-tab="1" class="on">彈簧滑車</button><button data-tab="2">鋼珠碰撞</button></div>
+    <span class="sub" id="sub2" hidden>彈性碰撞・B 球靜止・光滑水平面・球只滑動不滾動・取向右為正</span>
+    <span class="sub" id="sub1">彈性碰撞・光滑水平面・彈簧質量不計・取向右為正</span>
+    <span class="credit">臺中二中 阿發老師 設計</span>
+  </header>
+  <div id="main">
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <aside id="side">
+      <section class="card">
+        <div class="row">
+          <button id="bPlay" class="btn go">▶ 開始</button>
+          <button id="bStep" class="btn">下一格 ▷</button>
+          <button id="bReset" class="btn">↺ 重置</button>
         </div>
-        <div class="tabs">
-            <button class="tab active" onclick="switchTab(1)">
-                碰撞過程速度分析
-            </button>
-            <button class="tab" onclick="switchTab(2)">
-                母球撞擊靜止子球
-            </button>
-            <button class="tab" onclick="switchTab(3)">
-                牛頓擺模擬
-            </button>
-            <button class="tab" onclick="switchTab(4)">
-                多次碰撞實驗模擬
-            </button>
+        <div class="seg" id="segS">
+          <button data-s="1" class="on">1×</button>
+          <button data-s="0.25">慢動作 0.25×</button>
+          <button data-s="0.1">慢動作 0.1×</button>
         </div>
-    </div>
-    
-    <div class="iframe-container">
-        <iframe id="sim-frame" title="Physics Simulation"></iframe>
-    </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="autoP"> 兩車最接近時自動暫停</label>
+        <label class="chk"><input type="checkbox" id="autoS" checked> 碰撞期間自動慢動作（0.1×）</label>
+        <div class="hint">空白鍵：開始／暫停／繼續　　→ 鍵：前進 0.01 秒</div>
+      </section>
 
-    <!-- ==========================================
-         底下是四個原始檔案的原始碼，安全封裝於 script 標籤中
-         ========================================== -->
-
-    <!-- 第一個模擬：一維彈性碰撞過程模擬 -->
-    <script type="text/plain" id="src-1">
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>一維彈性碰撞過程分析</title>
-    <script src="https://cdn.tailwindcss.com"><\/script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"><\/script>
-    <style>
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
-        
-        .canvas-container {
-            aspect-ratio: 5 / 1;
-            width: 100%;
-            background-color: #f8fafc;
-        }
-        
-        @media (max-width: 768px) {
-            .canvas-container { aspect-ratio: 5 / 1; }
-        }
-
-        @media (max-width: 932px) and (orientation: landscape) {
-            body { padding: 0.25rem !important; }
-            .main-spacing > * + * { margin-top: 0.35rem !important; } 
-            
-            .chart-box { padding: 0.5rem !important; }
-            .chart-title { font-size: 1.1rem !important; margin-bottom: 0.25rem !important; padding: 0 0.5rem !important; }
-            .chart-wrapper { height: 45vh !important; min-height: 120px; } 
-            
-            .sim-box { padding: 0.5rem !important; }
-            .controls-row { margin-bottom: 0.25rem !important; }
-            .btn-mobile { padding: 0.15rem 0.5rem !important; font-size: 0.75rem !important; width: auto !important; min-width: 4rem; }
-            
-            .sim-scroll-wrapper { overflow-x: hidden !important; }
-            .sim-canvas-inner { width: 100% !important; margin-top: 0 !important; }
-        }
-    </style>
-</head>
-<body class="bg-[#0f172a] min-h-screen text-gray-800 font-sans p-2 md:p-8">
-
-    <div class="max-w-6xl mx-auto space-y-4 md:space-y-6 main-spacing">
-
-        <!-- 兩欄式佈局：控制面板與圖表 -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-            
-            <!-- 控制面板 -->
-            <div class="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-1 flex flex-col hidden md:flex h-full">
-                <div>
-                    <h2 class="text-xl font-bold text-gray-800 mb-6">系統參數</h2>
-
-                    <!-- 參數顯示 (固定值) -->
-                    <div class="grid grid-cols-2 gap-4 text-center">
-                        <div class="bg-green-50 p-4 rounded-lg border border-green-100 shadow-sm">
-                            <div class="text-sm text-green-700 font-bold mb-1">甲物體 (m₁)</div>
-                            <div class="text-2xl font-mono font-bold text-green-600">2.0 <span class="text-sm">kg</span></div>
-                            <div class="text-sm text-green-700 mt-2">初速: 10 m/s</div>
-                        </div>
-                        <div class="bg-orange-50 p-4 rounded-lg border border-orange-100 shadow-sm">
-                            <div class="text-sm text-orange-700 font-bold mb-1">乙物體 (m₂)</div>
-                            <div class="text-2xl font-mono font-bold text-orange-500">3.0 <span class="text-sm">kg</span></div>
-                            <div class="text-sm text-orange-700 mt-2">初速: 5 m/s</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 桌面版按鍵 (移至底部) -->
-                <div class="mt-auto pt-6 flex space-x-3 w-full">
-                    <button id="btnPlayPause" class="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg shadow-md transition-colors text-lg font-bold flex-1">
-                        開始播放
-                    </button>
-                    <button id="btnReset" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-3 rounded-lg shadow-md transition-colors text-lg font-bold flex-1">
-                        重置
-                    </button>
-                </div>
-            </div>
-
-            <!-- v-t 圖表區 -->
-            <div class="bg-white p-2 md:p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-2 chart-box">
-                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-2 md:mb-4 px-2 pt-2 md:p-0 chart-title">v-t 圖 (速度-時間)</h2>
-                <div class="w-full h-56 md:h-80 relative chart-wrapper">
-                    <canvas id="vtChart"></canvas>
-                </div>
-            </div>
+      <section class="card">
+        <div class="ttl">參數</div>
+        <div class="row" id="scn">
+          <button class="btn" data-v="2,0">B 靜止</button>
+          <button class="btn" data-v="3,1">追撞</button>
+          <button class="btn" data-v="2,-2">對撞</button>
         </div>
+        <div class="sl"><div class="lab"><span style="color:var(--A)">A 車質量 <i>m</i><sub>A</sub></span><b><span id="mAv"></span> kg</b></div>
+          <input type="range" id="mA" min="0.5" max="4" step="0.1" value="2" aria-label="A 車質量"></div>
+        <div class="sl"><div class="lab"><span style="color:var(--B)">B 車質量 <i>m</i><sub>B</sub></span><b><span id="mBv"></span> kg</b></div>
+          <input type="range" id="mB" min="0.5" max="4" step="0.1" value="2" aria-label="B 車質量"></div>
+        <button id="bEq" class="btn" style="width:100%;margin-bottom:4px">等質量（<i>m</i><sub>B</sub> = <i>m</i><sub>A</sub>）</button>
+        <div class="sl"><div class="lab"><span style="color:var(--A)">A 車初速 <i>v</i><sub>A</sub></span><b><span id="vAv"></span> m/s</b></div>
+          <input type="range" id="vA" min="0.5" max="4" step="0.1" value="2" aria-label="A 車初速"></div>
+        <div class="sl"><div class="lab"><span style="color:var(--B)">B 車初速 <i>v</i><sub>B</sub></span><b><span id="vBv"></span> m/s</b></div>
+          <input type="range" id="vB" min="-2" max="2" step="0.1" value="0" aria-label="B 車初速"></div>
+        <div class="sl"><div class="lab"><span>彈性常數 <i>k</i></span><b><span id="kv"></span> N/m</b></div>
+          <input type="range" id="k" min="25" max="400" step="5" value="25" aria-label="彈性常數"></div>
+        <div class="hint" id="kNote" style="color:var(--acc)" hidden></div>
+        <div class="hint">彈簧原長 1.0 m。<i>v</i><sub>A</sub> 至少比 <i>v</i><sub>B</sub> 大 0.5 m/s，兩車才會碰撞。調整參數會自動重置。</div>
+      </section>
 
-        <!-- 動畫展示區 -->
-        <div class="bg-white p-3 md:p-6 rounded-xl shadow-sm border border-gray-200 relative flex flex-col sim-box">
-            
-            <!-- 手機版專屬控制列 (移除狀態區塊，只留按鈕並置左) -->
-            <div class="flex md:hidden items-center justify-start space-x-2 mb-2 w-full controls-row">
-                <button id="btnPlayPauseMobile" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded shadow-sm transition-colors text-sm font-bold text-center w-20 btn-mobile">
-                    開始播放
-                </button>
-                <button id="btnResetMobile" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1.5 rounded shadow-sm transition-colors text-sm font-bold text-center btn-mobile">
-                    重置
-                </button>
-            </div>
-
-            <!-- 統一狀態指示器 -->
-            <!-- 桌機 0.7倍高度 (py-2, text-24px)，手機 0.5倍高度/0.4倍字 (py-1, text-13px, 右上角) -->
-            <div id="phaseIndicatorBadge" class="absolute z-20 text-white font-bold flex items-center transition-colors duration-300 pointer-events-none shadow-md top-2 right-2 translate-x-0 px-3 py-1 text-[13px] rounded-lg md:top-4 md:right-auto md:left-1/2 md:-translate-x-1/2 md:px-6 md:py-2 md:text-[24px] md:rounded-xl bg-sky-500">
-                <span id="phaseIndicator" class="tracking-widest">碰撞前</span>
-            </div>
-
-            <!-- 橫向區塊：手機版取消放大，統一改為 w-full 確保完全可見 -->
-            <div class="w-full overflow-hidden rounded md:mt-0 sim-scroll-wrapper" style="-webkit-overflow-scrolling: touch;">
-                <div class="canvas-container relative w-full max-w-none origin-top-left rounded-lg overflow-hidden sim-canvas-inner" id="canvasWrapper">
-                    <canvas id="simCanvas" class="absolute top-0 left-0 w-full h-full"></canvas>
-                </div>
-            </div>
+      <section class="card">
+        <div class="ttl">顯示</div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" id="shG" checked> v–t 圖</label>
+          <label class="chk"><input type="checkbox" id="shE" checked> 能量長條</label>
+          <label class="chk"><input type="checkbox" id="shV"> 速度向量</label>
+          <label class="chk"><input type="checkbox" id="shF"> 彈力向量</label>
+          <label class="chk"><input type="checkbox" id="shX"> 壓縮量標示</label>
+          <label class="chk"><input type="checkbox" id="shC"> 系統質心</label>
+          <label class="chk"><input type="checkbox" id="shD"> 即時數據</label>
+          <label class="chk"><input type="checkbox" id="shAns"> 顯示答案</label>
         </div>
-
-    </div>
-
-    <script>
-        // ---------------------------------------------------------
-        // 物理常數與狀態 (單位: 公尺與秒)
-        // ---------------------------------------------------------
-        const PI = Math.PI;
-        const pxScale = 10; // 1 公尺 = 10 像素
-        
-        // 【完美 1/3 時間分配】
-        // 總模擬時間 10 秒，碰撞前、碰撞中、碰撞後各 3.333 秒
-        // m1 = 2, m2 = 3 => 約化質量 μ = (2*3)/(2+3) = 1.2 kg
-        // 碰撞時間 T_c = pi * sqrt(μ / k) = 3.3333...
-        // 故 k = (PI^2 * 1.2) / (3.3333^2)
-        const targetPhaseTime = 10 / 3;
-        
-        const PHYS = {
-            k: (PI * PI * 1.2) / (targetPhaseTime * targetPhaseTime), 
-            L0: 15, // 彈簧原長 15m (150px)
-            blockW: 6, // 物體寬度 6m (60px)
-            blockH: 6  // 物體高度 6m (60px)
-        };
-
-        let state = {
-            m1: 2.0, m2: 3.0,
-            x1: 4.0, v1: 10.0,
-            x2: 41.666, v2: 5.0,
-            time: 0,
-            running: false, 
-            phase: 'before' 
-        };
-
-        const initialSetup = () => {
-            // 在 3.333 秒時發生接觸 (相對速度 = 5m/s)
-            // 需縮短距離 = 5 * 3.3333 = 16.666 m
-            // 接觸時距離 = L0 + blockW = 15 + 6 = 21 m
-            // 故初始距離 x2 - x1 = 21 + 16.666 = 37.666 m
-            state.x1 = 4.0; 
-            state.x2 = 41.666;  
-            state.v1 = 10.0;
-            state.v2 = 5.0;
-            state.time = 0;
-            state.phase = 'before';
-            
-            chartData.datasets[0].data = [];
-            chartData.datasets[1].data = [];
-            chartData.datasets[2].data = [];
-            if(vtChart) vtChart.update();
-            updateDescriptions();
-
-            state.running = false;
-            updatePlayButtons();
-            lastTime = performance.now();
-        };
-
-        // ---------------------------------------------------------
-        // DOM 元素與事件綁定
-        // ---------------------------------------------------------
-        const canvas = document.getElementById('simCanvas');
-        const ctx = canvas.getContext('2d');
-        const wrapper = document.getElementById('canvasWrapper');
-        
-        // 設定較小的內部邏輯寬度，確保手機螢幕 w-full 顯示時物件完整可見
-        const logicalWidth = 900;
-        const logicalHeight = 220; 
-
-        const ui = {
-            btnPlay: document.getElementById('btnPlayPause'),
-            btnReset: document.getElementById('btnReset'),
-            btnPlayMobile: document.getElementById('btnPlayPauseMobile'),
-            btnResetMobile: document.getElementById('btnResetMobile'),
-            badge: document.getElementById('phaseIndicatorBadge')
-        };
-
-        function updatePlayButtons() {
-            let x1_px = state.x1 * pxScale;
-            let blockW_px = PHYS.blockW * pxScale;
-            let isEnd = x1_px - blockW_px/2 > logicalWidth + 150;
-            
-            let text = "";
-            let baseClassDesk = "";
-            let baseClassMob = "";
-
-            if (isEnd) {
-                text = "重新播放";
-                baseClassDesk = "bg-green-600 hover:bg-green-700 text-white transition-colors";
-                baseClassMob = "bg-green-600 hover:bg-green-700 text-white transition-colors";
-            } else if (state.running) {
-                text = "暫停";
-                baseClassDesk = "bg-blue-600 hover:bg-blue-700 text-white transition-colors";
-                baseClassMob = "bg-blue-600 hover:bg-blue-700 text-white transition-colors";
-            } else {
-                text = state.time === 0 ? "開始播放" : "繼續播放";
-                baseClassDesk = "bg-green-600 hover:bg-green-700 text-white transition-colors";
-                baseClassMob = "bg-green-600 hover:bg-green-700 text-white transition-colors";
-            }
-
-            if(ui.btnPlay) {
-                ui.btnPlay.innerText = text;
-                ui.btnPlay.className = `${baseClassDesk} px-4 py-3 rounded-lg shadow-md text-lg font-bold flex-1`;
-            }
-            if(ui.btnPlayMobile) {
-                ui.btnPlayMobile.innerText = text;
-                ui.btnPlayMobile.className = `${baseClassMob} px-3 py-1.5 rounded shadow-sm text-sm font-bold text-center w-20 btn-mobile`;
-            }
-        }
-
-        const handlePlayClick = () => {
-            let x1_px = state.x1 * pxScale;
-            let blockW_px = PHYS.blockW * pxScale;
-            if (x1_px - blockW_px/2 > logicalWidth + 150) {
-                initialSetup();
-                state.running = true;
-                updatePlayButtons();
-                lastTime = performance.now();
-            } else {
-                state.running = !state.running;
-                updatePlayButtons();
-                if(state.running) lastTime = performance.now();
-            }
-        };
-
-        const handleResetClick = () => {
-            initialSetup();
-            if(!state.running) draw();
-        };
-
-        if(ui.btnPlay) ui.btnPlay.addEventListener('click', handlePlayClick);
-        if(ui.btnPlayMobile) ui.btnPlayMobile.addEventListener('click', handlePlayClick);
-        if(ui.btnReset) ui.btnReset.addEventListener('click', handleResetClick);
-        if(ui.btnResetMobile) ui.btnResetMobile.addEventListener('click', handleResetClick);
-
-        // ---------------------------------------------------------
-        // Chart.js 設定與客製化 Plugin (繪製箭頭與文字)
-        // ---------------------------------------------------------
-        const phasePlugin = {
-            id: 'phasePlugin',
-            beforeDraw: (chart) => {
-                const { ctx, chartArea: { top, bottom, left, right }, scales: { x, y } } = chart;
-                
-                // 取得 3.33 秒與 6.66 秒的 X 座標
-                const t1 = 10 / 3;
-                const t2 = 20 / 3;
-                const x1 = x.getPixelForValue(t1);
-                const x2 = x.getPixelForValue(t2);
-
-                ctx.save();
-                
-                // 1. 畫垂直虛線 (深藍色)
-                ctx.beginPath();
-                ctx.setLineDash([6, 4]);
-                ctx.strokeStyle = '#1e3a8a'; 
-                ctx.lineWidth = 2;
-                ctx.moveTo(x1, top);
-                ctx.lineTo(x1, bottom);
-                ctx.moveTo(x2, top);
-                ctx.lineTo(x2, bottom);
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                // 判斷是否為手機版，縮小 0.5 倍
-                const isMobile = window.innerWidth <= 600;
-                const fontSize = isMobile ? 11 : 22; 
-
-                // 2. 畫說明文字 (斜體、楷體、對齊 y=2.5 的位置)
-                const textY = y.getPixelForValue(2.5);
-                ctx.fillStyle = '#1e3a8a';
-                ctx.font = `italic bold ${fontSize}px "KaiTi", "標楷體", serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('碰撞前', (left + x1) / 2, textY);
-                ctx.fillText('碰撞中', (x1 + x2) / 2, textY);
-                ctx.fillText('碰撞後', (x2 + right) / 2, textY);
-
-                // 3. 畫雙箭頭直線 (對齊 y=1.0 的位置)
-                const arrowY = y.getPixelForValue(1.0);
-                const drawArrow = (startX, endX) => {
-                    ctx.beginPath();
-                    ctx.moveTo(startX, arrowY);
-                    ctx.lineTo(endX, arrowY);
-                    ctx.lineWidth = 2;
-                    ctx.strokeStyle = '#1e3a8a';
-                    ctx.stroke();
-
-                    // 左箭頭
-                    ctx.beginPath();
-                    ctx.moveTo(startX, arrowY);
-                    ctx.lineTo(startX + 12, arrowY - 6);
-                    ctx.lineTo(startX + 12, arrowY + 6);
-                    ctx.fillStyle = '#1e3a8a';
-                    ctx.fill();
-
-                    // 右箭頭
-                    ctx.beginPath();
-                    ctx.moveTo(endX, arrowY);
-                    ctx.lineTo(endX - 12, arrowY - 6);
-                    ctx.lineTo(endX - 12, arrowY + 6);
-                    ctx.fill();
-                };
-                
-                drawArrow(left, x1);
-                drawArrow(x1, x2);
-                drawArrow(x2, right);
-
-                ctx.restore();
-            }
-        };
-
-        const chartCtx = document.getElementById('vtChart').getContext('2d');
-        const chartData = {
-            datasets: [
-                {
-                    label: '甲物體 (v₁)',
-                    borderColor: '#16a34a', 
-                    backgroundColor: 'transparent',
-                    data: [],
-                    borderWidth: 2.5,
-                    pointRadius: 0,
-                    tension: 0.2
-                },
-                {
-                    label: '乙物體 (v₂)',
-                    borderColor: '#f97316', 
-                    backgroundColor: 'transparent',
-                    data: [],
-                    borderWidth: 2.5,
-                    pointRadius: 0,
-                    tension: 0.2
-                },
-                {
-                    label: '質心速度 (vᴄ)', // 使用小型大寫字母 c 達成優雅下標效果
-                    borderColor: '#FF0000',
-                    backgroundColor: 'transparent',
-                    data: [],
-                    borderWidth: 2,
-                    borderDash: [6, 6],
-                    pointRadius: 0,
-                    tension: 0
-                }
-            ]
-        };
-
-        const vtChart = new Chart(chartCtx, {
-            type: 'line',
-            data: chartData,
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: false,
-                layout: {
-                    padding: { left: 0, right: 0, top: 0, bottom: 0 }
-                },
-                interaction: {
-                    mode: 'index',
-                    intersect: false,
-                },
-                scales: {
-                    x: {
-                        type: 'linear', 
-                        min: 0,
-                        max: 10, // 強制將橫軸鎖定在 10 秒
-                        title: { 
-                            display: true, 
-                            text: '時間', 
-                            padding: { top: 2, bottom: 0 } 
-                        },
-                        ticks: { 
-                            stepSize: 1,
-                            callback: () => '', // 隱藏具體時間數值，但保留格線
-                            maxTicksLimit: 11
-                        }
-                    },
-                    y: {
-                        title: { display: true, text: '速度 (m/s)' },
-                        min: 0,
-                        max: 12, 
-                        ticks: { stepSize: 2 }
-                    }
-                },
-                plugins: {
-                    legend: { 
-                        position: 'top',
-                        labels: {
-                            usePointStyle: true,
-                            boxWidth: 20,
-                            generateLabels: function(chart) {
-                                const originalLabels = Chart.defaults.plugins.legend.labels.generateLabels(chart);
-                                originalLabels.forEach(label => {
-                                    label.pointStyle = 'line';
-                                    if (label.text.includes('質心速度')) {
-                                        label.fontColor = '#FF0000';
-                                    }
-                                });
-                                return originalLabels;
-                            }
-                        }
-                    }
-                }
-            },
-            plugins: [phasePlugin] // 載入客製化箭頭與文字插件
-        });
-
-        // ---------------------------------------------------------
-        // 核心物理引擎 (精確步長)
-        // ---------------------------------------------------------
-        function updatePhysics(dt) {
-            const subSteps = 100; 
-            const subDt = dt / subSteps;
-
-            for (let i = 0; i < subSteps; i++) {
-                let p1 = state.x1 + PHYS.blockW / 2;
-                let p2 = state.x2 - PHYS.blockW / 2;
-                let distance = p2 - p1;
-                
-                let force = 0;
-                
-                // 距離小於原長開始碰撞壓縮
-                if (distance < PHYS.L0) {
-                    let compression = PHYS.L0 - distance;
-                    force = PHYS.k * compression; 
-                    
-                    if (state.phase === 'before') {
-                        state.phase = 'during';
-                        updateDescriptions();
-                    }
-                } else {
-                    if (state.phase === 'during') {
-                        state.phase = 'after';
-                        updateDescriptions();
-                    }
-                }
-
-                state.v1 += (-force / state.m1) * subDt;
-                state.v2 += (force / state.m2) * subDt;
-                state.x1 += state.v1 * subDt;
-                state.x2 += state.v2 * subDt;
-                
-                state.time += subDt;
-            }
-        }
-
-        // ---------------------------------------------------------
-        // 動畫繪製邏輯
-        // ---------------------------------------------------------
-        function drawSpring(ctx, startX, endX, y) {
-            ctx.beginPath();
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 2.5;
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            
-            let width = endX - startX;
-            let numCoils = 12; 
-            let amplitude = 12; 
-            let flatEnd = 20; 
-            
-            if (width < 2) return;
-            
-            ctx.moveTo(startX, y);
-            ctx.lineTo(startX + flatEnd, y);
-            
-            let springWidth = Math.max(0, width - flatEnd * 2);
-            let segments = 200; 
-            
-            for (let i = 0; i <= segments; i++) {
-                let t = i / segments;
-                let cx = startX + flatEnd + t * springWidth;
-                let cy = y - amplitude * Math.sin(t * numCoils * Math.PI * 2);
-                ctx.lineTo(cx, cy);
-            }
-            
-            ctx.lineTo(endX, y);
-            ctx.stroke();
-        }
-
-        function drawArrow(ctx, fromx, fromy, tox, toy, color) {
-            var headlen = 12; 
-            var dx = tox - fromx;
-            var dy = toy - fromy;
-            var angle = Math.atan2(dy, dx);
-            
-            if (Math.abs(dx) < 2) return;
-
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.fillStyle = color;
-            ctx.lineWidth = 4;
-            ctx.moveTo(fromx, fromy);
-            ctx.lineTo(tox, toy);
-            ctx.stroke();
-            
-            ctx.beginPath();
-            ctx.moveTo(tox, toy);
-            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
-            ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
-            ctx.lineTo(tox, toy);
-            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
-            ctx.fill();
-        }
-
-        function drawBlock(ctx, x, y, label, w, h) {
-            ctx.fillStyle = '#d4a373';
-            ctx.fillRect(x - w/2, y - h/2, w, h);
-            
-            ctx.strokeStyle = '#b5835a';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(x - w/2, y - h/2, w, h);
-
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 26px "Noto Serif TC", serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(label, x, y);
-        }
-
-        function draw() {
-            const displayWidth = wrapper.clientWidth;
-            const displayHeight = wrapper.clientHeight;
-            
-            if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
-                canvas.width = displayWidth;
-                canvas.height = displayHeight;
-            }
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.save();
-            
-            const scaleX = canvas.width / logicalWidth;
-            const scaleY = canvas.height / logicalHeight;
-            const scale = Math.min(scaleX, scaleY); 
-            
-            const offsetX = (canvas.width - logicalWidth * scale) / 2;
-            const offsetY = (canvas.height - logicalHeight * scale) / 2;
-            
-            ctx.translate(offsetX, offsetY);
-            ctx.scale(scale, scale);
-
-            let blockW_px = PHYS.blockW * pxScale;
-            let blockH_px = PHYS.blockH * pxScale;
-            
-            // 新增基準 Y 軸，向下移動半個物體高度
-            const baseY = logicalHeight / 2 + blockH_px / 2;
-            const groundY = baseY + blockH_px / 2 + 2;
-
-            ctx.fillStyle = '#cbd5e1'; 
-            ctx.fillRect(-500, groundY, logicalWidth + 1000, 15);
-            
-            ctx.fillStyle = '#64748b';
-            ctx.font = '12px sans-serif';
-            ctx.textAlign = 'center';
-            for (let i = 0; i <= logicalWidth + 300; i += 100) {
-                ctx.beginPath();
-                ctx.moveTo(i, groundY);
-                ctx.lineTo(i, groundY + 15);
-                ctx.strokeStyle = '#f8fafc';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-            }
-
-            // 將公尺轉換為像素供繪圖使用
-            let x1_px = state.x1 * pxScale;
-            let x2_px = state.x2 * pxScale;
-            let L0_px = PHYS.L0 * pxScale;
-
-            let rightOfM1 = x1_px + blockW_px/2;
-            let leftOfM2 = x2_px - blockW_px/2;
-            let actualSpringEndX = leftOfM2;
-            let actualSpringStartX = (rightOfM1 > leftOfM2 - L0_px) ? rightOfM1 : leftOfM2 - L0_px;
-            
-            drawSpring(ctx, actualSpringStartX, actualSpringEndX, baseY);
-
-            drawBlock(ctx, x1_px, baseY, '甲', blockW_px, blockH_px);
-            drawBlock(ctx, x2_px, baseY, '乙', blockW_px, blockH_px);
-
-            const arrowY = baseY - blockH_px/2 - 25;
-            
-            // 速度箭頭長度以公尺數值直接當作像素比例，vScale=1.5
-            const vScale = 1.5; 
-            drawArrow(ctx, x1_px, arrowY, x1_px + state.v1 * pxScale * vScale, arrowY, '#16a34a');
-            ctx.fillStyle = '#16a34a';
-            ctx.font = 'italic bold 22px "Times New Roman", serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(state.phase === 'after' ? "v₁'" : "v₁", x1_px + (state.v1 * pxScale * vScale)/2, arrowY - 15);
-
-            drawArrow(ctx, x2_px, arrowY, x2_px + state.v2 * pxScale * vScale, arrowY, '#f97316');
-            ctx.fillStyle = '#f97316';
-            ctx.fillText(state.phase === 'after' ? "v₂'" : "v₂", x2_px + (state.v2 * pxScale * vScale)/2, arrowY - 15);
-            
-            ctx.restore();
-        }
-
-        // ---------------------------------------------------------
-        // 狀態文字更新
-        // ---------------------------------------------------------
-        function updateDescriptions() {
-            let badge = ui.badge;
-            if(!badge) return;
-            
-            // 手機版 (top-2 right-2, 0.5x height py-1, 0.4x text 13px)
-            // 桌機版 (md:top-4 md:left-1/2 md:0.7x height py-2, text 24px)
-            const baseClass = 'absolute z-20 text-white font-bold flex items-center transition-colors duration-300 pointer-events-none shadow-md ' + 
-                              'md:top-4 md:right-auto md:left-1/2 md:-translate-x-1/2 md:px-6 md:py-2 md:text-[24px] md:rounded-xl ' + 
-                              'top-2 right-2 translate-x-0 px-3 py-1 text-[13px] rounded-lg ';
-            
-            switch(state.phase) {
-                case 'before':
-                    badge.innerHTML = '<span class="tracking-widest">碰撞前</span>';
-                    badge.className = baseClass + 'bg-sky-500';
-                    break;
-                case 'during':
-                    badge.innerHTML = '<span class="tracking-widest">碰撞中</span>';
-                    badge.className = baseClass + 'bg-amber-500';
-                    break;
-                case 'after':
-                    badge.innerHTML = '<span class="tracking-widest">碰撞後</span>';
-                    badge.className = baseClass + 'bg-indigo-500';
-                    break;
-            }
-        }
-
-        // ---------------------------------------------------------
-        // 主迴圈
-        // ---------------------------------------------------------
-        let lastTime = performance.now();
-        let chartUpdateTimer = 0;
-
-        function loop(currentTime) {
-            let dt = (currentTime - lastTime) / 1000;
-            lastTime = currentTime;
-
-            if (dt > 0.1) dt = 0.1;
-
-            if (state.running) {
-                let simDt = dt; 
-                
-                if (simDt > 0) {
-                    updatePhysics(simDt);
-
-                    chartUpdateTimer += simDt;
-                    
-                    // 圖表繪製限制：只畫滿前 10 秒（剛好填滿固定長度的 x 軸）
-                    if (chartUpdateTimer >= 0.05 && state.time <= 10.05) {
-                        chartUpdateTimer = 0;
-                        
-                        let vc = (state.m1 * state.v1 + state.m2 * state.v2) / (state.m1 + state.m2);
-                        
-                        chartData.datasets[0].data.push({ x: state.time, y: state.v1 });
-                        chartData.datasets[1].data.push({ x: state.time, y: state.v2 });
-                        chartData.datasets[2].data.push({ x: state.time, y: vc });
-                        
-                        vtChart.update();
-                        
-                        if(state.phase === 'during') updateDescriptions();
-                    }
-                    
-                    let x1_px = state.x1 * pxScale;
-                    let blockW_px = PHYS.blockW * pxScale;
-                    
-                    // 物體繼續移動：直到完全離開畫面右側 150 像素才判定結束
-                    if (x1_px - blockW_px/2 > logicalWidth + 150) {
-                        state.running = false;
-                        updatePlayButtons();
-                    }
-                }
-            }
-
-            draw();
-            requestAnimationFrame(loop);
-        }
-
-        initialSetup();
-        requestAnimationFrame(loop);
-        
-        window.addEventListener('resize', () => {
-            let wasRunning = state.running;
-            initialSetup();
-            if (wasRunning) {
-                state.running = true;
-                updatePlayButtons();
-            }
-            draw();
-        });
-
-    <\/script>
-</body>
-</html>
-    </script>
-
-    <!-- 第二個模擬：一維碰撞模擬實驗 (母球撞擊) -->
-    <script type="text/plain" id="src-2">
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高中物理模擬實驗室：直線彈性碰撞</title>
-    <style>
-        :root {
-            --primary-color: #3b82f6;
-            --bg-color: #0f172a;
-            --panel-bg: #1e293b;
-            --text-color: #f8fafc;
-            --accent-color: #10b981;
-            --danger-color: #ef4444;
-            --slider-color: #f59e0b; 
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .nav-header {
-            width: 100%;
-            background-color: rgba(30, 41, 59, 0.95);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-            padding: 1rem 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 20;
-            margin-bottom: 20px;
-        }
-
-        h1 { margin: 0; font-size: 2.25rem; letter-spacing: 1px; }
-
-        .container {
-            width: 100%;
-            max-width: 1000px;
-            padding: 10px 20px; 
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            box-sizing: border-box;
-        }
-
-        .canvas-wrapper {
-            position: relative;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            background: radial-gradient(circle at center, #475569 0%, #1e293b 100%);
-            margin-bottom: 15px; 
-            border: 1px solid #475569;
-            width: 100%;
-            max-width: 100%;
-        }
-
-        canvas { display: block; width: 100%; height: auto; }
-
-        .controls {
-            background-color: var(--panel-bg);
-            padding: 20px;
-            border-radius: 12px;
-            width: 100%;
-            display: grid;
-            gap: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-            box-sizing: border-box;
-        }
-
-        .grid-2 { grid-template-columns: 1fr 1fr; }
-        
-        .slider-group {
-            background: rgba(0,0,0,0.2);
-            padding: 15px;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .slider-header {
-            display: flex;
-            justify-content: space-between;
-            color: #cbd5e1;
-            font-size: 0.9rem;
-            font-weight: bold;
-        }
-
-        input[type=range] { 
-            width: 100%; 
-            cursor: pointer; 
-            margin-top: 5px;
-            accent-color: var(--slider-color);
-        }
-
-        .toggle-switch {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            background: rgba(16, 185, 129, 0.1);
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            color: var(--accent-color);
-            font-weight: bold;
-            margin-top: 10px;
-        }
-        .toggle-switch input { width: 20px; height: 20px; }
-
-        .actions-overlay {
-            position: absolute;
-            bottom: 20px;
-            left: 0;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        .btn-action {
-            pointer-events: auto;
-            padding: 10px 30px;
-            border: none;
-            border-radius: 30px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
-            backdrop-filter: blur(4px);
-            transition: transform 0.1s;
-        }
-        .btn-action:hover { transform: translateY(-2px); filter: brightness(110%); }
-        .btn-action:active { transform: translateY(0); }
-        .btn-action:disabled { opacity: 0.6; cursor: not-allowed; transform: none; background-color: #64748b; }
-
-        .btn-start { background-color: rgba(16, 185, 129, 0.9); color: white; }
-        .btn-reset { background-color: rgba(239, 68, 68, 0.9); color: white; }
-
-        .data-display {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            color: rgba(255,255,255,0.9);
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 1.875rem;
-            font-weight: bold;
-            pointer-events: none;
-            background: rgba(0,0,0,0.4);
-            padding: 15px;
-            border-radius: 8px;
-            line-height: 1.2;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-        }
-
-        .data-display-right {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            color: rgba(255,255,255,0.9);
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 1.875rem;
-            font-weight: bold;
-            text-align: left;
-            pointer-events: none;
-            background: rgba(0,0,0,0.4);
-            padding: 15px;
-            border-radius: 8px;
-            line-height: 1.2;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-        }
-
-        .center-message {
-            position: absolute;
-            top: 30px; 
-            left: 50%;
-            transform: translateX(-50%);
-            color: #facc15; 
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            font-size: 2.8rem; 
-            font-weight: bold;
-            pointer-events: none;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
-            white-space: nowrap;
-            z-index: 5;
-        }
-
-        @media (max-width: 600px) {
-            .grid-2 { grid-template-columns: 1fr; }
-            h1 { font-size: 1.4rem; text-align: center; line-height: 1.3; }
-            .nav-header { padding: 15px 10px; margin-bottom: 10px;}
-            .container { padding: 5px 10px; }
-
-            .canvas-wrapper {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                grid-template-rows: auto auto auto auto; 
-                padding-top: 10px; 
-            }
-
-            .data-display {
-                position: static; 
-                grid-column: 1 / 2;
-                grid-row: 1;
-                font-size: 1rem;
-                padding: 5px 10px;
-                background: transparent;
-                text-shadow: none;
-                text-align: left;
-            }
-
-            .data-display-right {
-                position: static; 
-                grid-column: 2 / 3;
-                grid-row: 1;
-                font-size: 1rem;
-                padding: 5px 10px;
-                background: transparent;
-                text-shadow: none;
-                text-align: right;
-            }
-
-            .center-message {
-                position: static; 
-                grid-column: 1 / 3;
-                grid-row: 2;
-                transform: none; 
-                font-size: 1.2rem;
-                padding: 10px 10px 0px;
-                white-space: normal;
-                text-align: center;
-                margin: 0 auto;
-            }
-
-            canvas {
-                grid-column: 1 / 3;
-                grid-row: 3;
-                margin: 10px 0;
-            }
-
-            .actions-overlay {
-                position: static; 
-                grid-column: 1 / 3;
-                grid-row: 4;
-                padding: 15px;
-                background: rgba(0, 0, 0, 0.3);
-                border-top: 1px solid rgba(255,255,255,0.1);
-            }
-
-            .btn-action {
-                padding: 10px 20px;
-                font-size: 0.95rem;
-            }
-        }
-    </style>
-</head>
-<body>
-
-<div class="nav-header" style="display: none;">
-    <h1>一維碰撞模擬實驗<span style="color: #facc15;">(阿發老師設計)</span></h1>
-</div>
-
-<div class="container">
-    <div class="canvas-wrapper">
-        <canvas id="linearCanvas" width="800" height="250"></canvas>
-        
-        <div class="data-display" id="linearData">
-            v1: 0.0 m/s<br>v2: 0.0 m/s
+      </section>
+
+      <section class="card" id="cData" hidden>
+        <div class="ttl">即時數據</div>
+        <table>
+          <thead><tr><th></th><th>速度<br>(m/s)</th><th>動量<br>(kg·m/s)</th><th>動能<br>(J)</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--A)">A 車</td><td id="dvA"></td><td id="dpA"></td><td id="dkA"></td></tr>
+            <tr><td style="color:var(--B)">B 車</td><td id="dvB"></td><td id="dpB"></td><td id="dkB"></td></tr>
+            <tr class="sum"><td>系統</td><td id="dvC"></td><td id="dp"></td><td id="dk"></td></tr>
+          </tbody>
+        </table>
+        <div class="hint">系統的速度為質心速度。</div>
+        <table>
+          <tbody>
+            <tr><td>彈簧壓縮量</td><td id="dx"></td></tr>
+            <tr><td>彈力大小</td><td id="dF"></td></tr>
+            <tr><td>彈性位能</td><td id="dU"></td></tr>
+            <tr class="sum"><td>總力學能</td><td id="dE"></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" id="cAns" hidden>
+        <div class="ttl">答案</div>
+        <table>
+          <thead><tr><th></th><th>理論值</th><th>模擬值</th></tr></thead>
+          <tbody id="ansBody"></tbody>
+        </table>
+        <div class="hint">模擬值在動畫播放到該時刻後才會出現。<span id="vNote"><i>v</i> 為 A 車初速 <i>v</i><sub>A</sub>。</span></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ================= 分頁二：鋼珠碰撞 ================= -->
+  <div id="main2" hidden>
+    <div id="stage2"><canvas id="cv2"></canvas></div>
+    <aside id="side2">
+      <section class="card">
+        <div class="row">
+          <button id="b2Play" class="btn go">▶ 開始</button>
+          <button id="b2Step" class="btn">下一格 ▷</button>
+          <button id="b2Reset" class="btn">↺ 重置</button>
         </div>
-
-        <div class="center-message">鋼球2的初速預設為 0</div>
-        
-        <div class="data-display-right" id="linearMass">
-            m1: 2.0 kg<br>m2: 2.0 kg
+        <div class="seg" id="seg2">
+          <button data-s="1" class="on">1×</button>
+          <button data-s="0.25">慢動作 0.25×</button>
+          <button data-s="0.1">慢動作 0.1×</button>
         </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="b2Freeze"> 碰撞瞬間定格</label>
+        <label class="chk"><input type="checkbox" id="b2Snd" checked> 碰撞音效</label>
+        <div class="hint">空白鍵：開始／暫停／繼續　　→ 鍵：前進 0.01 秒</div>
+      </section>
 
-        <div class="actions-overlay">
-            <button class="btn-action btn-start" id="btnLinearStart" onclick="linearSim.start()">
-                <span>▶ 發射 (Fire)</span>
-            </button>
-            <button class="btn-action btn-reset" id="btnLinearReset" onclick="linearSim.reset()" disabled>
-                <span>↺ 重置 (Reset)</span>
-            </button>
+      <section class="card">
+        <div class="ttl">質量關係 <i>m</i><sub>A</sub> : <i>m</i><sub>B</sub></div>
+        <div class="row" id="b2Ratio">
+          <button class="btn" data-m="1,1">1 : 1</button>
+          <button class="btn" data-m="2,1">2 : 1</button>
+          <button class="btn" data-m="1,2">1 : 2</button>
         </div>
-    </div>
-
-    <div class="controls grid-2">
-        <div class="slider-group">
-            <div class="slider-header">
-                <span>鋼球 1 質量 (m1)</span>
-                <span id="valM1">2.0 kg</span>
-            </div>
-            <input type="range" id="rangeM1" min="1" max="10" step="0.5" value="2" oninput="linearSim.updateParams()">
-            
-            <label class="toggle-switch">
-                <input type="checkbox" id="checkInfiniteM1" onchange="linearSim.updateParams('m1')">
-                <span>m1 質量無限大</span>
-            </label>
-
-            <div class="slider-header" style="margin-top:10px;">
-                <span>鋼球 1 初速 (v1)</span>
-                <span id="valV1">5.0 m/s</span>
-            </div>
-            <input type="range" id="rangeV1" min="1" max="10" step="0.5" value="5" oninput="linearSim.updateParams()">
+        <div class="row" id="b2Ratio2" style="margin-top:6px">
+          <button class="btn" data-m="10,0.1"><i>m</i><sub>A</sub> ≫ <i>m</i><sub>B</sub></button>
+          <button class="btn" data-m="0.1,10"><i>m</i><sub>A</sub> ≪ <i>m</i><sub>B</sub></button>
         </div>
+        <div class="sl"><div class="lab"><span style="color:var(--A)">A 球質量 <i>m</i><sub>A</sub></span><b><span id="b2mAv"></span> kg</b></div>
+          <input type="range" id="b2mA" min="0.1" max="10" step="0.1" value="1" aria-label="A 球質量"></div>
+        <div class="sl"><div class="lab"><span style="color:var(--B)">B 球質量 <i>m</i><sub>B</sub></span><b><span id="b2mBv"></span> kg</b></div>
+          <input type="range" id="b2mB" min="0.1" max="10" step="0.1" value="1" aria-label="B 球質量"></div>
+        <div class="sl"><div class="lab"><span>A 球初速 <i>v</i></span><b><span id="b2vv"></span> m/s</b></div>
+          <input type="range" id="b2v" min="0.5" max="4" step="0.1" value="3" aria-label="A 球初速"></div>
+        <div class="hint">兩球體積相同、密度不同，顏色愈深質量愈大（球的大小為示意）。≫、≪ 以 100 : 1 和 1 : 100 表示。調整參數會自動重置。</div>
+      </section>
 
-        <div class="slider-group">
-            <div class="slider-header">
-                <span>鋼球 2 質量 (m2)</span>
-                <span id="valM2">2.0 kg</span>
-            </div>
-            <input type="range" id="rangeM2" min="1" max="10" step="0.5" value="2" oninput="linearSim.updateParams()">
-            
-            <label class="toggle-switch">
-                <input type="checkbox" id="checkInfiniteM2" onchange="linearSim.updateParams('m2')">
-                <span>m2 質量無限大</span>
-            </label>
-            <div style="font-size:0.8rem; color:#94a3b8; margin-top:5px;">
-                * 預設 m2 初速為 0 (靜止)
-            </div>
+      <section class="card">
+        <div class="ttl">顯示</div>
+        <div class="grid2">
+          <label class="chk"><input type="checkbox" id="b2shG" checked> v–t 圖</label>
+          <label class="chk"><input type="checkbox" id="b2shE" checked> 能量長條</label>
+          <label class="chk"><input type="checkbox" id="b2shV"> 速度向量</label>
+          <label class="chk"><input type="checkbox" id="b2shR"> 碰後速度–質量比</label>
+          <label class="chk"><input type="checkbox" id="b2shD"> 即時數據</label>
+          <label class="chk"><input type="checkbox" id="b2shAns"> 顯示答案</label>
         </div>
+      </section>
 
-        <div class="slider-group" style="grid-column: 1 / -1;">
-            <div class="slider-header">
-                <span>恢復係數 (Coefficient of Restitution, e)</span>
-                <span id="linearRestitutionVal">1.00</span>
-            </div>
-            <input type="range" id="linearRestitutionRange" min="0" max="1" step="0.01" value="1.0" oninput="linearSim.updateParams()">
-            <div style="font-size: 0.85rem; color: #64748b; margin-top: 5px;">0 = 完全非彈性 | 1 = 完全彈性</div>
-        </div>
-    </div>
+      <section class="card" id="b2Data" hidden>
+        <div class="ttl">即時數據</div>
+        <table>
+          <thead><tr><th></th><th>速度<br>(m/s)</th><th>動量<br>(kg·m/s)</th><th>動能<br>(J)</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--A)">A 球</td><td id="b2vA"></td><td id="b2pA"></td><td id="b2kA"></td></tr>
+            <tr><td style="color:var(--B)">B 球</td><td id="b2vB"></td><td id="b2pB"></td><td id="b2kB"></td></tr>
+            <tr class="sum"><td>總和</td><td></td><td id="b2p"></td><td id="b2k"></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" id="b2Ans" hidden>
+        <div class="ttl">答案</div>
+        <table>
+          <thead><tr><th></th><th>理論值</th><th>模擬值</th></tr></thead>
+          <tbody id="b2AnsBody"></tbody>
+        </table>
+        <div class="hint">模擬值在碰撞後才會出現。</div>
+      </section>
+    </aside>
+  </div>
 </div>
 
 <script>
-const linearSim = (function() {
-    const canvas = document.getElementById('linearCanvas');
-    const ctx = canvas.getContext('2d');
-    let animationId;
-    let isRunning = false;
-    
-    let params = {
-        m1: 2, v1: 5, m2: 2, v2: 0,
-        isM1Infinite: false, isM2Infinite: false,
-        restitution: 1.0
-    };
+'use strict';
+const $ = id => document.getElementById(id);
+const COL = {A:'#4fb0ff', B:'#ff9a3d', ep:'#7ddc8a', cm:'#ff6fa8', txt:'#e6ebf3', mut:'#93a0b5', line:'#263041', acc:'#ffd54f', F:'#ff6b6b'};
+const FONT = '"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
+const SERIF = '"Times New Roman",serif';
 
-    let b1 = { x: 100, v: 0, m: 0, r: 25, color: '#3b82f6' };
-    let b2 = { x: 500, v: 0, m: 0, r: 25, color: '#ef4444' };
+/* ================= 幾何（公尺） ================= */
+const L0 = 1.0;            // 彈簧原長
+const W = 0.6;             // 車身長
+const GAP = 1.0;           // A 車右側面到彈簧自由端的初始距離上限
+const XMAXC = 0.8;         // 允許的最大壓縮量
+const XMIN = -2.4, XMAX = 4.0;   // 畫面範圍
 
-    const FIXED_RADIUS = 30;
-    const FLOOR_Y = 180; 
+const P = {mA:2, mB:2, vA:2, vB:0, k:25};
+let kWant = 25;            // 使用者設定的 k（壓縮量過大時，實際 k 會自動提高）
+let D = {};                // 由參數推得的量
+let t = 0, playing = false, speed = 1;
 
-    function init() {
-        updateParams();
-        reset();
-        loop();
+/* ================= 物理（精確解） ================= */
+function derive(){
+  const {mA,mB,vA,vB,k} = P, M = mA+mB, mu = mA*mB/M, w = Math.sqrt(k/mu), u = vA-vB;
+  const T = Math.PI/w, Vc = (mA*vA+mB*vB)/M;
+  // 開始接觸時彈簧自由端的位置：讓整個接觸過程落在畫面中央
+  const xc = Math.round((0.3-Vc*T/2)*10)/10;
+  // 接觸前的時間：初始距離不超過 GAP，且兩車一開始都在畫面內
+  let t1 = Math.min(GAP/u, (xc-W-(XMIN+0.1))/vA);
+  if (vB < 0) t1 = Math.min(t1, (XMAX-0.1-(xc+L0+W))/-vB);
+  D = {M, mu, w, T, u, xc, t1, tc:t1+T/2, t2:t1+T, Vc, xm:u/w, E:0.5*mA*vA*vA+0.5*mB*vB*vB,
+       vA2:Vc-mB/M*u, vB2:Vc+mA/M*u};
+  D.vmax = Math.max(vA,Math.abs(vB),Math.abs(D.vA2),Math.abs(D.vB2));
+  D.tG = D.t2+0.6*T;       // v–t 圖的時間上限；之後速度不再改變
+  // 仍在運動的車（含彈簧）都完全離開畫面才結束
+  const s = state(D.t2), out = (v,l,r) => v > 1e-6 ? (XMAX-l)/v : v < -1e-6 ? (r-XMIN)/-v : 0;
+  D.tEnd = D.t2+Math.max(out(D.vA2,s.xA-W/2,s.xA+W/2), out(D.vB2,s.xB-W/2-L0,s.xB+W/2))+0.05;
+}
+/* 接觸期間：質心等速，相對運動為簡諧運動
+   壓縮量 s = (u/ω) sin ωτ，相對速度 = u cos ωτ（u = vA − vB、折合質量 μ、ω = √(k/μ)） */
+function state(tt){
+  const {mA,mB,k} = P, {M,w,u,xc,t1,t2,Vc} = D;
+  const xA1 = xc-W/2, xB1 = xc+L0+W/2;     // 開始接觸時的車身中心
+  let xA,xB,vA,vB,s = 0;
+  if (tt <= t1){ vA = P.vA; vB = P.vB; xA = xA1+vA*(tt-t1); xB = xB1+vB*(tt-t1); }
+  else {
+    const tau = Math.min(tt,t2)-t1, sn = tt>=t2 ? 0 : Math.sin(w*tau), cs = tt>=t2 ? -1 : Math.cos(w*tau);
+    s  = u/w*sn;
+    xA = xA1 + Vc*tau + mB/M*s;
+    xB = xB1 + Vc*tau - mA/M*s;
+    vA = Vc + mB/M*u*cs;
+    vB = Vc - mA/M*u*cs;
+    if (tt > t2){ xA += vA*(tt-t2); xB += vB*(tt-t2); }
+  }
+  return {xA,xB,vA,vB,s,F:k*s,U:0.5*k*s*s,kA:0.5*mA*vA*vA,kB:0.5*mB*vB*vB,xC:(mA*xA+mB*xB)/M};
+}
+
+/* ================= 播放控制 ================= */
+const EPS = 1e-9;
+const inContact = () => t >= D.t1-EPS && t < D.t2-EPS;
+const rate = () => $('autoS').checked && inContact() ? Math.min(speed,0.1) : speed;
+function advance(dt){
+  let n = t+dt;
+  if ($('autoS').checked) for (const q of [D.t1,D.t2]) if (t < q-EPS && n > q) n = q;   // 在接觸、分離的瞬間換速
+  if ($('autoP').checked && t < D.tc-EPS && n >= D.tc){ n = D.tc; playing = false; }  // 精確停在最接近時刻
+  if (n >= D.tEnd){ n = D.tEnd; playing = false; }
+  t = n;
+}
+function toggle(){
+  if (t >= D.tEnd-EPS) t = 0;
+  playing = !playing; ui();
+}
+function step(){ playing = false; if (t < D.tEnd-EPS) advance(0.01); ui(); }
+function reset(){ t = 0; playing = false; ui(); }
+function ui(){
+  const b = $('bPlay');
+  b.textContent = playing ? '⏸ 暫停' : t===0 ? '▶ 開始' : t>=D.tEnd-EPS ? '▶ 重新播放' : '▶ 繼續';
+}
+const r1 = x => Math.round(x*10)/10;
+function params(e){
+  const id = e && e.target ? e.target.id : '', q = n => +$(n).value;
+  if (id==='k') kWant = q('k');
+  if (id==='vB') $('vB').value = Math.min(q('vB'), r1(q('vA')-0.5));   // vA − vB ≥ 0.5 m/s
+  else           $('vA').value = Math.max(q('vA'), r1(q('vB')+0.5));
+  for (const n of ['mA','mB','vA','vB']){ P[n] = q(n); $(n+'v').textContent = P[n].toFixed(1).replace('-','−'); }
+  // 最大壓縮量 u√(μ/k) 不超過 XMAXC
+  const kMin = Math.ceil((P.mA*P.mB/(P.mA+P.mB)*((P.vA-P.vB)/XMAXC)**2-1e-9)/5)*5;
+  P.k = Math.max(kWant,kMin); $('k').value = P.k; $('kv').textContent = P.k.toFixed(0);
+  $('kNote').hidden = P.k===kWant;
+  $('kNote').textContent = `為避免彈簧壓到底（壓縮量上限 ${XMAXC} m），k 已自動提高到 ${P.k} N/m。`;
+  $('bEq').classList.toggle('on', P.mA===P.mB);
+  for (const b of $('scn').children) b.classList.toggle('on', b.dataset.v===P.vA+','+P.vB && P.mA===2 && P.mB===2 && P.k===25);
+  derive(); reset(); answers();
+}
+function scenario(v){
+  const [a,b] = v.split(','); kWant = 25;
+  $('mA').value = 2; $('mB').value = 2; $('vB').value = b; $('vA').value = a; params();
+}
+
+/* ================= 面板數據 ================= */
+const f2 = x => { const s = x.toFixed(2); return (s==='-0.00' ? '0.00' : s).replace('-','−'); };
+const I = (s,sub='') => `<i>${s}</i>${sub?`<sub>${sub}</sub>`:''}`;
+let ansRows = [];
+function answers(){
+  const eq = P.mA===P.mB, rest = P.vB===0, m=I('m'), a=I('m','A'), b=I('m','B'), k=I('k');
+  const v = I('v'), va = I('v','A'), vb = I('v','B'), M = `(${a}+${b})`;
+  $('vNote').hidden = !rest;
+  const fm = rest ? [                       // B 車靜止：課本簡式
+    eq?`${v}/2`:`${a}${v}/${M}`,
+    eq?`${m}${v}²/4`:`${a}²${v}²/[2${M}]`,
+    eq?`${v}√(${m}/2${k})`:`${v}√{${a}${b}/[${M}${k}]}`,
+    eq?'0':`(${a}−${b})${v}/${M}`,
+    eq?v:`2${a}${v}/${M}`] : [              // 通式
+    eq?`(${va}+${vb})/2`:`(${a}${va}+${b}${vb})/${M}`,
+    eq?`${m}(${va}+${vb})²/4`:`(${a}${va}+${b}${vb})²/[2${M}]`,
+    eq?`(${va}−${vb})√(${m}/2${k})`:`(${va}−${vb})√{${a}${b}/[${M}${k}]}`,
+    eq?vb:`[(${a}−${b})${va}+2${b}${vb}]/${M}`,
+    eq?va:`[(${b}−${a})${vb}+2${a}${va}]/${M}`];
+  ansRows = [
+    ['(1) 最接近時兩車速度', fm[0], D.Vc, 'm/s', 'tc', s=>s.vA],
+    ['(1) 此時系統總動能', fm[1], 0.5*D.M*D.Vc**2, 'J', 'tc', s=>s.kA+s.kB],
+    ['(2) 彈簧最大壓縮量', fm[2], D.xm, 'm', 'tc', s=>s.s],
+    ['(3) 碰撞後 A 車速度', fm[3], D.vA2, 'm/s', 't2', s=>s.vA],
+    ['(3) 碰撞後 B 車速度', fm[4], D.vB2, 'm/s', 't2', s=>s.vB]];
+  $('ansBody').innerHTML = ansRows.map((r,i)=>`<tr><td>${r[0]}<span class="fm">${r[1]}</span></td><td>${f2(r[2])} ${r[3]}</td><td id="an${i}">—</td></tr>`).join('');
+}
+function panel(s){
+  $('cData').hidden = !$('shD').checked; $('cAns').hidden = !$('shAns').checked;
+  if ($('shD').checked){
+    const set = (id,x) => { $(id).textContent = x; };
+    set('dvA',f2(s.vA)); set('dvB',f2(s.vB)); set('dvC',f2(D.Vc));
+    set('dpA',f2(P.mA*s.vA)); set('dpB',f2(P.mB*s.vB)); set('dp',f2(P.mA*s.vA+P.mB*s.vB));
+    set('dkA',f2(s.kA)); set('dkB',f2(s.kB)); set('dk',f2(s.kA+s.kB));
+    set('dx',f2(s.s)+' m'); set('dF',f2(s.F)+' N'); set('dU',f2(s.U)+' J'); set('dE',f2(s.kA+s.kB+s.U)+' J');
+  }
+  if ($('shAns').checked) ansRows.forEach((r,i)=>{
+    $('an'+i).textContent = t >= D[r[4]]-EPS ? f2(r[5](state(D[r[4]])))+' '+r[3] : '—';
+  });
+}
+
+/* ================= 繪圖 ================= */
+const cv = $('cv');
+let g = cv.getContext('2d');     // 目前分頁使用的畫布
+let CW = 0, CH = 0;
+function text(s,x,y,c,size,align='center',font=FONT,style=''){
+  g.fillStyle = c; g.font = `${style} ${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s,x,y);
+}
+/* 斜體主符號＋下標，回傳寬度 */
+function sym(main,sub,x,y,c,size){
+  text(main,x,y,c,size,'left',SERIF,'italic'); const w = g.measureText(main).width;
+  if (!sub) return w;
+  text(sub,x+w+1,y+size*0.32,c,size*0.68,'left',SERIF); return w+1+g.measureText(sub).width;
+}
+function line(x1,y1,x2,y2,c,w=1,dash=[]){
+  g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); g.setLineDash([]);
+}
+function arrow(x1,y,x2,c,w=3){
+  const d = Math.sign(x2-x1), len = Math.abs(x2-x1); if (len < 1.5) return;
+  const h = Math.min(11,len);
+  if (len > h) line(x1,y,x2-d*h*0.8,y,c,w);
+  g.fillStyle = c; g.beginPath(); g.moveTo(x2,y); g.lineTo(x2-d*h,y-h*0.5); g.lineTo(x2-d*h,y+h*0.5); g.fill();
+}
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+
+function drawCart(xc,yG,sc,c,name,m){
+  const w = W*sc, r = 0.085*sc, h = 0.36*sc, bot = yG-1.7*r, x = xc-w/2;
+  const gr = g.createLinearGradient(0,bot-h,0,bot);
+  gr.addColorStop(0,c); gr.addColorStop(1, c===COL.A ? '#2a6ea8' : '#b5611c');
+  g.fillStyle = gr; rr(x,bot-h,w,h,Math.min(6,w*0.07)); g.fill();
+  return {bot,h,r,top:bot-h,mid:bot-h/2,finish(worldX){
+    for (const o of [-0.29,0.29]){
+      const cx = xc+o*w, cy = yG-r, a = worldX/0.085;
+      g.fillStyle = '#20262f'; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill();
+      g.strokeStyle = '#aab4c2'; g.lineWidth = Math.max(1.5,r*0.2); g.stroke();
+      for (let i=0;i<3;i++){ const b=a+i*Math.PI/3; line(cx-Math.cos(b)*r*0.8,cy-Math.sin(b)*r*0.8,cx+Math.cos(b)*r*0.8,cy+Math.sin(b)*r*0.8,'#76818f',1.2); }
     }
+    const small = w < 70;
+    text(name,xc,bot-h*(small?0.68:0.66),'#0b0e14',Math.max(13,h*0.38),'center',SERIF,'italic bold');
+    text(m.toFixed(1)+(small?'':' kg'),xc,bot-h*0.26,'#0b0e14',Math.max(10,Math.min(16,h*0.26)),'center',FONT,'bold');
+  }};
+}
+function drawSpring(x1,x2,y,sc){
+  const R = 0.085*sc, n = 11, lead = Math.min(0.05*sc,(x2-x1)*0.1), a = x1+lead, b = x2-lead;
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = '#cfd8e3'; g.lineWidth = Math.max(0.8,Math.min(Math.max(1.6,0.016*sc),(b-a)/n*0.36));   // 壓緊時線條變細，仍看得出線圈
+  g.beginPath(); g.moveTo(x1,y); g.lineTo(a,y);
+  const N = n*24;
+  for (let i=0;i<=N;i++){ const u=i/N, th=u*n*2*Math.PI, q=(b-a)/n*0.62;
+    const e = Math.min(1,u*N/8,(1-u)*N/8);
+    g.lineTo(a+(b-a)*u+q*(Math.cos(th)-1)*e*0.5, y-R*Math.sin(th)); }
+  g.lineTo(x2,y); g.stroke();
+  line(x1,y-R*0.8,x1,y+R*0.8,'#cfd8e3',Math.max(2.5,0.022*sc));   // 自由端
+  g.lineCap = 'butt';
+}
+function phase(){
+  if (t===0) return '準備開始';
+  if (t < D.t1) return P.vB===0 ? 'A 車等速接近' : '兩車接近中';
+  if (Math.abs(t-D.tc) < 1e-6) return '兩車相距最接近';
+  if (t < D.tc) return '彈簧壓縮中';
+  if (t < D.t2) return '彈簧伸展中';
+  return '兩車已分離';
+}
+function scene(s,h){
+  const sc = CW/(XMAX-XMIN), X = x => (x-XMIN)*sc, narrow = CW < 600;
+  const cart = 0.36*sc+0.145*sc, up = 74, down = 66;
+  const yG = Math.min(h-down, Math.max(up+cart+30, (h+up+cart-down)/2+10));
+  const fs = narrow ? 12 : 15;
+  text(`t = ${t.toFixed(3)} s`,14,20,COL.txt,narrow?15:18,'left');
+  if (rate() < 1) text(`${rate()}× 慢動作`,14,42,COL.mut,narrow?12:14,'left');
+  text(phase(),CW-14,20,COL.acc,narrow?15:18,'right');
+  // 地面與刻度
+  g.fillStyle = '#2b3644'; g.fillRect(0,yG,CW,9); line(0,yG,CW,yG,'#7f93a8',2);
+  for (let x=Math.ceil(XMIN*2)/2;x<=XMAX;x+=0.5){ const big=Number.isInteger(x);
+    line(X(x),yG+9,X(x),yG+(big?17:13),'#5b6a7d',1);
+    if (big && X(x)>8 && X(x)<CW-8) text(String(x).replace('-','−'),X(x),yG+26,COL.mut,12); }
+  text('(m)',CW-6,yG+26,COL.mut,11,'right');
+  // 車、彈簧
+  const a = drawCart(X(s.xA),yG,sc,COL.A,'A',P.mA), b = drawCart(X(s.xB),yG,sc,COL.B,'B',P.mB);
+  const face = X(s.xB-W/2), end = X(s.xB-W/2-L0+s.s);
+  drawSpring(end,face,a.mid,sc); a.finish(s.xA); b.finish(s.xB);
+  // 向量（長度依目前參數的最大值正規化）
+  const vs = 0.6*sc/D.vmax, Fs = 0.6*sc/(P.k*D.xm);
+  if ($('shV').checked) for (const [x,v,c,n] of [[s.xA,s.vA,COL.A,'A'],[s.xB,s.vB,COL.B,'B']]){
+    const y = a.top-40; arrow(X(x),y,X(x)+v*vs,c,3.5);
+    const w = sym('v',n,X(x)-8,y-17,c,fs+3);
+    if ($('shD').checked) text(` = ${f2(v)}`,X(x)-8+w,y-16,c,fs,'left');
+  }
+  if ($('shF').checked && s.F > 1e-6){
+    const y = a.top-15; arrow(X(s.xA),y,X(s.xA)-s.F*Fs,COL.F,3.5); arrow(X(s.xB),y,X(s.xB)+s.F*Fs,COL.F,3.5);
+    sym('F','',X(s.xA)+6,y,COL.F,fs+2); sym('F','',X(s.xB)-16,y,COL.F,fs+2);
+  }
+  // 壓縮量：原長時的自由端位置（虛線）到目前自由端
+  if ($('shX').checked && s.s > 1e-6){
+    const x0 = X(s.xB-W/2-L0), y = yG-0.05*sc;
+    line(x0,a.top-4,x0,yG,COL.acc,1.2,[4,4]); line(end,a.mid,end,yG,COL.acc,1.2);
+    line(x0,y,end,y,COL.acc,2.5);
+    const val = $('shD').checked ? ` = ${s.s.toFixed(3)} m` : '';
+    const low = narrow || face-end < 115;    // 空間不足時標在刻度下方，避免壓到 B 車
+    const lx = low ? x0-(val?(narrow?72:92):4) : end+6, ly = low ? yG+45 : y-4;
+    const w = sym('x','',lx,ly,COL.acc,fs+3);
+    if (val) text(val,lx+w,ly+1,COL.acc,fs,'left');
+  }
+  if ($('shC').checked){
+    const x = X(s.xC), y = yG+45, r = 8;
+    line(x,a.top-4,x,y-r,COL.cm,1.2,[5,4]);
+    g.fillStyle = '#0b0e14'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.strokeStyle = COL.cm; g.lineWidth = 2; g.stroke();
+    line(x-r,y,x+r,y,COL.cm,1.5); line(x,y-r,x,y+r,COL.cm,1.5);
+    text('系統質心',x+r+6,y,COL.cm,fs-1,'left');
+  }
+}
+function nice(range,n){ const r=range/n, p=10**Math.floor(Math.log10(r)), q=r/p; return (q<1.5?1:q<3.5?2:q<7.5?5:10)*p; }
+function box(x,y,w,h,title){
+  g.fillStyle = '#10151e'; rr(x,y,w,h,10); g.fill(); g.strokeStyle = COL.line; g.lineWidth = 1; g.stroke();
+  text(title,x+12,y+17,COL.txt,14,'left',FONT,'bold');
+}
+function graph(x,y,w,h){
+  const nar = w < 420; box(x,y,w,h, nar ? 'v–t 圖' : '速度–時間圖（v–t 圖）');
+  const l = x+42, r = x+w-16, top = y+46, bot = y+h-26;
+  const te = Math.min(t,D.tG);
+  const hi = Math.max(P.vA,D.vB2), lo = Math.min(0,P.vB,D.vA2), sy = nice(hi-lo,nar?4:5), st = nice(D.tG,nar?4:9);
+  const y1 = hi+0.08*(hi-lo), y0 = lo-0.08*(hi-lo);
+  const X = q => l+(r-l)*q/D.tG, Y = q => bot-(bot-top)*(q-y0)/(y1-y0);
+  const dec = q => Math.max(0,-Math.floor(Math.log10(q)+1e-9));
+  for (let i=Math.ceil(y0/sy);i*sy<=y1;i++){ line(l,Y(i*sy),r,Y(i*sy),i?'#1e2736':'#6b7a90',i?1:1.4);
+    text((i*sy).toFixed(dec(sy)).replace('-','−'),l-7,Y(i*sy),COL.mut,12,'right'); }
+  for (let i=0;i*st<=D.tG;i++){ line(X(i*st),top,X(i*st),bot,i?'#1e2736':'#6b7a90'); if (X(i*st) < r-38) text((i*st).toFixed(dec(st)),X(i*st),bot+11,COL.mut,12); }
+  text('v (m/s)',l-4,top-12,COL.mut,12,'left'); text('t (s)',r,bot+11,COL.mut,12,'right');
+  // 接觸期間底色（隨時間展開）
+  if (t > D.t1){ const e = Math.min(t,D.t2); g.fillStyle = 'rgba(125,220,138,.10)'; g.fillRect(X(D.t1),top,X(e)-X(D.t1),bot-top);
+    if (t >= D.t2 && !nar) text('接觸期間',X(D.t1)+8,top+12,COL.ep,12,'left'); }
+  if ($('shC').checked) line(l,Y(D.Vc),X(te),Y(D.Vc),COL.cm,1.6,[6,4]);
+  const ts = [0]; if (t > D.t1){ ts.push(D.t1); const e = Math.min(t,D.t2), n = 80; for (let i=1;i<=n;i++) ts.push(D.t1+(e-D.t1)*i/n); }
+  ts.push(te);
+  const now = state(te);
+  for (const [key,c] of [['vB',COL.B],['vA',COL.A]]){
+    g.strokeStyle = c; g.lineWidth = 2.6; g.lineJoin = 'round'; g.beginPath();
+    ts.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q),Y(state(q)[key]))); g.stroke();
+    if (t <= D.tG){ g.fillStyle = c; g.beginPath(); g.arc(X(t),Y(now[key]),4.5,0,7); g.fill(); }
+  }
+  if (t >= D.tc-EPS){ const px=X(D.tc), py=Y(D.Vc); line(px,py,px,bot,COL.acc,1.2,[4,4]);
+    g.strokeStyle = COL.acc; g.lineWidth = 2; g.beginPath(); g.arc(px,py,7,0,7); g.stroke();
+    text('最接近',px+12,py,COL.acc,13,'left'); }
+  // 圖例
+  let lx = x+w-14; const items = [['B 車',COL.B],['A 車',COL.A]]; if ($('shC').checked) items.unshift(['質心',COL.cm]);
+  for (const [n,c] of items){ text(n,lx,y+17,c,13,'right'); lx -= g.measureText(n).width+5; line(lx-14,y+17,lx,y+17,c,3); lx -= 26; }
+}
+function energy(s,x,y,w,h){
+  const nar = w < 200; box(x,y,w,h,nar?'能量':'能量長條圖');
+  const top = y+(nar?44:52), bot = y+h-(nar?38:30), H = bot-top, u = e => H*e/D.E;
+  const bars = [[[s.kA,COL.A]],[[s.kB,COL.B]],[[s.U,COL.ep]],[[s.kA,COL.A],[s.kB,COL.B],[s.U,COL.ep]]];
+  const names = nar ? [['A','動能'],['B','動能'],['彈性','位能'],['總和','']] : [['A 動能'],['B 動能'],['彈性位能'],['總和']];
+  const cw = (w-16)/4, bw = Math.min(46,cw*0.6);
+  line(x+8,bot,x+w-8,bot,'#6b7a90',1.4); line(x+8,top,x+w-8,top,COL.acc,1,[5,5]);
+  bars.forEach((b,i)=>{ const cx = x+8+cw*(i+0.5); let yy = bot;
+    for (const [e,c] of b){ const q = u(e); g.fillStyle = c; g.fillRect(cx-bw/2,yy-q,bw,q); yy -= q; }
+    names[i].forEach((n,j)=>text(n,cx,bot+12+j*14,COL.mut,nar?11:13));
+    if ($('shD').checked){ const sum = b.reduce((a,q)=>a+q[0],0); text(f2(sum)+(nar?'':' J'),cx,yy-9,COL.txt,nar?10:13); }
+  });
+}
+function draw(){
+  const dpr = Math.min(3,window.devicePixelRatio||1), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  g = cv.getContext('2d'); CW = w; CH = h; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const s = state(t), G = $('shG').checked, E = $('shE').checked, nar = w < 600;
+  const sh = G||E ? Math.max(nar?205:300, h*(nar?0.44:0.5)) : h;
+  scene(s,sh);
+  if (G||E){ const m = nar?6:12, y = sh+2, bh = h-sh-m-2, ew = !E?0 : !G ? w-2*m : nar ? 138 : Math.max(270,w*0.27);
+    if (G) graph(m,y,w-2*m-(E?ew+m:0),bh);
+    if (E) energy(s,w-m-ew,y,ew,bh); }
+  panel(s);
+}
 
-    function updateParams(source) {
-        const checkM1 = document.getElementById('checkInfiniteM1');
-        const checkM2 = document.getElementById('checkInfiniteM2');
+/* ================= 事件 ================= */
+$('bPlay').onclick = toggle; $('bStep').onclick = step; $('bReset').onclick = reset;
+$('segS').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s;
+  for (const q of $('segS').children) q.classList.toggle('on',q===b); };
+$('bEq').onclick = () => { $('mB').value = $('mA').value; params(); };
+$('scn').onclick = e => { const b = e.target.closest('button'); if (b) scenario(b.dataset.v); };
+for (const id of ['mA','mB','vA','vB','k']) $(id).addEventListener('input',params);
+// 滑鼠操作後取消焦點，避免空白鍵、→ 鍵被按鈕或滑桿攔走
+document.addEventListener('pointerup',()=>setTimeout(()=>{ const a=document.activeElement; if (a && a!==document.body) a.blur(); },0));
+document.addEventListener('keydown',e=>{
+  if (e.code==='Space'){ e.preventDefault(); if (!e.repeat) (tab===2 ? T2.toggle : toggle)(); }
+  else if (e.code==='ArrowRight' && e.target.type!=='range'){ e.preventDefault(); (tab===2 ? T2.step : step)(); }
+});
+document.addEventListener('keyup',e=>{ if (e.code==='Space') e.preventDefault(); });
 
-        if (source === 'm1' && checkM1.checked) {
-            checkM2.checked = false;
-        } else if (source === 'm2' && checkM2.checked) {
-            checkM1.checked = false;
-        }
+/* ================= 分頁二：鋼珠碰撞 =================
+   B 球靜止、彈性碰撞；接觸時間極短，視為瞬間完成。球只滑動、不滾動。 */
+const T2 = (() => {
+  const R = 0.28, DIST = 1.5;           // 球半徑（示意）、A 球碰撞前移動的距離（m）；接觸點在 x = 0
+  const p = {mA:1, mB:1, v:3}, cv2 = $('cv2');
+  let d = {}, t = 0, playing = false, speed = 1, rows = [], ac = null;
 
-        const rangeM1 = document.getElementById('rangeM1');
-        const rangeM2 = document.getElementById('rangeM2');
-        
-        params.isM1Infinite = checkM1.checked;
-        params.isM2Infinite = checkM2.checked;
+  function derive(){
+    const {mA,mB,v} = p, M = mA+mB, tc = DIST/v, vA2 = (mA-mB)/M*v, vB2 = 2*mA/M*v;
+    const out = (u,x) => u > 1e-9 ? (XMAX-(x-R))/u : u < -1e-9 ? ((x+R)-XMIN)/-u : 0;
+    d = {M, tc, vA2, vB2, E:0.5*mA*v*v, tG:2*tc, tEnd:tc+Math.max(out(vA2,-R),out(vB2,R))+0.05};
+  }
+  // 恰在碰撞瞬間（tt = tc）仍為碰撞前的速度
+  const hit = tt => tt > d.tc+EPS;
+  function state(tt){
+    const h = hit(tt), vA = h ? d.vA2 : p.v, vB = h ? d.vB2 : 0;
+    return {vA, vB, xA:-R+vA*(tt-d.tc), xB:R+vB*(tt-d.tc), kA:0.5*p.mA*vA*vA, kB:0.5*p.mB*vB*vB};
+  }
 
-        if (params.isM1Infinite) {
-            rangeM1.disabled = true;
-            document.getElementById('valM1').textContent = "∞";
-            params.m1 = Infinity;
-        } else {
-            rangeM1.disabled = false;
-            params.m1 = parseFloat(rangeM1.value);
-            document.getElementById('valM1').textContent = params.m1.toFixed(1) + " kg";
-        }
-
-        if (params.isM2Infinite) {
-            rangeM2.disabled = true;
-            document.getElementById('valM2').textContent = "∞";
-            params.m2 = Infinity;
-        } else {
-            rangeM2.disabled = false;
-            params.m2 = parseFloat(rangeM2.value);
-            document.getElementById('valM2').textContent = params.m2.toFixed(1) + " kg";
-        }
-
-        params.v1 = parseFloat(document.getElementById('rangeV1').value);
-        document.getElementById('valV1').textContent = params.v1.toFixed(1) + " m/s";
-
-        const rangeE = document.getElementById('linearRestitutionRange');
-        params.restitution = parseFloat(rangeE.value);
-        document.getElementById('linearRestitutionVal').textContent = params.restitution.toFixed(2);
-
-        if (!isRunning) {
-            b1.m = params.m1; b2.m = params.m2;
-            b1.r = FIXED_RADIUS; b2.r = FIXED_RADIUS;
-            updateDisplay(); 
-        }
+  /* ---- 音效 ---- */
+  function audio(){
+    if (!$('b2Snd').checked) return;
+    try { ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if (ac.state==='suspended') ac.resume(); } catch(e){ ac = null; }
+  }
+  function ding(){
+    if (!ac || !$('b2Snd').checked) return;
+    const t0 = ac.currentTime+0.005, vol = 0.12+0.28*p.v/4;
+    for (const [f,a,dur] of [[2350,1,0.55],[3920,0.55,0.35],[6270,0.4,0.2],[9100,0.2,0.08]]){
+      const o = ac.createOscillator(), n = ac.createGain(); o.frequency.value = f;
+      n.gain.setValueAtTime(0,t0); n.gain.linearRampToValueAtTime(vol*a*0.5,t0+0.002); n.gain.exponentialRampToValueAtTime(1e-4,t0+dur);
+      o.connect(n).connect(ac.destination); o.start(t0); o.stop(t0+dur+0.02);
     }
+  }
 
-    function reset() {
-        isRunning = false;
-        b1.x = 100; b1.v = 0; b1.m = params.m1; b1.r = FIXED_RADIUS;
-        b2.x = 500; b2.v = 0; b2.m = params.m2; b2.r = FIXED_RADIUS;
+  /* ---- 播放 ---- */
+  function advance(dt){
+    let n = t+dt;
+    if (t < d.tc-EPS && n >= d.tc-EPS){ ding(); if ($('b2Freeze').checked){ n = d.tc; playing = false; } }
+    if (n >= d.tEnd){ n = d.tEnd; playing = false; }
+    t = n;
+  }
+  function ui(){ $('b2Play').textContent = playing ? '⏸ 暫停' : t===0 ? '▶ 開始' : t>=d.tEnd-EPS ? '▶ 重新播放' : '▶ 繼續'; }
+  function toggle(){ audio(); if (t >= d.tEnd-EPS) t = 0; playing = !playing; ui(); }
+  function step(){ audio(); playing = false; if (t < d.tEnd-EPS) advance(0.01); ui(); }
+  function reset(){ t = 0; playing = false; ui(); }
+  function params(){
+    p.mA = +$('b2mA').value; p.mB = +$('b2mB').value; p.v = +$('b2v').value;
+    $('b2mAv').textContent = p.mA.toFixed(1); $('b2mBv').textContent = p.mB.toFixed(1); $('b2vv').textContent = p.v.toFixed(1);
+    for (const b of document.querySelectorAll('#b2Ratio button,#b2Ratio2 button')){
+      const [a,c] = b.dataset.m.split(',').map(Number); b.classList.toggle('on',Math.abs(p.mA*c-p.mB*a) < 1e-9); }
+    derive(); reset(); answers();
+  }
 
-        document.getElementById('btnLinearStart').disabled = false;
-        document.getElementById('btnLinearReset').disabled = true;
-        
-        const rangeM1 = document.getElementById('rangeM1');
-        const rangeM2 = document.getElementById('rangeM2');
-        rangeM1.disabled = params.isM1Infinite;
-        rangeM2.disabled = params.isM2Infinite;
-        
-        document.getElementById('rangeV1').disabled = false;
-        document.getElementById('checkInfiniteM1').disabled = false;
-        document.getElementById('checkInfiniteM2').disabled = false;
-        document.getElementById('linearRestitutionRange').disabled = false;
+  /* ---- 面板 ---- */
+  const kind = u => Math.abs(u) < 1e-9 ? '停下' : u > 0 ? '繼續前進' : '反彈';
+  function answers(){
+    const eq = p.mA===p.mB, a = I('m','A'), b = I('m','B'), v = I('v'), M = `(${a}+${b})`;
+    rows = [
+      ['碰撞後 A 球速度', eq?'0':`(${a}−${b})${v}/${M}`, f2(d.vA2)+' m/s', s=>f2(s.vA)+' m/s'],
+      ['碰撞後 B 球速度', eq?v:`2${a}${v}/${M}`, f2(d.vB2)+' m/s', s=>f2(s.vB)+' m/s'],
+      ['A 球碰撞後的運動', eq?`${a} = ${b}`:p.mA>p.mB?`${a} > ${b}`:`${a} < ${b}`, kind(d.vA2), s=>kind(s.vA)],
+      ['動能轉移給 B 的比例', eq?'全部轉移':`4${a}${b}/${M}²`, (400*p.mA*p.mB/d.M**2).toFixed(1)+' %', s=>(100*s.kB/d.E).toFixed(1)+' %']];
+    $('b2AnsBody').innerHTML = rows.map((r,i)=>`<tr><td>${r[0]}<span class="fm">${r[1]}</span></td><td>${r[2]}</td><td id="b2an${i}">—</td></tr>`).join('');
+  }
+  function panel(s){
+    $('b2Data').hidden = !$('b2shD').checked; $('b2Ans').hidden = !$('b2shAns').checked;
+    if ($('b2shD').checked) for (const [id,x] of [['vA',s.vA],['vB',s.vB],['pA',p.mA*s.vA],['pB',p.mB*s.vB],['p',p.mA*s.vA+p.mB*s.vB],['kA',s.kA],['kB',s.kB],['k',s.kA+s.kB]]) $('b2'+id).textContent = f2(x);
+    if ($('b2shAns').checked) rows.forEach((r,i)=>{ $('b2an'+i).textContent = hit(t) ? r[3](s) : '—'; });
+  }
 
-        draw();
-        updateDisplay();
+  /* ---- 繪圖 ---- */
+  function ball(x,yG,sc,hue,name,m,narrow){
+    const r = R*sc, y = yG-r, q = (Math.log10(m)+1)/2, L = 76-44*q;      // 0.1 kg 最淺，10 kg 最深
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x,yG+3,r*0.8,4,0,0,7); g.fill();
+    const gr = g.createRadialGradient(x-r*0.38,y-r*0.42,r*0.04,x,y,r);
+    gr.addColorStop(0,'#fff'); gr.addColorStop(0.16,`hsl(${hue},55%,${Math.min(92,L+22)}%)`);
+    gr.addColorStop(0.6,`hsl(${hue},62%,${L}%)`); gr.addColorStop(0.93,`hsl(${hue},60%,${L*0.55}%)`); gr.addColorStop(1,`hsl(${hue},45%,${L*0.8}%)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+    g.strokeStyle = `hsl(${hue},75%,66%)`; g.lineWidth = 1.5; g.stroke();
+    const c = L > 52 ? '#0b0e14' : '#fff';
+    text(name,x,narrow?y+1:y-r*0.12,c,Math.max(16,r*0.62),'center',SERIF,'italic bold');
+    if (narrow) text(m.toFixed(1),x,yG+45,`hsl(${hue},85%,68%)`,12); else text(m.toFixed(1)+' kg',x,y+r*0.42,c,Math.min(17,r*0.27),'center',FONT,'bold');
+  }
+  function scene2(s,h){
+    const sc = CW/(XMAX-XMIN), X = x => (x-XMIN)*sc, narrow = CW < 600, fs = narrow?12:15, dia = 2*R*sc;
+    const up = 74, down = 66, yG = Math.min(h-down, Math.max(up+dia+20,(h+up+dia-down)/2+10));
+    text(`t = ${t.toFixed(3)} s`,14,20,COL.txt,narrow?15:18,'left');
+    if (speed < 1) text(`${speed}× 慢動作`,14,42,COL.mut,narrow?12:14,'left');
+    text(t===0 ? '準備開始' : Math.abs(t-d.tc)<EPS*10 ? '碰撞瞬間' : hit(t) ? '碰撞後' : 'A 球等速接近',CW-14,20,COL.acc,narrow?15:18,'right');
+    g.fillStyle = '#2b3644'; g.fillRect(0,yG,CW,9); line(0,yG,CW,yG,'#7f93a8',2);
+    for (let x=Math.ceil(XMIN*2)/2;x<=XMAX;x+=0.5){ const big = Number.isInteger(x);
+      line(X(x),yG+9,X(x),yG+(big?17:13),'#5b6a7d',1);
+      if (big && X(x)>8 && X(x)<CW-8) text(String(x).replace('-','−'),X(x),yG+26,COL.mut,12); }
+    text('(m)',CW-6,yG+26,COL.mut,11,'right');
+    ball(X(s.xA),yG,sc,207,'A',p.mA,narrow); ball(X(s.xB),yG,sc,28,'B',p.mB,narrow);
+    // 碰撞閃光
+    const f = (t-d.tc)/0.12;
+    if (f > -1e-6 && f < 1){ const q = Math.max(0,f), cy = yG-R*sc;
+      g.strokeStyle = `rgba(255,236,160,${1-q})`; g.lineWidth = 2.5;
+      for (let i=0;i<8;i++){ const a = i*Math.PI/4+Math.PI/8, r0 = R*sc*(0.12+0.5*q), r1 = r0+R*sc*0.3;
+        g.beginPath(); g.moveTo(X(0)+r0*Math.cos(a),cy+r0*Math.sin(a)); g.lineTo(X(0)+r1*Math.cos(a),cy+r1*Math.sin(a)); g.stroke(); } }
+    if ($('b2shV').checked){
+      const vs = 0.5*sc/Math.max(p.v,d.vB2), y = yG-dia-18, val = $('b2shD').checked;
+      for (const [x,v,c,n] of [[s.xA,s.vA,COL.A,'A'],[s.xB,s.vB,COL.B,'B']]){
+        arrow(X(x),y,X(x)+v*vs,c,3.5);
+        const lx = n==='A' ? Math.max(4,X(x)+8-(val?(narrow?62:78):18)) : X(x)-4+(narrow?4:0), w = sym('v',n,lx,y-17,c,fs+3);
+        if (val) text(` = ${f2(v)}`,lx+w,y-16,c,fs,'left');
+      }
     }
-
-    function start() {
-        if (isRunning) return;
-        isRunning = true;
-        b1.v = params.v1; 
-        
-        document.getElementById('btnLinearStart').disabled = true;
-        document.getElementById('btnLinearReset').disabled = false;
-        document.getElementById('rangeM1').disabled = true;
-        document.getElementById('rangeM2').disabled = true;
-        document.getElementById('rangeV1').disabled = true;
-        document.getElementById('checkInfiniteM1').disabled = true;
-        document.getElementById('checkInfiniteM2').disabled = true;
-        document.getElementById('linearRestitutionRange').disabled = true;
+  }
+  const legend = (x,y,items) => { for (const [n,c] of items){ text(n,x,y,c,13,'right'); x -= g.measureText(n).width+5; line(x-14,y,x,y,c,3); x -= 24; } };
+  const num = (q,st) => q.toFixed(Math.max(0,-Math.floor(Math.log10(st)+1e-9))).replace('-','−');
+  function vt(x,y,w,h){
+    const nar = w < 420; box(x,y,w,h, nar ? 'v–t 圖' : '速度–時間圖（v–t 圖）');
+    const l = x+42, r = x+w-16, top = y+46, bot = y+h-26;
+    const hi = 2*p.v, lo = -p.v, sy = nice(hi-lo,nar?4:6)   /* 固定為 −v～2v：不洩漏答案，也方便比較不同質量比 */, st = nice(d.tG,nar?4:9);
+    const y1 = hi+0.08*(hi-lo), y0 = lo-0.08*(hi-lo), X = q => l+(r-l)*q/d.tG, Y = q => bot-(bot-top)*(q-y0)/(y1-y0);
+    for (let i=Math.ceil(y0/sy);i*sy<=y1;i++){ line(l,Y(i*sy),r,Y(i*sy),i?'#1e2736':'#6b7a90',i?1:1.4); text(num(i*sy,sy),l-7,Y(i*sy),COL.mut,12,'right'); }
+    for (let i=0;i*st<=d.tG;i++){ line(X(i*st),top,X(i*st),bot,i?'#1e2736':'#6b7a90'); if (X(i*st) < r-38) text(num(i*st,st),X(i*st),bot+11,COL.mut,12); }
+    text('v (m/s)',l-4,top-12,COL.mut,12,'left'); text('t (s)',r,bot+11,COL.mut,12,'right');
+    const te = Math.min(t,d.tG), xc = X(d.tc);
+    for (const [v0,v2,c,o] of [[0,d.vB2,COL.B,-1.5],[p.v,d.vA2,COL.A,1.5]]){
+      line(l,Y(v0),X(Math.min(te,d.tc)),Y(v0),c,2.6);
+      if (hit(t)){ line(xc+o,Y(v0),xc+o,Y(v2),c,1.6,[5,4]); line(xc,Y(v2),X(te),Y(v2),c,2.6); }
+      if (t <= d.tG){ g.fillStyle = c; g.beginPath(); g.arc(X(te),Y(hit(t)?v2:v0),4.5,0,7); g.fill(); }
     }
-
-    function update() {
-        if (!isRunning) return;
-
-        const timeScale = 2; 
-        b1.x += b1.v * timeScale;
-        b2.x += b2.v * timeScale;
-
-        // 碰撞偵測
-        if (b1.x + b1.r + b2.r >= b2.x) {
-            let overlap = (b1.x + b1.r + b2.r) - b2.x;
-            if (params.isM1Infinite && !params.isM2Infinite) {
-                b2.x += overlap;
-            } else if (!params.isM1Infinite && params.isM2Infinite) {
-                b1.x -= overlap;
-            } else {
-                b1.x -= overlap / 2; b2.x += overlap / 2;
-            }
-
-            let v1 = b1.v, v2 = b2.v;
-            let m1 = params.m1, m2 = params.m2;
-            let e = params.restitution;
-            let v1_new, v2_new;
-
-            if (m1 === Infinity && m2 === Infinity) {
-                v1_new = -e * v1; v2_new = -e * v2; 
-            } else if (m1 === Infinity) {
-                v1_new = v1; v2_new = v1 + e * (v1 - v2);
-            } else if (m2 === Infinity) {
-                v2_new = v2; v1_new = v2 - e * (v1 - v2);
-            } else {
-                v1_new = (m1 * v1 + m2 * v2 - m2 * e * (v1 - v2)) / (m1 + m2);
-                v2_new = (m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2);
-            }
-
-            b1.v = v1_new; b2.v = v2_new;
-        }
-        
-        updateDisplay();
+    if (t >= d.tc-EPS) text('碰撞',xc+8,top+4,COL.acc,12,'left');
+    legend(x+w-14,y+17,[['B 球',COL.B],['A 球',COL.A]]);
+  }
+  /* 碰後速度（以 v 為單位）對質量比的關係圖，橫軸為對數刻度 */
+  function ratio(x,y,w,h){
+    const nar = w < 420; box(x,y,w,h, nar ? '碰後速度–質量比' : '碰撞後速度與質量比的關係');
+    const l = x+42, r = x+w-22, top = y+46, bot = y+h-40;
+    const X = lg => l+(r-l)*(lg+2)/4, Y = q => bot-(bot-top)*(q+1.15)/3.3;
+    for (const q of [-1,0,1,2]){ line(l,Y(q),r,Y(q),q?'#2a3547':'#6b7a90',q?1:1.4); text(q===0?'0':(q+'').replace('-','−'),l-8,Y(q),COL.mut,12,'right'); }
+    for (const [lg,n] of [[-2,'0.01'],[-1,'0.1'],[0,'1'],[1,'10'],[2,'100']]){ line(X(lg),top,X(lg),bot,'#1e2736'); text(n,X(lg),bot+11,COL.mut,12); }
+    text('碰後速度 ÷ v',l-4,top-12,COL.mut,12,'left'); text('質量比 mA / mB',(l+r)/2,bot+27,COL.mut,12);
+    const fA = k => (k-1)/(k+1), fB = k => 2*k/(k+1), N = 120, k0 = p.mA/p.mB, lx = X(Math.log10(k0));
+    line(lx,top,lx,bot,COL.acc,1.2,[4,4]);
+    for (const [f,c] of [[fB,COL.B],[fA,COL.A]]){
+      g.strokeStyle = c; g.lineWidth = 2.6; g.beginPath();
+      for (let i=0;i<=N;i++){ const lg = -2+4*i/N; g[i?'lineTo':'moveTo'](X(lg),Y(f(10**lg))); } g.stroke();
+      g.fillStyle = c; g.beginPath(); g.arc(lx,Y(f(k0)),6,0,7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke();
     }
-
-    function updateDisplay() {
-        const textV = `v1: ${b1.v.toFixed(2)} m/s<br>v2: ${b2.v.toFixed(2)} m/s`;
-        document.getElementById('linearData').innerHTML = textV;
-
-        let m1Text = params.isM1Infinite ? "∞" : params.m1.toFixed(1) + " kg";
-        let m2Text = params.isM2Infinite ? "∞" : params.m2.toFixed(1) + " kg";
-        const textM = `m1: ${m1Text}<br>m2: ${m2Text}`;
-        document.getElementById('linearMass').innerHTML = textM;
+    legend(x+w-14,y+(nar?34:17),[['B 球',COL.B],['A 球',COL.A]]);
+  }
+  function energy2(s,x,y,w,h){
+    const nar = w < 200; box(x,y,w,h,nar?'動能':'動能長條圖');
+    const top = y+(nar?44:52), bot = y+h-30, H = bot-top, cw = (w-16)/3, bw = Math.min(50,cw*0.6);
+    line(x+8,bot,x+w-8,bot,'#6b7a90',1.4); line(x+8,top,x+w-8,top,COL.acc,1,[5,5]);
+    [['A 球',[[s.kA,COL.A]]],['B 球',[[s.kB,COL.B]]],['總和',[[s.kA,COL.A],[s.kB,COL.B]]]].forEach(([n,b],i)=>{
+      const cx = x+8+cw*(i+0.5); let yy = bot, sum = 0;
+      for (const [e,c] of b){ const q = H*e/d.E; g.fillStyle = c; g.fillRect(cx-bw/2,yy-q,bw,q); yy -= q; sum += e; }
+      text(n,cx,bot+13,COL.mut,nar?11:13);
+      if ($('b2shD').checked) text(f2(sum)+(nar?'':' J'),cx,yy-9,COL.txt,nar?10:13);
+    });
+  }
+  function draw(){
+    const G = $('b2shG').checked, E = $('b2shE').checked, Q = $('b2shR').checked;
+    $('stage2').classList.toggle('tall',Q);
+    const dpr = Math.min(3,window.devicePixelRatio||1), w = cv2.clientWidth, h = cv2.clientHeight;
+    if (cv2.width !== Math.round(w*dpr) || cv2.height !== Math.round(h*dpr)){ cv2.width = Math.round(w*dpr); cv2.height = Math.round(h*dpr); }
+    g = cv2.getContext('2d'); CW = w; CH = h; g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+    const s = state(t), nar = w < 600, any = G||E||Q, m = nar?6:12;
+    const sh = !any ? h : nar ? Math.max(205,h*(Q?0.3:0.44)) : Math.max(300,h*0.5);
+    scene2(s,sh);
+    if (any){
+      let y = sh+2, bh = h-sh-m-2;
+      if (nar && Q){ const qh = G||E ? (bh-m)/2 : bh; ratio(m,y,w-2*m,qh); y += qh+m; bh = qh; }   // 手機：關係圖獨立一列
+      const list = []; if (G) list.push([vt,nar?1.7:1.5]); if (Q && !nar) list.push([ratio,1.35]); if (E) list.push([(...a)=>energy2(s,...a),nar?1:0.85]);
+      const tot = list.reduce((a,q)=>a+q[1],0); let x = m; const free = w-m*(list.length+1);
+      for (const [f,k] of list){ const bw = free*k/tot; f(x,y,bw,bh); x += bw+m; }
     }
+    panel(s);
+  }
 
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // 地板
-        ctx.beginPath();
-        ctx.moveTo(0, FLOOR_Y);
-        ctx.lineTo(800, FLOOR_Y);
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        let label1 = params.isM1Infinite ? "∞" : "m1";
-        let label2 = params.isM2Infinite ? "∞" : "m2";
-        drawBall(b1.x, FLOOR_Y - b1.r, b1.r, b1.color, label1);
-        drawBall(b2.x, FLOOR_Y - b2.r, b2.r, b2.color, label2);
-    }
-
-    function drawBall(x, y, r, color, label) {
-        ctx.beginPath();
-        ctx.ellipse(x, FLOOR_Y + 5, r, r * 0.2, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(0,0,0,0.3)";
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        let grad = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
-        grad.addColorStop(0, "#fff");
-        grad.addColorStop(0.3, color);
-        grad.addColorStop(1, "#0f172a");
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 16px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(label, x, y + 6);
-    }
-
-    function loop() {
-        update();
-        draw();
-        animationId = requestAnimationFrame(loop);
-    }
-
-    return { init, updateParams, start, reset };
+  /* ---- 事件 ---- */
+  $('b2Play').onclick = toggle; $('b2Step').onclick = step; $('b2Reset').onclick = reset;
+  $('seg2').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s;
+    for (const q of $('seg2').children) q.classList.toggle('on',q===b); };
+  $('b2Ratio').onclick = $('b2Ratio2').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    [$('b2mA').value,$('b2mB').value] = b.dataset.m.split(','); params(); };
+  for (const id of ['b2mA','b2mB','b2v']) $(id).addEventListener('input',params);
+  params();
+  return {toggle, step, frame(dt){ if (playing){ advance(dt*speed); if (!playing) ui(); } draw(); },
+          debug:{p,state,set:q=>{t=q;ui();},get t(){return t;},get d(){return d;},get playing(){return playing;}}};
 })();
 
-window.onload = function() { linearSim.init(); };
-<\/script>
-
-</body>
-</html>
-    </script>
-
-    <!-- 第三個模擬：牛頓擺 (新加入) -->
-    <script type="text/plain" id="src-3">
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高中物理實驗室：牛頓擺 (Newton's Cradle)</title>
-    <style>
-        :root {
-            --primary-color: #3b82f6;
-            --bg-color: #1e293b;
-            --panel-bg: #334155;
-            --text-color: #f8fafc;
-            --accent-color: #10b981;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            justify-content: center; 
-        }
-
-        header {
-            width: 100%;
-            padding: 1rem 0;
-            background-color: rgba(30, 41, 59, 0.95);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-            text-align: center;
-            position: relative;
-            z-index: 10;
-            flex-shrink: 0; 
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 1.5rem;
-            letter-spacing: 1px;
-            font-weight: 600;
-        }
-
-        .subtitle {
-            font-size: 0.9rem;
-            color: #94a3b8;
-            margin-top: 5px;
-        }
-
-        /* 主容器 */
-        .container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            max-width: 1000px;
-            padding: 15px 20px; /* 減少上下內距 */
-            flex-grow: 1;
-            justify-content: center;
-        }
-
-        /* Canvas 區域 */
-        .canvas-wrapper {
-            position: relative;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-            background: radial-gradient(circle at center, #475569 0%, #1e293b 100%);
-            margin-bottom: 15px; /* 減少間距 */
-            border: 1px solid #475569;
-            max-width: 100%;
-        }
-
-        canvas {
-            display: block;
-            cursor: pointer;
-            width: 100%;
-            height: auto;
-        }
-
-        /* 控制面板 */
-        .controls {
-            background-color: var(--panel-bg);
-            padding: 20px;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 800px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-        }
-
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(0,0,0,0.1);
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .control-label {
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 8px;
-            color: #cbd5e1;
-            font-weight: bold;
-        }
-
-        /* 按鈕群組 */
-        .btn-group {
-            display: flex;
-            gap: 8px;
-            background: #1e293b;
-            padding: 5px;
-            border-radius: 8px;
-        }
-
-        .btn-select {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            padding: 6px 14px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-weight: bold;
-            font-size: 1.1rem;
-        }
-
-        .btn-select:hover {
-            color: white;
-            background-color: rgba(255,255,255,0.1);
-        }
-
-        .btn-select.active {
-            background-color: var(--primary-color);
-            color: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-        }
-
-        /* 參數滑桿區域 */
-        .slider-group {
-            grid-column: 1 / -1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin: 0; /* 移除外距 */
-            background: rgba(0,0,0,0.2);
-            padding: 15px; /* 稍微減少內距 */
-            border-radius: 8px;
-        }
-
-        .slider-label {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-            max-width: 500px;
-            color: #cbd5e1;
-            font-size: 0.95rem;
-            margin-bottom: 8px;
-            font-weight: 500;
-        }
-
-        input[type=range] {
-            width: 100%;
-            max-width: 500px;
-            cursor: pointer;
-            height: 6px;
-        }
-
-        /* 動作按鈕區域 (移到 Canvas 內) */
-        .actions-overlay {
-            position: absolute;
-            bottom: 20px;
-            left: 0;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-            z-index: 20;
-            pointer-events: none; /* 讓點擊穿透背景，只在按鈕上生效 */
-        }
-
-        .btn-action {
-            pointer-events: auto; /* 恢復按鈕點擊 */
-            padding: 10px 30px;
-            border: none;
-            border-radius: 30px; /* 圓角更明顯，像膠囊 */
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.1s, box-shadow 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.4); /* 增加陰影讓它在 Canvas 上更浮凸 */
-            backdrop-filter: blur(4px); /* 毛玻璃效果 */
-        }
-
-        .btn-start {
-            background-color: rgba(16, 185, 129, 0.9); /* 稍微透明 */
-            color: #fff;
-        }
-
-        .btn-reset {
-            background-color: rgba(239, 68, 68, 0.9);
-            color: white;
-        }
-
-        .btn-action:hover {
-            transform: translateY(-2px);
-            filter: brightness(110%);
-        }
-
-        .btn-action:active {
-            transform: translateY(0);
-        }
-
-        .btn-action:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-            background-color: rgba(100, 116, 139, 0.8);
-        }
-
-        /* 物理參數說明 */
-        .info-panel {
-            margin-top: 15px;
-            font-size: 0.9rem;
-            color: #94a3b8;
-            text-align: center;
-            line-height: 1.5;
-            max-width: 800px;
-            background: rgba(30, 41, 59, 0.6);
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid rgba(148, 163, 184, 0.1);
-        }
-
-        /* ---------- 針對手機版面的優化 (依據阿發老師需求調整) ---------- */
-        @media (max-width: 600px) {
-            /* 1. 壓縮控制面板整體高度 (約0.8倍) */
-            .controls {
-                grid-template-columns: 1fr;
-                gap: 10px; /* 原本 20px */
-                padding: 12px; /* 原本 20px */
-            }
-            .control-group {
-                padding: 6px; /* 原本 10px */
-            }
-            .control-label {
-                margin-bottom: 4px; /* 原本 8px */
-                font-size: 0.85rem;
-            }
-            .btn-group {
-                padding: 3px; /* 原本 5px */
-            }
-            .btn-select {
-                padding: 4px 12px; /* 縮減上下 padding，壓縮高度 */
-                font-size: 1rem;
-            }
-            .slider-group {
-                padding: 10px; /* 原本 15px */
-            }
-            
-            /* 2. 將動作按鈕往下拉，並微調按鈕高度以完全避開鋼球 */
-            .actions-overlay {
-                bottom: 2px; /* 原本 15px，現在往下貼近 Canvas 邊緣 */
-                gap: 10px;
-            }
-            .btn-action {
-                padding: 6px 20px; /* 縮減按鈕上下 padding，讓它更修長，不擋住球 */
-                font-size: 0.85rem;
-            }
-        }
-    </style>
-</head>
-<body>
-
-<header>
-    <h1>牛頓擺模擬(阿發老師設計)</h1>
-</header>
-
-<div class="container">
-    <div class="canvas-wrapper">
-        <canvas id="simCanvas" width="800" height="500"></canvas>
-        
-        <!-- 動作按鈕現在懸浮在 Canvas 底部 -->
-        <div class="actions-overlay">
-            <button class="btn-action btn-start" id="startBtn" onclick="startSimulation()">
-                <span>▶ 開始實驗</span>
-            </button>
-            <button class="btn-action btn-reset" id="resetBtn" onclick="resetSimulation()" disabled>
-                <span>↺ 重置實驗</span>
-            </button>
-        </div>
-    </div>
-
-    <div class="controls">
-        <!-- 左側控制 -->
-        <div class="control-group">
-            <div class="control-label">左側拉起數量</div>
-            <div class="btn-group" id="leftBtns">
-                <button class="btn-select active" onclick="setLeft(0)">0</button>
-                <button class="btn-select" onclick="setLeft(1)">1</button>
-                <button class="btn-select" onclick="setLeft(2)">2</button>
-                <button class="btn-select" onclick="setLeft(3)">3</button>
-                <button class="btn-select" onclick="setLeft(4)">4</button>
-            </div>
-        </div>
-
-        <!-- 右側控制 -->
-        <div class="control-group">
-            <div class="control-label">右側拉起數量</div>
-            <div class="btn-group" id="rightBtns">
-                <button class="btn-select active" onclick="setRight(0)">0</button>
-                <button class="btn-select" onclick="setRight(1)">1</button>
-                <button class="btn-select" onclick="setRight(2)">2</button>
-                <button class="btn-select" onclick="setRight(3)">3</button>
-                <button class="btn-select" onclick="setRight(4)">4</button>
-            </div>
-        </div>
-        
-        <!-- 恢復係數控制 -->
-        <div class="slider-group">
-            <div class="slider-label">
-                <span>恢復係數 (e)</span>
-                <span id="restitutionVal">1.00</span>
-            </div>
-            <input type="range" id="restitutionRange" min="0" max="1" step="0.01" value="1.0" oninput="updateRestitutionLabel(this.value)">
-            <div style="font-size: 0.85rem; color: #64748b; margin-top: 5px;">
-                0 = 完全非彈性 &nbsp;|&nbsp; 1 = 完全彈性
-            </div>
-        </div>
-    </div>
-
-    <div class="info-panel">
-        <strong>物理筆記：</strong>
-        若 e=1，表示系統無動能損耗 (理想狀態)，擺動將無限持續。
-        當兩側拉起數量不同時，碰撞後會交換速度與數量，這是動量守恆最迷人的展示。
-    </div>
-</div>
-
-<script>
-    // --- 物理常數 ---
-    const CONFIG = {
-        gravity: 0.4,       // 重力加速度
-        damping: 0.999,     // 非理想狀態下的空氣阻力
-        ballRadius: 25,     // 球半徑
-        stringLen: 280,     // 擺長
-        spacing: 0,         // 球之間的額外間隙
-        topY: 100,          // 支架頂點Y座標
-        centerX: 400,       // 畫布中心X
-        pullAngle: Math.PI / 4 // 拉起時的角度 (45度)
-    };
-
-    // --- 變數 ---
-    let canvas, ctx;
-    let balls = [];
-    let isSimulating = false;
-    let requestID = null;
-
-    // 狀態設定
-    let leftCount = 0;
-    let rightCount = 0;
-    let restitution = 1.0;
-
-    // --- 球體類別 ---
-    class Ball {
-        constructor(id, xOrigin, yOrigin) {
-            this.id = id;
-            this.origin = { x: xOrigin, y: yOrigin }; // 懸掛點
-            this.length = CONFIG.stringLen;
-            this.radius = CONFIG.ballRadius;
-            this.angle = 0;      // 擺角 (弧度，0為垂直向下)
-            this.aVelocity = 0;  // 角速度
-            this.aAcceleration = 0; // 角加速度
-            
-            // 當前位置 (由 angle 計算)
-            this.x = 0;
-            this.y = 0;
-            this.updatePosition();
-        }
-
-        updatePosition() {
-            this.x = this.origin.x + Math.sin(this.angle) * this.length;
-            this.y = this.origin.y + Math.cos(this.angle) * this.length;
-        }
-
-        // 物理更新 (單擺運動)
-        update(dt) {
-            if (!isSimulating) return;
-
-            // 角加速度公式: alpha = -(g / L) * sin(theta)
-            this.aAcceleration = (-1 * CONFIG.gravity / this.length) * Math.sin(this.angle);
-            
-            // 速度更新
-            this.aVelocity += this.aAcceleration * dt;
-            
-            // 智慧空氣阻力：當 e=1 時，假設為理想真空 (阻力=0)，否則套用設定值
-            let currentDamping = (restitution >= 1.0) ? 1.0 : CONFIG.damping;
-            this.aVelocity *= currentDamping;
-
-            this.angle += this.aVelocity * dt;
-
-            this.updatePosition();
-        }
-
-        // 繪製球體
-        draw(ctx) {
-            // 畫線
-            ctx.beginPath();
-            ctx.moveTo(this.origin.x, this.origin.y);
-            ctx.lineTo(this.x, this.y);
-            ctx.strokeStyle = "rgba(200, 200, 200, 0.5)";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // 畫陰影
-            let groundY = CONFIG.topY + CONFIG.stringLen + CONFIG.ballRadius + 20;
-            let shadowScale = 1 - (groundY - this.y) / 200;
-            if (shadowScale < 0) shadowScale = 0;
-            
-            ctx.beginPath();
-            ctx.ellipse(this.x, groundY, this.radius * shadowScale, this.radius * 0.3 * shadowScale, 0, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(0, 0, 0, ${0.2 * shadowScale})`;
-            ctx.fill();
-
-            // 畫球 (金屬質感)
-            ctx.beginPath();
-            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-            
-            let grad = ctx.createRadialGradient(
-                this.x - this.radius * 0.3, 
-                this.y - this.radius * 0.3, 
-                this.radius * 0.1, 
-                this.x, 
-                this.y, 
-                this.radius
-            );
-            grad.addColorStop(0, "#f1f5f9");
-            grad.addColorStop(0.3, "#cbd5e1");
-            grad.addColorStop(1, "#334155");
-
-            ctx.fillStyle = grad;
-            ctx.fill();
-            
-            ctx.strokeStyle = "#1e293b";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-        }
-    }
-
-    // --- 初始化與主邏輯 ---
-
-    function init() {
-        canvas = document.getElementById('simCanvas');
-        ctx = canvas.getContext('2d');
-        
-        let totalWidth = 5 * (CONFIG.ballRadius * 2 + CONFIG.spacing);
-        let startX = CONFIG.centerX - totalWidth / 2 + CONFIG.ballRadius;
-
-        for (let i = 0; i < 5; i++) {
-            let xPos = startX + i * (CONFIG.ballRadius * 2 + CONFIG.spacing);
-            balls.push(new Ball(i, xPos, CONFIG.topY));
-        }
-
-        draw();
-        updateUI();
-    }
-
-    // 設定初始角度
-    function applySetup() {
-        isSimulating = false;
-        
-        balls.forEach(b => {
-            b.angle = 0;
-            b.aVelocity = 0;
-            b.aAcceleration = 0;
-            b.updatePosition();
-        });
-
-        // 左側拉起
-        if (leftCount > 0) {
-            for (let i = 0; i < leftCount; i++) {
-                let ballIndex = i;
-                balls[ballIndex].angle = -CONFIG.pullAngle; 
-                balls[ballIndex].updatePosition();
-            }
-        }
-
-        // 右側拉起
-        if (rightCount > 0) {
-            let totalBalls = balls.length;
-            for (let i = 0; i < rightCount; i++) {
-                let ballIndex = totalBalls - 1 - i;
-                balls[ballIndex].angle = CONFIG.pullAngle; 
-                balls[ballIndex].updatePosition();
-            }
-        }
-        
-        draw();
-    }
-
-    // --- 碰撞處理 ---
-    function checkCollisions() {
-        let e = restitution;
-
-        for (let i = 0; i < balls.length - 1; i++) {
-            let b1 = balls[i];
-            let b2 = balls[i+1];
-
-            let dx = b2.x - b1.x;
-            let dy = b2.y - b1.y;
-            let distance = Math.sqrt(dx * dx + dy * dy);
-            let minDist = b1.radius + b2.radius; 
-
-            if (distance < minDist) {
-                // === 碰撞發生 ===
-                let v1 = b1.aVelocity;
-                let v2 = b2.aVelocity;
-
-                let v1_new = (v1 * (1 - e) + v2 * (1 + e)) / 2;
-                let v2_new = (v1 * (1 + e) + v2 * (1 - e)) / 2;
-
-                b1.aVelocity = v1_new;
-                b2.aVelocity = v2_new;
-
-                // 位置修正 (推開防黏)
-                let overlap = minDist - distance;
-                let pushAmt = (overlap / CONFIG.stringLen) * 0.5;
-                
-                if (b1.angle > b2.angle) {
-                     let temp = b1.angle; b1.angle = b2.angle; b2.angle = temp;
-                } else {
-                     b1.angle -= pushAmt;
-                     b2.angle += pushAmt;
-                }
-            }
-        }
-    }
-
-    // --- 動畫迴圈 ---
-    function animate() {
-        if (!isSimulating) return;
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // 繪製標題文字
-        ctx.font = "bold 36px 'Segoe UI', sans-serif";
-        ctx.fillStyle = "#cbd5e1";
-        ctx.textAlign = "center";
-        ctx.fillText("牛頓擺", CONFIG.centerX, CONFIG.topY - 40);
-
-        // 支架
-        ctx.beginPath();
-        ctx.moveTo(balls[0].origin.x - 20, CONFIG.topY);
-        ctx.lineTo(balls[4].origin.x + 20, CONFIG.topY);
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 6;
-        ctx.lineCap = "round";
-        ctx.stroke();
-
-        // 物理更新
-        const steps = 4; 
-        const dt = 1.0 / steps; 
-
-        for(let s=0; s<steps; s++) {
-            balls.forEach(b => b.update(dt)); 
-            checkCollisions();
-        }
-
-        balls.forEach(b => b.draw(ctx));
-
-        requestID = requestAnimationFrame(animate);
-    }
-
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // 繪製標題文字
-        ctx.font = "bold 36px 'Segoe UI', sans-serif";
-        ctx.fillStyle = "#cbd5e1";
-        ctx.textAlign = "center";
-        ctx.fillText("牛頓擺", CONFIG.centerX, CONFIG.topY - 40);
-
-        ctx.beginPath();
-        ctx.moveTo(balls[0].origin.x - 20, CONFIG.topY);
-        ctx.lineTo(balls[4].origin.x + 20, CONFIG.topY);
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 6;
-        ctx.lineCap = "round";
-        ctx.stroke();
-
-        balls.forEach(b => b.draw(ctx));
-    }
-
-    // --- UI 控制 ---
-
-    function updateRestitutionLabel(val) {
-        document.getElementById('restitutionVal').textContent = parseFloat(val).toFixed(2);
-        restitution = parseFloat(val);
-    }
-
-    function updateUI() {
-        document.querySelectorAll('#leftBtns button').forEach((btn, idx) => {
-            btn.className = idx === leftCount ? 'btn-select active' : 'btn-select';
-        });
-        document.querySelectorAll('#rightBtns button').forEach((btn, idx) => {
-            btn.className = idx === rightCount ? 'btn-select active' : 'btn-select';
-        });
-
-        document.getElementById('startBtn').disabled = isSimulating;
-        document.getElementById('resetBtn').disabled = !isSimulating;
-        
-        const disableSelect = isSimulating;
-        document.querySelectorAll('.btn-select').forEach(b => b.disabled = disableSelect);
-    }
-
-    function setLeft(n) {
-        if (isSimulating) return;
-        if (n + rightCount > 5) rightCount = 5 - n;
-        leftCount = n;
-        updateUI();
-        applySetup();
-    }
-
-    function setRight(n) {
-        if (isSimulating) return;
-        if (n + leftCount > 5) leftCount = 5 - n;
-        rightCount = n;
-        updateUI();
-        applySetup();
-    }
-
-    function startSimulation() {
-        if (isSimulating) return;
-        isSimulating = true;
-        updateUI();
-        animate();
-    }
-
-    function resetSimulation() {
-        isSimulating = false;
-        if (requestID) cancelAnimationFrame(requestID);
-        updateUI();
-        applySetup();
-    }
-
-    window.onload = init;
-
-<\/script>
-
-</body>
-</html>
-    </script>
-
-    <!-- 第四個模擬：一維多次彈性碰撞模擬 -->
-    <script type="text/plain" id="src-4">
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>一維多次彈性碰撞模擬</title>
-    <style>
-        :root {
-            --bg-color: #0f172a; 
-            --panel-bg: rgba(255, 255, 255, 0.95); 
-            --text-color: #333333; 
-            --accent-color: #d15a5a; 
-            --btn-play-bg: #00B050; 
-            --btn-reset-bg: #FFC000; 
-            --box-color: #c69c72; 
-            --ground-color: #b0b4b8; 
-        }
-
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden; 
-            background-color: var(--bg-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: var(--text-color);
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        #ui-container {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            display: flex;
-            gap: 20px;
-            z-index: 10;
-            align-items: flex-start;
-            max-width: 95vw;
-            flex-wrap: wrap; 
-        }
-
-        .panel {
-            background: var(--panel-bg);
-            padding: 25px;
-            border-radius: 8px;
-            border: 1px solid rgba(0, 0, 0, 0.05);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        }
-
-        #controls-panel {
-            width: 320px;
-        }
-
-        #stats-panel {
-            width: 260px;
-        }
-
-        h1 {
-            display: none; 
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-        }
-
-        .control-group label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            font-size: 0.95rem;
-            color: #555;
-        }
-
-        .highlight {
-            font-weight: bold;
-            color: var(--accent-color);
-        }
-
-        .mass-val {
-            font-size: 1.5em;
-        }
-
-        .v-symbol {
-            font-size: 2em;
-            font-style: italic; 
-            font-family: 'Times New Roman', Times, serif;
-        }
-
-        .v-sub {
-            font-size: 0.5em;
-        }
-
-        input[type=range] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 6px;
-            background: #e0e0e0;
-            border-radius: 5px;
-            outline: none;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: var(--accent-color);
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-        
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-
-        input[type=range]:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-        input[type=range]:disabled::-webkit-slider-thumb {
-            cursor: not-allowed;
-            background: #999;
-        }
-        input[type=range]:disabled::-webkit-slider-thumb:hover {
-            transform: none;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 15px;
-            margin-top: 25px;
-        }
-
-        button {
-            flex: 1;
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 1rem;
-            transition: all 0.2s ease;
-            color: white;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-
-        #btn-play {
-            background-color: var(--btn-play-bg);
-        }
-
-        #btn-play:hover {
-            background-color: #009342;
-            transform: translateY(-2px);
-        }
-
-        #btn-reset {
-            background-color: var(--btn-reset-bg);
-            color: #333; 
-        }
-
-        #btn-reset:hover {
-            background-color: #e6ad00;
-            transform: translateY(-2px);
-        }
-
-        .stat-main {
-            font-size: 1.6rem;
-            color: #555;
-            font-weight: bold;
-            margin-bottom: 20px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 15px;
-        }
-
-        .stat-main span {
-            font-size: 2.8rem;
-            color: var(--accent-color);
-            margin-left: 10px;
-            vertical-align: middle;
-        }
-
-        .stat-details {
-            font-size: 1.3rem;
-            color: #777;
-            line-height: 1.8;
-            font-family: sans-serif;
-        }
-
-        @media (max-width: 600px) {
-            #ui-container {
-                position: absolute;
-                top: 5px;
-                left: 5px;
-                right: 5px;
-                gap: 5px;
-                pointer-events: none; 
-            }
-            .panel {
-                pointer-events: auto; 
-                padding: 8px 12px; 
-                border-radius: 6px;
-            }
-            #controls-panel, #stats-panel {
-                width: 100%;
-                box-sizing: border-box;
-            }
-            h1 {
-                font-size: 1.05rem;
-                margin: 0 0 6px 0;
-            }
-            .control-group {
-                margin-bottom: 6px;
-            }
-            .control-group label {
-                font-size: 0.8rem;
-                margin-bottom: 2px;
-            }
-            .mass-val {
-                font-size: 1.1em;
-            }
-            input[type=range] {
-                height: 4px;
-            }
-            input[type=range]::-webkit-slider-thumb {
-                width: 14px;
-                height: 14px; 
-            }
-            .button-group {
-                margin-top: 8px;
-                gap: 8px;
-            }
-            button {
-                padding: 6px; 
-                font-size: 0.9rem;
-            }
-            .stat-main {
-                font-size: 1.1rem;
-                margin-bottom: 6px;
-                padding-bottom: 6px;
-            }
-            .stat-main span {
-                font-size: 1.6rem; 
-            }
-            .stat-details {
-                font-size: 0.8rem;
-                line-height: 1.2;
-                display: flex;
-                justify-content: space-between; 
-            }
-            .stat-details > div {
-                white-space: nowrap; 
-            }
-            .v-symbol {
-                font-size: 1.2em;
-            }
-        }
-
-        @media (max-height: 450px) and (orientation: landscape) {
-            #ui-container {
-                flex-wrap: nowrap; 
-                gap: 10px;
-                top: 5px;
-                left: 5px;
-                right: 5px;
-            }
-            .panel {
-                padding: 6px 10px;
-            }
-            #controls-panel {
-                width: 55%; 
-            }
-            #stats-panel {
-                width: 45%; 
-            }
-            h1 { font-size: 0.95rem; margin: 0 0 4px 0; }
-            .control-group { margin-bottom: 4px; }
-            .button-group { margin-top: 4px; }
-            button { padding: 4px; font-size: 0.85rem; }
-            .stat-main { font-size: 1rem; margin-bottom: 4px; padding-bottom: 4px; }
-            .stat-main span { font-size: 1.4rem; }
-            .stat-details { flex-direction: column; gap: 2px; } 
-        }
-    </style>
-</head>
-<body>
-
-    <div id="ui-container">
-        <div id="controls-panel" class="panel">
-            <div class="control-group">
-                <label><span>乙質量 (m):</span> <span id="val-m2" class="highlight mass-val">1.0 m</span></label>
-                <input type="range" id="slider-m2" min="0.5" max="2.0" step="0.1" value="1.0">
-            </div>
-            
-            <div class="control-group">
-                <label><span>丙質量 (m):</span> <span id="val-m3" class="highlight mass-val">2.0 m</span></label>
-                <input type="range" id="slider-m3" min="0.5" max="3.0" step="0.1" value="2.0">
-            </div>
-
-            <div class="control-group">
-                <label><span>畫面縮放:</span> <span id="val-zoom" class="highlight">1.00x</span></label>
-                <input type="range" id="slider-zoom" min="0.10" max="1.00" step="0.01" value="1.00">
-            </div>
-
-            <div class="button-group">
-                <button id="btn-play">開始發射</button>
-                <button id="btn-reset">重置</button>
-            </div>
-        </div>
-
-        <div id="stats-panel" class="panel">
-            <div class="stat-main">
-                總碰撞次數:<span id="stat-collisions">0</span>
-            </div>
-            <div class="stat-details">
-                <div>甲速度: <span id="v-jia">1.00</span> <span class="v-symbol">v</span><span class="v-sub">0</span></div>
-                <div>乙速度: <span id="v-yi">0.00</span> <span class="v-symbol">v</span><span class="v-sub">0</span></div>
-                <div>丙速度: <span id="v-bing">0.00</span> <span class="v-symbol">v</span><span class="v-sub">0</span></div>
-            </div>
-        </div>
-    </div>
-
-    <canvas id="simCanvas"></canvas>
-
-    <script>
-        const canvas = document.getElementById('simCanvas');
-        const ctx = canvas.getContext('2d');
-        
-        const sliderM2 = document.getElementById('slider-m2');
-        const sliderM3 = document.getElementById('slider-m3');
-        const sliderZoom = document.getElementById('slider-zoom');
-        const valM2 = document.getElementById('val-m2');
-        const valM3 = document.getElementById('val-m3');
-        const valZoom = document.getElementById('val-zoom');
-        
-        const btnPlay = document.getElementById('btn-play');
-        const btnReset = document.getElementById('btn-reset');
-        
-        const statCollisions = document.getElementById('stat-collisions');
-        const vJia = document.getElementById('v-jia');
-        const vYi = document.getElementById('v-yi');
-        const vBing = document.getElementById('v-bing');
-
-        let isPlaying = false; 
-        let hasStarted = false; 
-        let animationId;
-        let collisionCount = 0;
-        
-        let globalZoom = 1.0;
-        let basePpx = 100; 
-        const PHYS_W = 1.25; 
-        
-        const GROUND_Y_OFFSET = 30; 
-        const INITIAL_V = 3; 
-
-        class Block {
-            constructor(name, m, initialX, initialV) {
-                this.name = name;
-                this.m = m;
-                this.x = initialX; 
-                this.v = initialV; 
-                this.color = '#c69c72'; 
-                this.flashTimer = 0;
-            }
-
-            draw(ctx, groundY, currentPpx) {
-                if (this.flashTimer > 0) this.flashTimer--;
-                let currentColor = this.flashTimer > 0 ? '#e6c8a8' : this.color;
-
-                const pixelSize = PHYS_W * currentPpx; 
-                const pixelX = this.x * currentPpx; 
-                const pixelY = groundY - pixelSize;
-                
-                ctx.save();
-                ctx.fillStyle = currentColor;
-                ctx.globalAlpha = 1.0;
-                ctx.fillRect(pixelX, pixelY, pixelSize, pixelSize);
-                
-                ctx.strokeStyle = '#a67d53';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(pixelX, pixelY, pixelSize, pixelSize);
-                
-                ctx.fillStyle = '#333';
-                const fontSize = 48 * globalZoom; 
-                ctx.font = `${fontSize}px "PMingLiU", "MingLiU", serif`; 
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(this.name, pixelX + pixelSize / 2, pixelY + pixelSize / 2);
-                ctx.restore();
-
-                if (Math.abs(this.v) > 0.01) {
-                    this.drawArrow(ctx, pixelX + pixelSize/2, pixelY - 20 * globalZoom, this.v * 30 * globalZoom, '#f07931');
-                }
-            }
-
-            drawArrow(ctx, startX, startY, length, color) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(startX + length, startY);
-                ctx.strokeStyle = color;
-                ctx.lineWidth = 3 * globalZoom;
-                ctx.stroke();
-
-                const angle = length > 0 ? 0 : Math.PI;
-                const headSize = 10 * globalZoom;
-                ctx.beginPath();
-                ctx.moveTo(startX + length, startY);
-                ctx.lineTo(startX + length - Math.cos(angle - Math.PI/6)*headSize, startY - Math.sin(angle - Math.PI/6)*headSize);
-                ctx.lineTo(startX + length - Math.cos(angle + Math.PI/6)*headSize, startY - Math.sin(angle + Math.PI/6)*headSize);
-                ctx.closePath();
-                ctx.fillStyle = color;
-                ctx.fill();
-                ctx.restore();
-            }
-        }
-
-        let blocks = [];
-        let lastTime = 0;
-
-        function initSimulation() {
-            const m2 = parseFloat(sliderM2.value);
-            const m3 = parseFloat(sliderM3.value);
-            
-            collisionCount = 0;
-            statCollisions.innerText = collisionCount;
-
-            blocks = [
-                new Block('甲', 1.0, 1.0, INITIAL_V),
-                new Block('乙', m2, 4.0, 0),
-                new Block('丙', m3, 7.0, 0)
-            ];
-            
-            updateHUD();
-        }
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight; 
-            basePpx = Math.max(50, canvas.width / 15);
-        }
-
-        function collide(b1, b2) {
-            const v1 = b1.v;
-            const v2 = b2.v;
-            const m1 = b1.m;
-            const m2 = b2.m;
-
-            b1.v = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2);
-            b2.v = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2);
-            
-            collisionCount++;
-            statCollisions.innerText = collisionCount;
-            
-            b1.flashTimer = 10;
-            b2.flashTimer = 10;
-            
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-
-        function updatePhysics(dt) {
-            if (dt > 0.1) dt = 0.1;
-
-            blocks.forEach(b => b.x += b.v * dt);
-
-            let right0 = blocks[0].x + PHYS_W;
-            let left1 = blocks[1].x;
-            if (right0 >= left1 && blocks[0].v > blocks[1].v) {
-                blocks[0].x = left1 - PHYS_W; 
-                collide(blocks[0], blocks[1]);
-            }
-
-            let right1 = blocks[1].x + PHYS_W;
-            let left2 = blocks[2].x;
-            if (right1 >= left2 && blocks[1].v > blocks[2].v) {
-                blocks[1].x = left2 - PHYS_W;
-                collide(blocks[1], blocks[2]);
-            }
-            
-            right0 = blocks[0].x + PHYS_W;
-            left1 = blocks[1].x;
-             if (right0 >= left1 && blocks[0].v > blocks[1].v) {
-                 blocks[0].x = left1 - PHYS_W;
-                collide(blocks[0], blocks[1]);
-            }
-        }
-
-        function drawGrid(groundY, currentPpx, offsetX) {
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)'; 
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            
-            const startPhysX = Math.floor(-offsetX / currentPpx);
-            const endPhysX = Math.ceil((canvas.width - offsetX) / currentPpx);
-            
-            for (let i = startPhysX; i <= endPhysX; i++) {
-                const px = i * currentPpx;
-                ctx.moveTo(px, 0);
-                ctx.lineTo(px, groundY);
-            }
-            ctx.stroke();
-        }
-
-        function updateHUD() {
-            vJia.innerText = (blocks[0].v / INITIAL_V).toFixed(2);
-            vYi.innerText = (blocks[1].v / INITIAL_V).toFixed(2);
-            vBing.innerText = (blocks[2].v / INITIAL_V).toFixed(2);
-        }
-
-        function gameLoop(timestamp) {
-            if (!lastTime) lastTime = timestamp;
-            const dt = (timestamp - lastTime) / 1000;
-            lastTime = timestamp;
-
-            const groundY = canvas.height - GROUND_Y_OFFSET;
-            const currentPpx = basePpx * globalZoom; 
-            
-            const isMobile = window.innerWidth <= 600 || window.innerHeight <= 450;
-            let offsetX = 0;
-
-            if (isMobile) {
-                const anchorXMobile = ((1.0 + 4.0) / 2) + (PHYS_W / 2); 
-                offsetX = (canvas.width / 2) - (anchorXMobile * currentPpx);
-            } else {
-                const anchorXDesktop = 7.0 + (PHYS_W / 2);
-                offsetX = anchorXDesktop * (basePpx - currentPpx);
-            }
-
-            if (isPlaying) {
-                updatePhysics(dt);
-                updateHUD();
-            }
-
-            ctx.fillStyle = '#0f172a'; 
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#b0b4b8';
-            ctx.fillRect(0, groundY, canvas.width, GROUND_Y_OFFSET);
-            ctx.strokeStyle = '#9da1a5';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, groundY);
-            ctx.lineTo(canvas.width, groundY);
-            ctx.stroke();
-
-            ctx.save();
-            ctx.translate(offsetX, 0); 
-
-            drawGrid(groundY, currentPpx, offsetX);
-            blocks.forEach(b => b.draw(ctx, groundY, currentPpx));
-
-            ctx.restore(); 
-
-            animationId = requestAnimationFrame(gameLoop);
-        }
-
-        window.addEventListener('resize', resizeCanvas);
-
-        sliderM2.addEventListener('input', (e) => {
-            valM2.innerText = parseFloat(e.target.value).toFixed(1) + ' m';
-        });
-
-        sliderM3.addEventListener('input', (e) => {
-            valM3.innerText = parseFloat(e.target.value).toFixed(1) + ' m';
-        });
-
-        sliderZoom.addEventListener('input', (e) => {
-            globalZoom = parseFloat(e.target.value);
-            valZoom.innerText = globalZoom.toFixed(2) + 'x';
-        });
-
-        btnPlay.addEventListener('click', () => {
-            if (!hasStarted) {
-                hasStarted = true;
-                sliderM2.disabled = true;
-                sliderM3.disabled = true;
-                initSimulation(); 
-            }
-            
-            isPlaying = !isPlaying;
-            btnPlay.innerText = isPlaying ? "暫停" : "開始發射";
-            btnPlay.style.backgroundColor = isPlaying ? "#e6ad00" : "var(--btn-play-bg)"; 
-            lastTime = performance.now(); 
-        });
-
-        btnReset.addEventListener('click', () => {
-            hasStarted = false;
-            sliderM2.disabled = false;
-            sliderM3.disabled = false;
-            
-            initSimulation();
-            isPlaying = false; 
-            btnPlay.innerText = "開始發射";
-            btnPlay.style.backgroundColor = "var(--btn-play-bg)";
-            lastTime = performance.now();
-        });
-
-        resizeCanvas();
-        initSimulation();
-        requestAnimationFrame(gameLoop);
-
-    <\/script>
-</body>
-</html>
-    </script>
-
-    <script>
-        function switchTab(tabIndex) {
-            document.querySelectorAll('.tab').forEach((el, idx) => {
-                if (idx + 1 === tabIndex) {
-                    el.classList.add('active');
-                } else {
-                    el.classList.remove('active');
-                }
-            });
-
-            const rawText = document.getElementById('src-' + tabIndex).textContent;
-            const htmlContent = rawText.replace(/<\\\/script>/g, '<' + '/script>');
-
-            const iframe = document.getElementById('sim-frame');
-            
-            const blob = new Blob([htmlContent], { type: 'text/html' });
-            const url = URL.createObjectURL(blob);
-            
-            if (iframe.src && iframe.src.startsWith('blob:')) {
-                URL.revokeObjectURL(iframe.src);
-            }
-            
-            iframe.src = url;
-        }
-
-        window.onload = () => {
-            switchTab(1);
-        };
-    </script>
+/* ================= 分頁切換 ================= */
+let tab = 1;
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = +b.dataset.tab;
+  for (const q of $('tabs').children) q.classList.toggle('on',q===b);
+  $('main').hidden = tab!==1; $('main2').hidden = tab!==2; $('sub1').hidden = tab!==1; $('sub2').hidden = tab!==2; };
+
+let last = 0;
+function loop(ts){
+  const dt = Math.min(0.05,(ts-last)/1000); last = ts;
+  if (tab===2) T2.frame(dt);
+  else { if (playing){ advance(dt*rate()); if (!playing) ui(); } draw(); }
+  requestAnimationFrame(loop);
+}
+params(); requestAnimationFrame(loop);
+</script>
 </body>
 </html>
