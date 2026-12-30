@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>理想氣體模擬｜阿發老師</title>
+<style>
+:root{--bg:#05070b;--panel:#0e131b;--line:#253041;--tx:#e8eef6;--dim:#93a1b5;--P:#ff8a65;--V:#5cc8ff;--T:#ffd54a;--n:#8ce99a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:#182130;border:1px solid var(--line);border-radius:8px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button:hover{border-color:#4b6282}
+button:focus-visible,input:focus-visible{outline:2px solid var(--V);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--bg)}
+h1{font-size:20px;margin:0;font-weight:700;white-space:nowrap}
+.credit{color:var(--dim);font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{padding:5px 12px;font-size:14px;white-space:nowrap}
+#stage{position:relative;overflow:hidden;background:#000}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;left:10px;right:10px;top:8px;font-size:14px;color:#ffd9a0;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000}
+#legend{position:absolute;left:10px;bottom:6px;font-size:12px;color:var(--dim);pointer-events:none;display:flex;align-items:center;gap:6px}
+#legend i{width:90px;height:7px;border-radius:4px;background:linear-gradient(90deg,#3d6bff,#35d6ff,#ffe14d,#ff4a2e)}
+#read{display:grid;grid-template-columns:repeat(4,auto) 1.5fr;gap:6px;padding:6px 10px;background:var(--bg)}
+.rd{background:var(--panel);border-radius:8px;padding:4px 10px;font-variant-numeric:tabular-nums;min-width:0}
+.rd small{display:block;color:var(--dim);font-size:12px;white-space:nowrap}
+.rd b{font-size:20px;white-space:nowrap}.rd u{text-decoration:none;font-size:13px;color:var(--dim);margin-left:3px}
+#ctrl{padding:4px 10px 10px;display:grid;gap:7px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modes button{padding:7px 2px;font-size:16px}
+.modes button.on,.tabs button.on{background:#1f4b78;border-color:#5cc8ff;color:#fff}
+.sl{display:grid;grid-template-columns:118px 36px 1fr 36px 84px;align-items:center;gap:6px}
+.sl label{font-size:15px}.sl em{font-style:normal;font-size:12px;color:var(--dim);display:block}
+.sl button{height:34px;font-size:20px;line-height:1;padding:0}
+.sl input{width:100%;height:32px;margin:0;accent-color:var(--c)}
+.sl output{text-align:right;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gas button{height:44px;font-size:17px;font-weight:700;touch-action:none}
+#fill{border-color:#3f8f55;background:#12301c}#rel{border-color:#9b5140;background:#351a13}
+#fill.on{background:#2a7a42}#rel.on{background:#93402c}
+.gas button:disabled{opacity:.4;cursor:default}
+.opts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;align-items:center}
+.opts label{display:flex;gap:5px;align-items:center;min-height:30px;cursor:pointer}
+.opts button{padding:4px 12px}
+.tabs{display:none}
+.ch{background:var(--panel);border-radius:10px;padding:6px;min-width:0;min-height:0;display:flex;flex-direction:column}
+.ch canvas{display:block;width:100%;flex:1;min-height:0}
+.notes{font-size:13px;color:var(--dim);line-height:1.65}
+.notes summary{cursor:pointer;color:var(--tx);font-size:14px;min-height:28px}
+.notes ul{margin:4px 0;padding-left:20px}
+/* 電腦版 */
+@media (min-width:900px){
+ body{height:100vh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+ .left{display:flex;flex-direction:column;min-height:0;height:100vh}
+ .top{flex:1;min-height:0;display:flex;flex-direction:column}
+ #stage{flex:1;min-height:0}
+ #charts{height:100vh;padding:8px 10px 8px 4px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+ .notes{grid-column:1/-1;max-height:42vh;overflow:auto}
+}
+/* 手機、平板直式 */
+@media (max-width:899px){
+ .left{display:contents}
+ .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+ #stage{height:37vh;height:37dvh}
+ header{padding:4px 8px;gap:8px}h1{font-size:17px}.credit{font-size:11px}header button{padding:4px 9px}
+ #read{grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px}
+ .rd{padding:2px 6px}.rd small{font-size:11px}.rd b{font-size:15px}.rd u{font-size:10px;margin-left:2px}
+ #rdC{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+ #rdC small{font-size:12px}
+ #ctrl{padding:6px 8px}
+ .sl{grid-template-columns:78px 38px 1fr 38px 66px;gap:4px}.sl label{font-size:14px}.sl em{font-size:11px}
+ .sl output{font-size:14px}
+ .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:5px}.tabs button{padding:6px 0;font-size:14px}
+ #charts{padding:0 8px 24px}
+ .ch{display:none;height:230px}.ch.show{display:flex}
+ .notes{margin-top:8px}
+ #msg{font-size:12.5px;top:5px}#legend{font-size:11px;bottom:4px}#legend i{width:60px}
+}
+@media (max-width:899px) and (orientation:portrait){
+ body{display:flex;flex-direction:column}
+ .top{order:0}#ctrl{display:contents}
+ .modes,.sl,.gas,.opts{margin:6px 8px 0}
+ .modes{order:1}.sl{order:2}.gas{order:3}#charts{order:4;padding-top:7px;padding-bottom:0}.opts{order:5;margin-bottom:20px}
+ #stage{height:34vh;height:34dvh}
+ .modes button{padding:5px 2px}.gas button{height:40px}.tabs button{padding:4px 0}.ch{height:205px}
+}
+/* 手機橫式 */
+@media (max-width:899px) and (orientation:landscape){
+ body{display:grid;grid-template-columns:50% 50%;height:100vh;height:100dvh;overflow:hidden}
+ .top{position:static;grid-row:1/3;display:flex;flex-direction:column;min-height:0;border:0}
+ #stage{flex:1;height:auto;min-height:0}
+ body{grid-template-rows:auto minmax(0,1fr)}
+ #charts{overflow:auto;min-height:0}
+ .ch{height:190px}
+}
+</style>
+</head>
+<body>
+<div class="left">
+ <div class="top">
+  <header><h1>理想氣體模擬</h1><span class="credit">臺中二中 阿發老師 設計</span>
+   <button id="pause">暫停</button><button id="reset">重設</button></header>
+  <div id="stage"><div id="msg" role="status"></div><div id="legend">慢<i></i>快</div></div>
+  <div id="read">
+   <div class="rd"><small>壓力 P</small><b id="oP" style="color:var(--P)"></b><u>atm</u></div>
+   <div class="rd"><small>體積 V</small><b id="oV" style="color:var(--V)"></b><u>L</u></div>
+   <div class="rd"><small id="oN"></small><b id="on" style="color:var(--n)"></b><u>mol</u></div>
+   <div class="rd"><small>溫度 T</small><b id="oT" style="color:var(--T)"></b><u>K</u></div>
+   <div class="rd" id="rdC"><small>由分子撞壁統計的壓力</small><span><b id="oC"></b><u id="oD"></u></span></div>
+  </div>
+ </div>
+ <div id="ctrl">
+  <div class="modes" id="modes">
+   <button data-m="V">固定體積</button><button data-m="P">固定壓力</button><button data-m="T">固定溫度</button>
+  </div>
+  <div class="sl" style="--c:var(--T)"><label for="sT">溫度 T<em id="eT"></em></label><button data-s="T" data-d="-1" aria-label="降溫">−</button><input id="sT" type="range" min="100" max="600" step="1"><button data-s="T" data-d="1" aria-label="升溫">+</button><output id="vT"></output></div>
+  <div class="sl" id="rowV" style="--c:var(--V)"><label for="sV">體積 V<em id="eV"></em></label><button data-s="V" data-d="-1" aria-label="減少體積">−</button><input id="sV" type="range" min="8" max="50" step="0.1"><button data-s="V" data-d="1" aria-label="增加體積">+</button><output id="vV"></output></div>
+  <div class="sl" id="rowP" style="--c:var(--P)"><label for="sP">砝碼壓力<em>控制變因</em></label><button data-s="P" data-d="-1" aria-label="減少砝碼">−</button><input id="sP" type="range" min="-1.60944" max="2.99573" step="any"><button data-s="P" data-d="1" aria-label="增加砝碼">+</button><output id="vP"></output></div>
+  <div class="gas"><button id="fill">按住填充氣體</button><button id="rel">按住釋放氣體</button></div>
+  <div class="opts">
+   <label><input type="checkbox" id="cTrack">追蹤一個分子</label>
+   <label><input type="checkbox" id="cFlash" checked>撞壁閃光</label>
+   <label><input type="checkbox" id="cGuide" checked>理論線</label>
+   <button id="clr">清除圖線</button>
+  </div>
+ </div>
+</div>
+<div id="charts">
+ <div class="tabs" id="tabs"><button data-c="PV">P–V</button><button data-c="PT">P–T</button><button data-c="VT">V–T</button><button data-c="F">速率</button></div>
+ <div class="ch" id="chPV"><canvas></canvas></div><div class="ch" id="chPT"><canvas></canvas></div>
+ <div class="ch" id="chVT"><canvas></canvas></div><div class="ch" id="chF"><canvas></canvas></div>
+ <details class="notes"><summary>模型說明</summary><ul>
+  <li>1 顆球代表 0.01 mol，以氮氣（28 g/mol）計算速率；動畫約放慢為實際的 1/2350。</li>
+  <li>壓力錶用 P = nRT/V，R = 0.0821 atm·L/(mol·K)，為絕對壓力。</li>
+  <li>撞壁統計：近 3 秒內分子對器壁的總衝量 ÷（面積 × 時間）。分子少時起伏較大；球有體積，分子多且體積小時會略高於公式值。</li>
+  <li>容器與恆溫熱庫接觸，充氣、放氣與推動活塞時，氣體溫度都等於滑桿設定值。</li>
+  <li>容器外為真空，固定壓力時只有砝碼提供壓力，砝碼大小為示意。</li>
+  <li>放氣速率與分子數密度及 √T 成正比，所以越放越慢。</li></ul></details>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* ========== 常數（長度單位 dm，1 dm³ = 1 L） ========== */
+const RG=0.082057, MOL=0.01, NMAX=300, VMIN=8, VMAX=50, PMIN=0.2, PMAX=20;
+const R=2, AREA=Math.PI*R*R, r=0.043, PORT=0.3;
+const VR300=2.2, K=VR300*VR300/300;              // 畫面上 vrms² = K·T
+const REAL=Math.sqrt(3*8.314*300/0.028)/VR300;   // 畫面速率 → m/s（氮氣）
+const PCONV=MOL*RG*3/K;                          // 內部動量通量 → atm
+const DT=1/120;
+/* ========== 狀態 ========== */
+const S={mode:'V',T:300,V:24.6,Pext:1,set:{T:300,V:24.6,P:1},stop:'',paused:false,fill:false,rel:false};
+let N=0; const M=NMAX, X=new Float64Array(M),Y=new Float64Array(M),Z=new Float64Array(M),U=new Float64Array(M),W=new Float64Array(M),Q=new Float64Array(M);
+let trackOn=false, trk=0, trail=[];
+const esc=[]; let flashes=[], fi=0;
+const mol=()=>N*MOL, Pgas=()=>mol()*RG*S.T/S.V;
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const sig=()=>Math.sqrt(K*S.T/3);
+function addRandom(){const a=Math.random()*6.2832,q=R*Math.sqrt(Math.random()),s=sig();
+ X[N]=q*Math.cos(a);Z[N]=q*Math.sin(a);Y[N]=Math.random()*S.V/AREA;U[N]=s*gauss();W[N]=s*gauss();Q[N]=s*gauss();N++}
+function addPort(){if(N>=NMAX)return;const s=sig();X[N]=-R+.02;Z[N]=(Math.random()-.5)*.1;Y[N]=PORT+(Math.random()-.5)*.1;
+ U[N]=s*Math.sqrt(-2*Math.log(1-Math.random()));W[N]=s*gauss();Q[N]=s*gauss();N++}
+function removeAt(i){const l=--N;if(i!==l){X[i]=X[l];Y[i]=Y[l];Z[i]=Z[l];U[i]=U[l];W[i]=W[l];Q[i]=Q[l]}
+ if(trackOn){if(i===trk){trk=0;trail=[]}else if(l===trk)trk=i}}
+function release(){if(!N)return;let b=0,bd=1e9;for(let i=0;i<N;i++){const d=(X[i]-R)**2+(Y[i]-PORT)**2+Z[i]**2;if(d<bd){bd=d;b=i}}
+ esc.push({x:X[b],y:Y[b],z:Z[b],st:0,t:0,vx:0,vy:0,vz:0,sp:Math.hypot(U[b],W[b],Q[b])});removeAt(b)}
+/* 熱庫：把總動能調回 (3/2)NkT */
+function thermostat(){if(!N)return;let e=0;for(let i=0;i<N;i++)e+=U[i]*U[i]+W[i]*W[i]+Q[i]*Q[i];
+ const f=Math.sqrt(N*K*S.T/(e||1e-9));if(Math.abs(f-1)>1e-9)for(let i=0;i<N;i++){U[i]*=f;W[i]*=f;Q[i]*=f}}
+/* ========== 分子運動 ========== */
+let imp=0; // 本影格：衝量/總面積
+function step(){
+ const H=S.V/AREA, inv=1/(2*AREA+2*Math.PI*R*H); let J=0;
+ for(let i=0;i<N;i++){
+  X[i]+=U[i]*DT;Y[i]+=W[i]*DT;Z[i]+=Q[i]*DT;
+  if(Y[i]<0){Y[i]=-Y[i];if(W[i]<0){J-=2*W[i];W[i]=-W[i];flash(X[i],0,Z[i])}}
+  else if(Y[i]>H){Y[i]=Math.max(0,Math.max(H-.3,2*H-Y[i]));if(W[i]>0){J+=2*W[i];W[i]=-W[i];flash(X[i],H,Z[i])}}
+  const d=X[i]*X[i]+Z[i]*Z[i];
+  if(d>R*R){const q=Math.sqrt(d),nx=X[i]/q,nz=Z[i]/q,vn=U[i]*nx+Q[i]*nz,k=(2*R-q)/q;
+   if(vn>0){J+=2*vn;U[i]-=2*vn*nx;Q[i]-=2*vn*nz;flash(R*nx,Y[i],R*nz)}X[i]*=k;Z[i]*=k}
+ }
+ const D=4*r*r;
+ for(let i=0;i<N;i++){const xi=X[i],yi=Y[i],zi=Z[i];for(let j=i+1;j<N;j++){
+  const dx=X[j]-xi;if(dx>.086||dx<-.086)continue;const dy=Y[j]-yi,dz=Z[j]-zi,d=dx*dx+dy*dy+dz*dz;
+  if(d<D&&d>0){const p=((U[j]-U[i])*dx+(W[j]-W[i])*dy+(Q[j]-Q[i])*dz)/d;
+   if(p<0){U[i]+=p*dx;W[i]+=p*dy;Q[i]+=p*dz;U[j]-=p*dx;W[j]-=p*dy;Q[j]-=p*dz}}}}
+ imp+=J*inv;
+}
+/* 撞壁壓力：滑動視窗 */
+let win=[],wT=0,wJ=0,lastKey='';
+function statP(dt){const k=S.T.toFixed(2)+S.V.toFixed(3)+'|'+N;
+ if(k!==lastKey){lastKey=k;win=[];wT=wJ=0;imp=0;return}
+ win.push([dt,imp]);wT+=dt;wJ+=imp;imp=0;while(wT>3&&win.length>1){const w=win.shift();wT-=w[0];wJ-=w[1]}}
+/* 參數緩動（準靜態） */
+const ease=(c,t,rate,dt)=>{const d=t-c,m=rate*dt;return Math.abs(d)<=m?t:c+Math.sign(d)*m};
+let acF=0,acR=0;
+function params(dt){
+ S.T=ease(S.T,S.set.T,400,dt);
+ if(S.fill){acF+=dt*25;while(acF>=1){acF--;addPort()}}
+ if(S.rel){acR+=dt*Math.max(3,.25*N*24.6/S.V*Math.sqrt(S.T/300));while(acR>=1){acR--;release()}}
+ S.stop='';
+ if(S.mode==='P'){S.Pext=ease(S.Pext,S.set.P,Math.max(1,S.Pext*2),dt);
+  const v=mol()*RG*S.T/S.Pext;if(v>VMAX+1e-6)S.stop='top';else if(v<VMIN-1e-6)S.stop='bot';S.V=clamp(v,VMIN,VMAX);S.set.V=S.V}
+ else S.V=ease(S.V,S.set.V,30,dt);
+ thermostat();
+}
+/* ========== 圖線紀錄 ========== */
+const COL=['#ff8a65','#5cc8ff','#ffd54a','#8ce99a','#d79bff','#ff7eb6','#7de3d0','#c9d36a'];
+let curves=[],cur=null,ci=0;
+function record(){
+ const fx=S.mode==='V'?S.V.toFixed(2):S.mode==='P'?S.Pext.toFixed(3):S.T.toFixed(1), key=S.mode+fx+'|'+N+S.stop;
+ if(S.stop||!N){cur=null;return}
+ const p=[Pgas(),S.V,S.T];
+ if(!cur||cur.key!==key){cur={key,p:[p],c:null};return}
+ const l=cur.p[cur.p.length-1];
+ if(Math.abs(l[1]-p[1])>.15||Math.abs(l[2]-p[2])>2){cur.p.push(p);
+  if(!cur.c){cur.c=COL[ci++%COL.length];curves.push(cur);if(curves.length>8)curves.shift()}}
+}
+/* ========== Three.js 場景 ========== */
+const stage=$('stage'),ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));stage.prepend(ren.domElement);
+const cv=ren.domElement,sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,100);
+sc.background=new THREE.Color(0x000000);
+sc.add(new THREE.AmbientLight(0xffffff,.65));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,6);sc.add(dl);
+const mat=(c,o={})=>new THREE.MeshPhongMaterial({color:c,shininess:50,...o});
+const add=(g,m,x=0,y=0,z=0,p=sc)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const cyl=(a,b,h,s=32)=>new THREE.CylinderGeometry(a,b,h,s);
+const RO=R+r+.02, GH=4.75, steel=mat(0x8b98a8), dark=mat(0x3a4553);
+// 熱庫底座與玻璃汽缸（內壁比球心活動範圍大一個球半徑）
+const bath=add(cyl(RO+.28,RO+.4,.3,48),mat(0x333333),0,-.15-r-.06);
+add(cyl(RO,RO,.06,48),dark,0,-r-.03);
+const glass=add(new THREE.CylinderGeometry(RO,RO,GH,64,1,true),new THREE.MeshPhongMaterial({color:0x9fd4ff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false,shininess:120}),0,GH/2-r);
+glass.renderOrder=5;
+const ring=(y,c,t=.025)=>{const o=add(new THREE.TorusGeometry(RO,t,8,72),mat(c),0,y);o.rotation.x=Math.PI/2;return o};
+ring(-r,0x7fa7c7);ring(GH-r,0x9fc6e4,.04);
+// 活塞、砝碼、鎖
+const pis=new THREE.Group();sc.add(pis);
+const pMesh=add(cyl(RO-.03,RO-.03,.16,48),mat(0xa9b6c6,{transparent:true,opacity:.62}),0,.08,0,pis);
+{const o=add(new THREE.TorusGeometry(RO-.03,.03,8,64),mat(0xe3ecf5),0,0,0,pis);o.rotation.x=Math.PI/2}
+const rod=add(cyl(.09,.09,.55,16),steel,0,.43,0,pis),knob=add(cyl(.42,.42,.13,24),mat(0x35a7e8),0,.74,0,pis);
+const wts=[];for(let i=0;i<8;i++){const w=add(cyl(.95-.05*i,.95-.05*i,.12,32),mat(i%2?0x9a5f1c:0xf0bd62),0,.22+.13*i,0,pis);wts.push(w)}
+const locks=[];for(const a of[-.6,.6,2.54,-2.54]){const g=new THREE.Group();g.rotation.y=a;const b=add(new THREE.BoxGeometry(.2,.26,.34),mat(0xe04545),0,.08,RO+.08,g);pis.add(g);locks.push(g)}
+// 上限卡榫
+for(let a=0;a<4;a++){const g=new THREE.Group();g.rotation.y=a*Math.PI/2+.8;add(new THREE.BoxGeometry(.22,.07,.2),steel,0,VMAX/AREA+.2+r,RO-.08,g);sc.add(g)}
+// 左：打氣筒
+const pipe=(x1,x2,y,rad=.07)=>{const o=add(cyl(rad,rad,x2-x1,16),steel,(x1+x2)/2,y);o.rotation.z=Math.PI/2;return o};
+pipe(-3.25,-RO,PORT);const pumpB=add(cyl(.27,.27,1.5,24),mat(0x2e7d4b),-3.4,.42);add(cyl(.42,.46,.1,24),dark,-3.4,-.36);
+const ph=new THREE.Group();ph.position.set(-3.4,1.2,0);sc.add(ph);add(cyl(.05,.05,1.0,12),steel,0,.1,0,ph);const pumpH=add(cyl(.07,.07,.8,12),mat(0x4fbf77),0,.6,0,ph);pumpH.rotation.z=Math.PI/2;
+// 右：壓力錶與洩氣閥
+pipe(RO,3.75,PORT);add(cyl(.05,.05,1.5,12),steel,2.75,1.0);add(cyl(.13,.13,.26,16),mat(0xb0532f),3.3,PORT);add(cyl(.035,.035,.35,8),steel,3.3,PORT+.25);
+const wheel=new THREE.Group();wheel.position.set(3.3,PORT+.44,0);sc.add(wheel);{const o=add(new THREE.TorusGeometry(.19,.04,8,24),mat(0xe2573a),0,0,0,wheel);o.rotation.x=Math.PI/2;add(new THREE.BoxGeometry(.36,.04,.05),mat(0xe2573a),0,0,0,wheel);add(new THREE.BoxGeometry(.05,.04,.36),mat(0xe2573a),0,0,0,wheel)}
+// 打氣筒、洩氣閥的感應區（看不見，比實物大，方便手指按）
+const hitF=add(new THREE.BoxGeometry(1.3,2.5,1.3),new THREE.MeshBasicMaterial(),-3.4,.8),hitR=add(new THREE.BoxGeometry(1.35,1.35,1.35),new THREE.MeshBasicMaterial(),3.3,.5);hitF.visible=hitR.visible=false;
+let kF=0,kR=0; // 點一下時的動作剩餘量
+const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d'),gt=new THREE.CanvasTexture(gc);
+const gauge=new THREE.Group();gauge.position.set(2.85,2.25,0);sc.add(gauge);
+{const o=add(cyl(.74,.74,.14,40),steel,0,0,0,gauge);o.rotation.x=Math.PI/2;add(new THREE.CircleGeometry(.69,40),new THREE.MeshBasicMaterial({map:gt}),0,0,.075,gauge)}
+let gMax=5,gLast='';
+function drawGauge(P){if(P>5)gMax=20;else if(P<4.5)gMax=5;const k=P.toFixed(2)+gMax;if(k===gLast)return;gLast=k;
+ const c=gx;c.fillStyle='#f3f1e8';c.fillRect(0,0,256,256);c.textAlign='center';c.textBaseline='middle';
+ const A=v=>(.75+1.5*v/gMax)*Math.PI;
+ for(let i=0;i<=20;i++){const a=A(gMax*i/20),b=i%4===0;c.strokeStyle='#222';c.lineWidth=b?5:2;c.beginPath();c.moveTo(128+112*Math.cos(a),128+112*Math.sin(a));c.lineTo(128+(b?94:102)*Math.cos(a),128+(b?94:102)*Math.sin(a));c.stroke();
+  if(b){c.fillStyle='#222';c.font='bold 25px sans-serif';c.fillText(gMax*i/20,128+73*Math.cos(a),128+73*Math.sin(a))}}
+ c.font='bold 22px sans-serif';c.fillText('atm',128,168);c.font='bold 32px sans-serif';c.fillStyle='#b3261e';c.fillText(P.toFixed(2),128,205);
+ const a=A(Math.min(P,gMax));c.strokeStyle='#d32f2f';c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(128-18*Math.cos(a),128-18*Math.sin(a));c.lineTo(128+90*Math.cos(a),128+90*Math.sin(a));c.stroke();c.lineCap='butt';
+ c.fillStyle='#222';c.beginPath();c.arc(128,128,10,0,7);c.fill();gt.needsUpdate=true}
+// 文字標籤
+function label(t,h,col='#cfe0f2'){const c=document.createElement('canvas'),x=c.getContext('2d'),f='bold 44px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';x.font=f;c.width=x.measureText(t).width+12;c.height=60;x.font=f;x.fillStyle=col;x.textBaseline='middle';x.fillText(t,6,31);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.scale.set(h*c.width/60,h,1);s.renderOrder=20;return s}
+for(const[t,x,y]of[['打氣筒',-3.4,-.68],['洩氣閥',3.3,-.12],['壓力錶',2.85,3.2]]){const s=label(t,.33);s.position.set(x,y,0);sc.add(s)}
+// 體積刻度（永遠在畫面左緣）
+const scale=new THREE.Group();sc.add(scale);
+for(let v=10;v<=50;v+=5){const y=v/AREA,b=v%10===0;add(new THREE.BoxGeometry(b?.22:.12,.022,.02),new THREE.MeshBasicMaterial({color:0x9fd4ff}),-RO-.03,y,0,scale);if(b){const s=label(v+(v===50?' L':''),.27,'#9fd4ff');s.position.set(-RO-(v===50?.42:.34),y,0);scale.add(s)}}
+// 分子
+const EM=60,im=new THREE.InstancedMesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshLambertMaterial({emissive:0x222222}),M+EM);
+im.frustumCulled=false;sc.add(im);const mx=new THREE.Matrix4(),co=new THREE.Color();
+const ST=[[0,.24,.42,1],[.33,.21,.84,1],[.66,1,.88,.3],[1,1,.29,.18]];
+function vcol(v){const t=clamp(v*REAL/1200,0,1);let i=0;while(i<2&&t>ST[i+1][0])i++;const a=ST[i],b=ST[i+1],k=(t-a[0])/(b[0]-a[0]);return co.setRGB(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+(b[3]-a[3])*k)}
+im.setColorAt(0,co);
+const halo=add(new THREE.SphereGeometry(r*2.4,16,12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
+const TL=700,tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TL*3),3));
+const tl=new THREE.Line(tg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));tl.frustumCulled=false;sc.add(tl);
+// 撞壁閃光
+const FN=200,fc=document.createElement('canvas');fc.width=fc.height=32;{const x=fc.getContext('2d'),g=x.createRadialGradient(16,16,1,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32)}
+const fg=new THREE.BufferGeometry(),fp=new Float32Array(FN*3).fill(-99),fcA=new Float32Array(FN*3),fl=new Float32Array(FN);
+fg.setAttribute('position',new THREE.BufferAttribute(fp,3));fg.setAttribute('color',new THREE.BufferAttribute(fcA,3));
+const fpts=new THREE.Points(fg,new THREE.PointsMaterial({size:.3,map:new THREE.CanvasTexture(fc),vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));fpts.frustumCulled=false;sc.add(fpts);
+function flash(x,y,z){fp[fi*3]=x;fp[fi*3+1]=y;fp[fi*3+2]=z;fl[fi]=1;fi=(fi+1)%FN}
+// 相機
+let az=.25,el=.16,zoom=1,dist=16;
+function camera(){const w=stage.clientWidth,h=stage.clientHeight,t=Math.tan(cam.fov*Math.PI/360);
+ dist=Math.max(3.2/t,4.15/(t*(w/h)))/zoom+1.6;cam.position.set(dist*Math.cos(el)*Math.sin(az),2.14+dist*Math.sin(el),dist*Math.cos(el)*Math.cos(az));cam.lookAt(0,2.14,0);
+ scale.rotation.y=gauge.rotation.y=az}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();chartSize()}
+let phT=0;
+function draw3D(dt){
+ const H=S.V/AREA;pis.position.y=H+r+.0;
+ const pm=S.mode==='P';rod.visible=knob.visible=!pm;const k=1+7*(Math.log(S.Pext/PMIN)/Math.log(PMAX/PMIN));wts.forEach((w,i)=>{const f=clamp(k-i,0,1);w.visible=pm&&f>.02;w.scale.y=Math.max(f,.02)});
+ locks.forEach(l=>l.visible=S.mode==='V');
+ const t=(S.T-100)/500;bath.material.color.setRGB(.15+.8*t,.2+.12*Math.sin(t*3),.75-.65*t);bath.material.emissive.setRGB(.35*t,.05*t,.25*(1-t));
+ if(!S.paused){if(S.fill&&N<NMAX){phT+=dt*9;kF=0}else if(kF>0){const q=Math.min(kF,dt*14);phT+=q;kF-=q}
+  if(S.rel){wheel.rotation.y+=dt*5;kR=0}else if(kR>0){const q=Math.min(kR,dt*5);wheel.rotation.y+=q;kR-=q}}
+ const gF=S.fill||kF>0?.35:0,gR=S.rel||kR>0?.4:0;pumpB.material.emissive.setRGB(0,gF,gF*.4);pumpH.material.emissive.setRGB(0,gF,gF*.4);wheel.children.forEach(o=>o.material.emissive.setRGB(gR,gR*.4,0));
+ hitF.rotation.y=hitR.rotation.y=az;ph.position.y=1.0+.28*Math.cos(phT);
+ for(let i=0;i<M;i++){if(i<N){mx.makeTranslation(X[i],Y[i],Z[i]);im.setColorAt(i,vcol(Math.hypot(U[i],W[i],Q[i])))}else mx.makeTranslation(0,-99,0);im.setMatrixAt(i,mx)}
+ if(!S.paused)for(let i=esc.length-1;i>=0;i--){const e=esc[i];
+  if(e.st===0){const dx=R-e.x,dy=PORT-e.y,dz=-e.z,d=Math.hypot(dx,dy,dz),q=5*dt;if(d<=q){e.x=R;e.y=PORT;e.z=0;e.st=1}else{e.x+=dx/d*q;e.y+=dy/d*q;e.z+=dz/d*q}}
+  else if(e.st===1){e.x+=5*dt;if(e.x>3.78){e.st=2;e.vx=e.sp+1;e.vy=gauss()*.6;e.vz=gauss()*.6}}
+  else{e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;e.t+=dt;if(e.t>1)esc.splice(i,1)}}
+ for(let i=0;i<EM;i++){const e=esc[i];if(e){const s=e.st===2?1-e.t:1;mx.makeScale(s,s,s);mx.setPosition(e.x,e.y,e.z);im.setColorAt(M+i,vcol(e.sp))}else mx.makeTranslation(0,-99,0);im.setMatrixAt(M+i,mx)}
+ im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true;
+ const on=trackOn&&N>0;halo.visible=tl.visible=on;
+ if(on){halo.position.set(X[trk],Y[trk],Z[trk]);const a=tg.attributes.position;for(let i=0;i<trail.length;i++)a.setXYZ(i,...trail[i]);tg.setDrawRange(0,trail.length);a.needsUpdate=true}
+ fpts.visible=$('cFlash').checked;for(let i=0;i<FN;i++){if(!S.paused)fl[i]=Math.max(0,fl[i]-dt*4);const b=fl[i]*.9;fcA[i*3]=b;fcA[i*3+1]=b*.85;fcA[i*3+2]=b*.55}
+ fg.attributes.position.needsUpdate=fg.attributes.color.needsUpdate=true;
+ drawGauge(Pgas());camera();ren.render(sc,cam)}
+/* ========== 圖表 ========== */
+const CH={};for(const k of['PV','PT','VT','F']){const c=$('ch'+k).firstElementChild;CH[k]={el:$('ch'+k),c,x:c.getContext('2d'),w:0,h:0}}
+function chartSize(){const d=Math.min(devicePixelRatio||1,2);for(const k in CH){const o=CH[k];o.w=o.el.clientWidth-12;o.h=o.el.clientHeight-12;if(o.w>0&&o.h>0){const W1=Math.round(o.w*d),H1=Math.round(o.h*d);if(o.c.width!==W1||o.c.height!==H1){o.c.width=W1;o.c.height=H1}o.d=d}}}
+function frame(o,title,xl,yl,xm,ym,xs,ys,xc,yc){const c=o.x,big=o.w>330,fs=big?14:12,L=big?48:40,B=big?42:36,Tp=big?48:42,Rr=14;
+ c.setTransform(o.d,0,0,o.d,0,0);c.clearRect(0,0,o.w,o.h);
+ const pw=o.w-L-Rr,ph=o.h-Tp-B,fx=v=>L+v/xm*pw,fy=v=>Tp+ph-v/ym*ph,F=' "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+ c.lineWidth=1;c.font=fs+'px'+F;c.textBaseline='middle';
+ for(let v=0;v<=xm+1e-9;v+=xs){c.strokeStyle='#1d2735';c.beginPath();c.moveTo(fx(v),Tp);c.lineTo(fx(v),Tp+ph);c.stroke();c.fillStyle='#93a1b5';c.textAlign='center';c.fillText(+v.toFixed(2),fx(v),Tp+ph+fs*.85)}
+ for(let v=0;v<=ym+1e-9;v+=ys){c.strokeStyle='#1d2735';c.beginPath();c.moveTo(L,fy(v));c.lineTo(L+pw,fy(v));c.stroke();c.fillStyle='#93a1b5';c.textAlign='right';c.fillText(+v.toFixed(2),L-6,fy(v))}
+ c.strokeStyle='#6d7d93';c.beginPath();c.moveTo(L,Tp);c.lineTo(L,Tp+ph);c.lineTo(L+pw,Tp+ph);c.stroke();
+ c.fillStyle='#e8eef6';c.textAlign='left';c.font='bold '+(fs+1)+'px'+F;c.fillText(title,4,fs*.8);
+ c.font=fs+'px'+F;c.fillStyle=yc;c.fillText(yl,4,Tp-fs);c.fillStyle=xc;c.textAlign='right';c.fillText(xl,L+pw,o.h-fs*.6);
+ return{c,fx,fy,L,Tp,pw,ph,fs,F}}
+const PM=[[2,.5],[5,1],[10,2],[20,5]];
+function line(g,pts,col,w,dash){const c=g.c;c.save();c.beginPath();c.rect(g.L,g.Tp-2,g.pw+2,g.ph+4);c.clip();c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'moveTo'](g.fx(p[0]),g.fy(p[1])));c.stroke();c.restore()}
+function charts(){
+ const P=Pgas(),st=[P,S.V,S.T];let mp=P;for(const c of curves)for(const p of c.p)mp=Math.max(mp,p[0]);const[pm,ps]=PM.find(a=>mp<=a[0]*.97)||PM[3];
+ const cfg={PV:['壓力–體積圖','體積 V（L）','P（atm）',50,pm,10,ps,1,0,'#5cc8ff','#ff8a65'],PT:['壓力–溫度圖','溫度 T（K）','P（atm）',600,pm,100,ps,2,0,'#ffd54a','#ff8a65'],VT:['體積–溫度圖','溫度 T（K）','V（L）',600,50,100,10,2,1,'#ffd54a','#5cc8ff']};
+ const m=S.mode,C=mol()*RG;
+ for(const k in cfg){const o=CH[k];if(o.w<=0||o.h<=0)continue;const a=cfg[k],g=frame(o,a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[9],a[10]);
+  for(const c of curves)line(g,c.p.map(p=>[p[a[7]],p[a[8]]]),c.c,2.5);
+  if($('cGuide').checked&&N&&!S.stop){const q=[];
+   if(m==='V'){if(k==='PV')q.push([S.V,C*100/S.V],[S.V,C*600/S.V]);if(k==='PT')q.push([0,0],[600,C*600/S.V]);if(k==='VT')q.push([100,S.V],[600,S.V])}
+   if(m==='P'){if(k==='PV')q.push([VMIN,P],[VMAX,P]);if(k==='PT')q.push([100,P],[600,P]);if(k==='VT')q.push([0,0],[600,C*600/P])}
+   if(m==='T'){if(k==='PV')for(let v=VMIN;v<=VMAX;v+=.5)q.push([v,C*S.T/v]);if(k==='PT')q.push([S.T,C*S.T/VMAX],[S.T,C*S.T/VMIN]);if(k==='VT')q.push([S.T,VMIN],[S.T,VMAX])}
+   line(g,q,'#aab6c6',1.5,[6,5])}
+  const c=g.c;c.beginPath();c.arc(g.fx(st[a[7]]),g.fy(st[a[8]]),6,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle='#000';c.stroke()}
+ dist4()}
+const BN=18,BW=100,hist=new Float64Array(BN);
+function histo(dt){const k=1-Math.exp(-dt/1),h=new Float64Array(BN);if(!N){hist.fill(0);return}for(let i=0;i<N;i++){const b=Math.floor(Math.hypot(U[i],W[i],Q[i])*REAL/BW);if(b<BN)h[b]+=100/N}for(let i=0;i<BN;i++)hist[i]+=(h[i]-hist[i])*k}
+const mb=(v,T)=>{const a=.028/(2*8.314*T);return 4*Math.PI*Math.pow(a/Math.PI,1.5)*v*v*Math.exp(-a*v*v)*BW*100};
+function dist4(){const o=CH.F;if(o.w<=0||o.h<=0)return;const g=frame(o,'分子速率分布（氮氣）','速率（m/s）','每 100 m/s 的分子比例（%）',1800,40,o.w>330?300:600,10,'#e8eef6','#e8eef6'),c=g.c;
+ for(let i=0;i<BN;i++){const x=g.fx(i*BW),w=g.fx((i+1)*BW)-x,y=g.fy(Math.min(hist[i],40));const q=vcol((i+.5)*BW/REAL);c.fillStyle='#'+q.getHexString();c.globalAlpha=.75;c.fillRect(x+1,y,w-2,g.fy(0)-y);c.globalAlpha=1}
+ const q=[],q0=[];for(let v=0;v<=1800;v+=15){q.push([v,mb(v,S.T)]);q0.push([v,mb(v,300)])}
+ const ref=Math.abs(S.T-300)>5;if(ref)line(g,q0,'#8492a6',1.5,[4,4]);line(g,q,'#fff',2);
+ const vr=Math.sqrt(3*8.314*S.T/.028);line(g,[[vr,0],[vr,30]],'#ffd54a',1.5,[3,3]);
+ c.textAlign='right';c.font=g.fs+'px'+g.F;let y=g.Tp+g.fs*.7;const R1=g.L+g.pw-2;
+ c.fillStyle='#fff';c.fillText('白線：'+Math.round(S.T)+' K 理論',R1,y);if(ref){y+=g.fs*1.4;c.fillStyle='#93a1b5';c.fillText('虛線：300 K 對照',R1,y)}
+ y+=g.fs*1.4;c.fillStyle='#ffd54a';c.fillText('方均根速率 '+Math.round(vr)+' m/s',R1,y)}
+/* ========== 介面 ========== */
+function ui(){
+ const P=Pgas();$('oP').textContent=P.toFixed(2);$('oV').textContent=S.V.toFixed(1);$('on').textContent=mol().toFixed(2);$('oN').textContent='氣體 '+N+' 顆';$('oT').textContent=Math.round(S.T);
+ if(!N){$('oC').textContent='0.00';$('oD').textContent='atm'}else if(wT<1){$('oC').textContent='統計中';$('oD').textContent=''}
+ else{const c=wJ/wT*PCONV,d=(c/P-1)*100;$('oC').textContent=c.toFixed(2);$('oD').textContent='atm（與公式差 '+(Math.abs(d)<.5?'0':(d>0?'+':'−')+Math.abs(d).toFixed(0))+'%）'}
+ $('vT').textContent=Math.round(S.set.T)+' K';$('vV').textContent=S.set.V.toFixed(1)+' L';$('vP').textContent=S.set.P.toFixed(2)+' atm';
+ $('sT').value=S.set.T;$('sV').value=S.set.V;$('sP').value=Math.log(S.set.P);
+ $('fill').disabled=N>=NMAX;$('rel').disabled=N<=0;
+ let t={V:'活塞鎖住，體積不變',P:'活塞可自由升降，由砝碼決定壓力',T:'上下拖曳活塞，觀察壓力變化'}[S.mode];
+ if(S.stop==='top')t='活塞頂到上方卡榫，無法再膨脹，氣體壓力大於砝碼壓力';if(S.stop==='bot')t='活塞停在下限，氣體壓力不足以撐起砝碼';if(!N)t='容器內沒有氣體，壓力為 0';if(N>=NMAX)t='已達上限 3.00 mol'+(S.stop==='top'?'；活塞頂到卡榫':'');
+ if($('msg').textContent!==t)$('msg').textContent=t}
+function show(k){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.c===k));for(const q in CH)CH[q].el.classList.toggle('show',q===k);chartSize()}
+function setMode(m){if(m==='P'){S.set.P=S.Pext=clamp(Pgas(),PMIN,PMAX)}S.set.V=S.V;S.mode=m;
+ document.querySelectorAll('#modes button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)});
+ $('rowV').style.display=m==='P'?'none':'';$('rowP').style.display=m==='P'?'':'none';$('eT').textContent=m==='T'?'控制變因':'操縱變因';$('eV').textContent=m==='V'?'控制變因':'操縱變因';
+ show({V:'PT',P:'VT',T:'PV'}[m])}
+function setv(k,v){if(k==='T')S.set.T=clamp(Math.round(v),100,600);if(k==='V')S.set.V=clamp(Math.round(v*10)/10,VMIN,VMAX);if(k==='P')S.set.P=clamp(Math.round(v*100)/100,PMIN,PMAX)}
+$('sT').oninput=e=>setv('T',+e.target.value);$('sV').oninput=e=>setv('V',+e.target.value);$('sP').oninput=e=>setv('P',Math.exp(+e.target.value));
+const STEP={T:10,V:1,P:.1};
+document.querySelectorAll('.sl button').forEach(b=>b.onclick=()=>{const k=b.dataset.s,s=STEP[k],d=+b.dataset.d;const v=S.set[k]/s;setv(k,(d>0?Math.floor(v+1e-6)+1:Math.ceil(v-1e-6)-1)*s)});
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.c));
+// 點一下 1 顆，按住 0.25 秒後連續
+function hold(id,prop,one){const b=$(id);let tm=0;const dn=()=>{if(b.disabled||S.paused||tm||S[prop])return;one();b.classList.add('on');tm=setTimeout(()=>{tm=0;S[prop]=true},250)},up=()=>{clearTimeout(tm);tm=0;S[prop]=false;b.classList.remove('on')};
+ b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();b.focus({preventScroll:true});try{b.setPointerCapture(e.pointerId)}catch(_){}dn()});for(const t of['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(t,up);
+ b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)dn()}});b.addEventListener('keyup',up);window.addEventListener('blur',up);return{dn,up}}
+const ctF=hold('fill','fill',()=>{addPort();kF=2*Math.PI}),ctR=hold('rel','rel',()=>{release();kR=1.2});
+$('cTrack').onchange=e=>{trackOn=e.target.checked;trk=0;trail=[]};
+$('clr').onclick=()=>{curves=[];cur=null;ci=0};
+function setPause(p){S.paused=p;$('pause').textContent=p?'繼續':'暫停'}
+$('pause').onclick=()=>setPause(!S.paused);
+function reset(){N=0;S.T=300;S.V=24.6;S.Pext=1;S.set={T:300,V:24.6,P:1};S.fill=S.rel=false;esc.length=0;trail=[];trk=0;for(let i=0;i<100;i++)addRandom();thermostat();hist.fill(0);histo(1e3);curves=[];cur=null;ci=0;az=.25;el=.16;zoom=1;setPause(false);setMode('V')}
+$('reset').onclick=reset;
+// 按打氣筒、洩氣閥；拖曳活塞（固定溫度）或轉視角；滾輪、雙指縮放
+const ray=new THREE.Raycaster(),ptr=new Map();let dragV=null,pinch=0;
+const grip=new Map(),pick=e=>{const b=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);const h=ray.intersectObjects(S.mode==='T'?[pMesh,rod,knob,hitF,hitR]:[hitF,hitR])[0];return!h?'':h.object===hitF?'fill':h.object===hitR?'rel':'piston'};
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}const k=e.button?'':pick(e);if(!ptr.size&&(k==='fill'||k==='rel')){const c=k==='fill'?ctF:ctR;grip.set(e.pointerId,c);c.dn();return}
+ ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1&&k==='piston')dragV={y:e.clientY,v:S.set.V};else dragV=null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(grip.has(e.pointerId))return;const p=ptr.get(e.pointerId);if(!p){const k=pick(e);cv.style.cursor=k==='piston'?'ns-resize':k?'pointer':'grab';return}const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=clamp(zoom*d/pinch,.7,2.5);pinch=d}
+ else if(dragV)setv('V',dragV.v+(dragV.y-e.clientY)*2*dist*Math.tan(cam.fov*Math.PI/360)/stage.clientHeight*AREA);
+ else{az-=dx*.008;el=clamp(el+dy*.006,-.05,1.3)}});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{const g=grip.get(e.pointerId);if(g){g.up();grip.delete(e.pointerId);return}ptr.delete(e.pointerId);dragV=null;pinch=0});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.7,2.5)},{passive:false});
+new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);document.querySelector('.notes').addEventListener('toggle',()=>setTimeout(chartSize,0));
+/* ========== 主迴圈 ========== */
+let last=0,acc=0,fr=0;
+function advance(dt){params(dt);acc=Math.min(acc+dt,.05);let t=0;while(acc>=DT){step();acc-=DT;t+=DT}statP(t);histo(dt);record();
+ if(trackOn&&N){trail.push([X[trk],Y[trk],Z[trk]]);if(trail.length>TL)trail.shift()}}
+function loop(t){const dt=Math.min((t-last)/1000||0,.05);last=t;if(!S.paused)advance(dt);draw3D(dt);if(fr++%3===0){ui();charts()}requestAnimationFrame(loop)}
+window.__gas={S,advance,setMode,setv,reset,Pgas,get N(){return N},stat:()=>wJ/wT*PCONV,setN(n){while(N<n)addRandom();while(N>n)removeAt(N-1)},speeds:()=>Array.from({length:N},(_,i)=>Math.hypot(U[i],W[i],Q[i])*REAL),inside:()=>{let b=0;for(let i=0;i<N;i++)if(Y[i]<0||Y[i]>S.V/AREA+.01||X[i]**2+Z[i]**2>R*R+.05)b++;return b},curves:()=>curves};
+reset();resize();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
