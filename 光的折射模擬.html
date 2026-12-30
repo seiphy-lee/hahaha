@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中物理：光的折射模擬</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            overflow: hidden;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .value-badge {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #fde047;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: .2s;
+            border-radius: 999px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #cbd5e1;
+            transition: .2s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #38bdf8;
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(18px);
+            background-color: #0f172a;
+        }
+
+        .energy-bar-track {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .energy-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+
+        #simCanvas {
+            touch-action: none;
+        }
+
+        .tab-btn {
+            padding: 0.6rem 1.1rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #c4b5fd;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            background: none;
+            border-top: none; border-left: none; border-right: none;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .tab-btn.tab-active {
+            color: #f472b6;
+            border-bottom-color: #f472b6;
+        }
+        .tab-btn:hover {
+            color: #fde047;
+        }
+
+        .calc-btn {
+            background: #334155;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.1s;
+        }
+        .calc-btn:hover { background: #475569; }
+        .calc-btn:active { background: #1e293b; }
+        .calc-btn.op { background: #0369a1; }
+        .calc-btn.op:hover { background: #0284c7; }
+        .calc-btn.fn { background: #7c3aed; }
+        .calc-btn.fn:hover { background: #8b5cf6; }
+        .calc-btn.clear { background: #b91c1c; }
+        .calc-btn.clear:hover { background: #dc2626; }
+
+        .confetti-piece {
+            position: absolute;
+            top: -12px;
+            width: 8px;
+            height: 14px;
+            opacity: 0.95;
+            pointer-events: none;
+            animation: confetti-fall 2.3s ease-in forwards;
+            z-index: 50;
+        }
+        @keyframes confetti-fall {
+            0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(440px) rotate(560deg); opacity: 0; }
+        }
+        .celebrate-text {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.6);
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: #34d399;
+            text-shadow: 0 0 20px rgba(52, 211, 153, 0.8);
+            pointer-events: none;
+            z-index: 51;
+            animation: celebrate-pop 1.8s ease-out forwards;
+            white-space: nowrap;
+        }
+        @keyframes celebrate-pop {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+            15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+            25%  { transform: translate(-50%, -50%) scale(1); }
+            80%  { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- Header / Title -->
+    <div class="bg-slate-800 p-4 shadow-lg z-10 border-b border-slate-700 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-fuchsia-400">⚡ 光的折射模擬 <span class="text-sm md:text-base font-normal" style="color:#FFFF99;">（台中二中　阿發老師　設計）</span></h1>
+            <p class="text-xs md:text-sm text-cyan-300">高中物理 - 幾何光學篇（拖曳雷射筆調整入射角）</p>
+        </div>
+        <div class="text-right hidden md:block">
+            <div id="critical-angle-display" class="text-sm font-mono text-yellow-400 opacity-0 transition-opacity">
+                臨界角 $\theta_c \approx$ <span id="crit-val">--</span>°
+            </div>
+            <div id="tir-warning" class="text-xs font-bold text-red-500 bg-red-900/30 px-2 py-1 rounded mt-1 opacity-0 transition-opacity">
+                ⚠️ 全反射發生中 (Total Internal Reflection)
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="bg-slate-800 px-4 border-b border-slate-700 flex gap-1 z-10">
+        <button id="tab-btn-sim" class="tab-btn tab-active">折射與反射的模擬</button>
+        <button id="tab-btn-exp" class="tab-btn">折射率測定實驗</button>
+    </div>
+
+    <div class="flex flex-1 flex-col md:flex-row h-full overflow-hidden">
+
+        <!-- Controls Panel -->
+        <div class="w-full md:w-80 bg-slate-900 p-6 flex flex-col gap-6 border-r border-slate-700 overflow-y-auto z-20 shadow-xl">
+
+            <!-- ============ TAB 1: 折射模擬 ============ -->
+            <div id="panel-sim" class="space-y-6">
+
+                <!-- Laser 1 Readout -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-rose-900/50">
+                    <div class="text-xs font-bold text-rose-400 mb-2">🔴 雷射筆 1</div>
+                    <label class="block text-sm font-bold text-teal-200 mb-1 flex justify-between">
+                        <span>入射角 ($\theta_1$)</span>
+                        <span id="angle-val" class="value-badge">45.0°</span>
+                    </label>
+                    <label class="block text-sm font-bold text-fuchsia-300 mb-2 flex justify-between">
+                        <span>折射角 ($\theta_2$)</span>
+                        <span id="angle2-val" class="value-badge text-violet-300">--</span>
+                    </label>
+                    <div class="mb-1">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-rose-400">反射能量 R</span>
+                            <span id="reflect-energy-val" class="value-badge text-rose-400">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="reflect-energy-bar" class="energy-bar-fill bg-rose-500" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-amber-300">折射能量 T</span>
+                            <span id="refract-energy-val" class="value-badge text-amber-300">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="refract-energy-bar" class="energy-bar-fill bg-amber-400" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Laser 2 Readout (only when enabled) -->
+                <div id="laser2-panel" class="bg-slate-800/50 p-4 rounded-lg border border-cyan-900/50 hidden">
+                    <div class="text-xs font-bold text-cyan-400 mb-2">🔵 雷射筆 2</div>
+                    <label class="block text-sm font-bold text-teal-200 mb-1 flex justify-between">
+                        <span>入射角 ($\theta_1$)</span>
+                        <span id="angle-val-2" class="value-badge text-cyan-300">45.0°</span>
+                    </label>
+                    <label class="block text-sm font-bold text-fuchsia-300 mb-2 flex justify-between">
+                        <span>折射角 ($\theta_2$)</span>
+                        <span id="angle2-val-2" class="value-badge text-violet-300">--</span>
+                    </label>
+                    <div class="mb-1">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-rose-400">反射能量 R</span>
+                            <span id="reflect-energy-val-2" class="value-badge text-rose-400">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="reflect-energy-bar-2" class="energy-bar-fill bg-rose-500" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-amber-300">折射能量 T</span>
+                            <span id="refract-energy-val-2" class="value-badge text-amber-300">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="refract-energy-bar-2" class="energy-bar-fill bg-amber-400" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-pink-300 -mt-2">🖱️ 拖曳畫面中的雷射筆本體，可沿圓周任意位置調整入射角（可整圈拖曳）</p>
+
+                <!-- Index n1 -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <label class="block text-sm font-bold text-teal-200 mb-2 flex justify-between">
+                        <span class="text-sky-300">介質 1 折射率 ($n_1$)</span>
+                        <span id="n1-val" class="value-badge">1.00</span>
+                    </label>
+                    <input type="range" id="n1-slider" min="1.00" max="3.00" value="1.00" step="0.01">
+                    <div class="text-xs text-orange-300 mt-1 text-right">例如：空氣 $\approx 1.0$</div>
+                </div>
+
+                <!-- Index n2 -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <label class="block text-sm font-bold text-teal-200 mb-2 flex justify-between">
+                        <span class="text-violet-300">介質 2 折射率 ($n_2$)</span>
+                        <span id="n2-val" class="value-badge">1.50</span>
+                    </label>
+                    <input type="range" id="n2-slider" min="1.00" max="3.00" value="1.50" step="0.01">
+                    <div class="text-xs text-orange-300 mt-1 text-right">例如：玻璃 $\approx 1.5$, 水 $\approx 1.33$</div>
+                </div>
+
+                <!-- Toggles -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700 space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">新增第二支雷射筆</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-add-laser">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">顯示反射光路徑</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-reflection">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">顯示圓形量角器</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-protractor">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-pink-300">💡 量角器開啟時，右下角有一個縮放握把，可拖曳改變圓周大小</p>
+                </div>
+
+            </div>
+
+            <!-- ============ TAB 2: 折射率測定實驗 ============ -->
+            <div id="panel-exp" class="space-y-6 hidden">
+
+                <div class="bg-indigo-950/40 p-4 rounded-lg border border-indigo-800/60 text-xs text-fuchsia-200 leading-relaxed">
+                    🧪 <b>實驗任務：</b>介質 1 固定為空氣（$n_1=1$）。拖曳雷射筆改變入射角，利用量角器或刻度尺量測入射線、折射線到法線的距離，推算介質 2 的折射率 $n_2$，並在下方輸入你的答案。
+                </div>
+
+                <!-- Laser 1 Readout -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-rose-900/50">
+                    <div class="text-xs font-bold text-rose-400 mb-2">🔴 雷射筆</div>
+                    <label class="block text-sm font-bold text-teal-200 mb-1 flex justify-between">
+                        <span>入射角 ($\theta_1$)</span>
+                        <span id="angle-val-exp" class="value-badge">40.0°</span>
+                    </label>
+                    <label class="block text-sm font-bold text-fuchsia-300 mb-2 flex justify-between">
+                        <span>折射角 ($\theta_2$)</span>
+                        <span id="angle2-val-exp" class="value-badge text-violet-300">--</span>
+                    </label>
+                    <div class="mb-1 hidden">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-rose-400">反射能量 R</span>
+                            <span id="reflect-energy-val-exp" class="value-badge text-rose-400">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="reflect-energy-bar-exp" class="energy-bar-fill bg-rose-500" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="hidden">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-amber-300">折射能量 T</span>
+                            <span id="refract-energy-val-exp" class="value-badge text-amber-300">--%</span>
+                        </div>
+                        <div class="energy-bar-track">
+                            <div id="refract-energy-bar-exp" class="energy-bar-fill bg-amber-400" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-pink-300 -mt-2">🖱️ 拖曳雷射筆調整入射角；拖曳畫面中的木尺可自由移動位置</p>
+
+                <!-- n1 fixed -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <label class="block text-sm font-bold text-teal-200 flex justify-between">
+                        <span class="text-sky-300">介質 1 折射率 ($n_1$)</span>
+                        <span class="value-badge">1.00（固定，視為空氣）</span>
+                    </label>
+                </div>
+
+                <!-- Answer Box -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-emerald-800/60">
+                    <label class="block text-sm font-bold text-teal-200 mb-2">你測得的 $n_2$ 是多少？（到小數點第二位）</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="answer-input" step="0.01"
+                               class="flex-1 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <button id="answer-submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-3 rounded">送出</button>
+                    </div>
+                    <div id="answer-feedback" class="text-xs mt-2 min-h-[1rem]"></div>
+                    <button id="new-question-btn" class="mt-3 w-full bg-slate-700 hover:bg-slate-600 text-lime-200 text-xs font-bold py-2 rounded">🔄 換一題（隨機新的 n₂）</button>
+                    <p class="text-[11px] text-pink-300 mt-2">答案誤差在 ±0.05 以內視為答對</p>
+                </div>
+
+                <!-- Toggles -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700 space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">顯示反射光路徑</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-reflection-exp">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">顯示圓形量角器</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-protractor-exp">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">顯示小型計算機</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggle-calculator-exp">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Information Box (shared) -->
+            <div class="mt-auto bg-slate-800 p-4 rounded border border-slate-600 text-sm">
+                <h3 class="font-bold text-yellow-300 mb-2 border-b border-slate-600 pb-1">物理公式筆記</h3>
+                <ul class="list-disc list-inside space-y-1 text-cyan-300 text-xs">
+                    <li>反射定律: $\theta_1 = \theta_{refl}$</li>
+                    <li>司乃耳定律: $n_1 \sin\theta_1 = n_2 \sin\theta_2$</li>
+                    <li>臨界角公式: $\sin\theta_c = n_2 / n_1$ (當光由光密進入光疏介質)</li>
+                    <li>Fresnel 能量守恆: $R + T = 1$</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Simulation Area -->
+        <div class="flex-1 relative bg-black canvas-container" id="canvas-wrapper">
+            <canvas id="simCanvas" class="block w-full h-full"></canvas>
+
+            <!-- Mobile info overlay -->
+            <div class="md:hidden absolute top-2 right-2 text-right pointer-events-none">
+                 <div id="mobile-tir-warning" class="text-xs font-bold text-red-500 bg-black/80 px-2 py-1 rounded opacity-0">
+                    ⚠️ 全反射
+                </div>
+            </div>
+
+            <!-- Calculator overlay (exp tab only) -->
+            <div id="calculator-panel" class="hidden absolute bottom-4 right-4 bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-2xl z-40 w-56">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-cyan-300">🧮 計算機</span>
+                </div>
+                <div id="calc-display" class="bg-black text-right text-xl font-mono text-emerald-400 rounded px-2 py-2 mb-2 truncate">0</div>
+                <div class="grid grid-cols-4 gap-1">
+                    <button class="calc-btn clear" data-action="ac">AC</button>
+                    <button class="calc-btn fn" data-action="sin">sin</button>
+                    <button class="calc-btn" data-digit=".">.</button>
+                    <button class="calc-btn op" data-op="/">÷</button>
+
+                    <button class="calc-btn" data-digit="7">7</button>
+                    <button class="calc-btn" data-digit="8">8</button>
+                    <button class="calc-btn" data-digit="9">9</button>
+                    <button class="calc-btn op" data-op="*">×</button>
+
+                    <button class="calc-btn" data-digit="4">4</button>
+                    <button class="calc-btn" data-digit="5">5</button>
+                    <button class="calc-btn" data-digit="6">6</button>
+                    <button class="calc-btn op" data-op="-">−</button>
+
+                    <button class="calc-btn" data-digit="1">1</button>
+                    <button class="calc-btn" data-digit="2">2</button>
+                    <button class="calc-btn" data-digit="3">3</button>
+                    <button class="calc-btn op" data-op="+">+</button>
+
+                    <button class="calc-btn" data-digit="0" style="grid-column: span 2;">0</button>
+                    <button class="calc-btn fn" data-action="equals" style="grid-column: span 2;">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MathJax for nice formulas (Loaded asynchronously) -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+
+    <script>
+        // --- Physics Engine & Visualization Logic ---
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-wrapper');
+
+        // Tabs
+        const tabBtnSim = document.getElementById('tab-btn-sim');
+        const tabBtnExp = document.getElementById('tab-btn-exp');
+        const panelSim = document.getElementById('panel-sim');
+        const panelExp = document.getElementById('panel-exp');
+        let currentTab = 'sim';
+
+        // Sim-tab UI Elements
+        const n1Slider = document.getElementById('n1-slider');
+        const n2Slider = document.getElementById('n2-slider');
+        const n1Val = document.getElementById('n1-val');
+        const n2Val = document.getElementById('n2-val');
+        const toggleAddLaser = document.getElementById('toggle-add-laser');
+        const toggleReflection = document.getElementById('toggle-reflection');
+        const toggleProtractor = document.getElementById('toggle-protractor');
+        const laser2Panel = document.getElementById('laser2-panel');
+
+        // Exp-tab UI Elements
+        const toggleReflectionExp = document.getElementById('toggle-reflection-exp');
+        const toggleProtractorExp = document.getElementById('toggle-protractor-exp');
+        const toggleCalculatorExp = document.getElementById('toggle-calculator-exp');
+        const answerInput = document.getElementById('answer-input');
+        const answerSubmit = document.getElementById('answer-submit');
+        const answerFeedback = document.getElementById('answer-feedback');
+        const newQuestionBtn = document.getElementById('new-question-btn');
+        const calculatorPanel = document.getElementById('calculator-panel');
+        const calcDisplayEl = document.getElementById('calc-display');
+
+        // Shared header elements
+        const critAngleDisplay = document.getElementById('critical-angle-display');
+        const critVal = document.getElementById('crit-val');
+        const tirWarning = document.getElementById('tir-warning');
+        const mobileTirWarning = document.getElementById('mobile-tir-warning');
+
+        // Readout element groups
+        const readoutsSim = [
+            {
+                angleVal: document.getElementById('angle-val'),
+                angle2Val: document.getElementById('angle2-val'),
+                reflectEnergyVal: document.getElementById('reflect-energy-val'),
+                refractEnergyVal: document.getElementById('refract-energy-val'),
+                reflectEnergyBar: document.getElementById('reflect-energy-bar'),
+                refractEnergyBar: document.getElementById('refract-energy-bar')
+            },
+            {
+                angleVal: document.getElementById('angle-val-2'),
+                angle2Val: document.getElementById('angle2-val-2'),
+                reflectEnergyVal: document.getElementById('reflect-energy-val-2'),
+                refractEnergyVal: document.getElementById('refract-energy-val-2'),
+                reflectEnergyBar: document.getElementById('reflect-energy-bar-2'),
+                refractEnergyBar: document.getElementById('refract-energy-bar-2')
+            }
+        ];
+        const readoutsExp = [
+            {
+                angleVal: document.getElementById('angle-val-exp'),
+                angle2Val: document.getElementById('angle2-val-exp'),
+                reflectEnergyVal: document.getElementById('reflect-energy-val-exp'),
+                refractEnergyVal: document.getElementById('refract-energy-val-exp'),
+                reflectEnergyBar: document.getElementById('reflect-energy-bar-exp'),
+                refractEnergyBar: document.getElementById('refract-energy-bar-exp')
+            }
+        ];
+
+        function getReadouts() {
+            return currentTab === 'sim' ? readoutsSim : readoutsExp;
+        }
+
+        function randomAnswer() {
+            const val = 1.10 + Math.random() * 0.90; // 1.10 ~ 2.00
+            return Math.round(val * 100) / 100;
+        }
+
+        const LASER_GAP = 55;
+        const HANDLE_ANGLE = 135;
+        const PROTR_MIN = 70;
+        let protrMax = 300;
+
+        // ---------------- State: two independent tabs ----------------
+        const simState = {
+            n1: 1.00, n2: 1.50,
+            showReflection: false, showProtractor: false,
+            protractorRadius: undefined,
+            lasers: [
+                { active: true, theta1: 45, side: -1, vSide: 1, color: '#f43f5e', glow: '#f43f5e', core: '#fff1f2', arcColor1: '#22d3ee', arcColor2: '#c084fc' },
+                { active: false, theta1: 45, side: 1, vSide: 1, color: '#22d3ee', glow: '#22d3ee', core: '#ecfeff', arcColor1: '#5eead4', arcColor2: '#f472b6' }
+            ]
+        };
+
+        const expState = {
+            n1: 1.00,
+            n2: randomAnswer(),
+            showReflection: false, showProtractor: false,
+            protractorRadius: undefined,
+            lasers: [
+                { active: true, theta1: 40, side: -1, vSide: 1, color: '#f43f5e', glow: '#f43f5e', core: '#fff1f2', arcColor1: '#22d3ee', arcColor2: '#c084fc' }
+            ],
+            ruler: { x: undefined, y: undefined, len: 600 },
+            showCalculator: false
+        };
+
+        function activeState() {
+            return currentTab === 'sim' ? simState : expState;
+        }
+
+        // Resize Handling
+        let width, height, centerX, centerY;
+
+        function resize() {
+            width = container.clientWidth;
+            height = container.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+
+            centerX = width / 2;
+            centerY = height / 2;
+
+            protrMax = Math.min(width, height) * 0.46;
+            const defaultR = Math.max(PROTR_MIN, Math.min(protrMax, Math.min(width, height) * 0.32));
+
+            [simState, expState].forEach(st => {
+                if (st.protractorRadius === undefined) {
+                    st.protractorRadius = defaultR;
+                } else {
+                    st.protractorRadius = Math.min(protrMax, Math.max(PROTR_MIN, st.protractorRadius));
+                }
+            });
+
+            if (expState.ruler.x === undefined) {
+                expState.ruler.x = Math.max(20, centerX - expState.ruler.len / 2 - 60);
+                expState.ruler.y = centerY - 150;
+            }
+
+            draw();
+        }
+
+        window.addEventListener('resize', resize);
+
+        // ---------------- Tab switching ----------------
+        function setTab(tab) {
+            currentTab = tab;
+            panelSim.classList.toggle('hidden', tab !== 'sim');
+            panelExp.classList.toggle('hidden', tab !== 'exp');
+            tabBtnSim.classList.toggle('tab-active', tab === 'sim');
+            tabBtnExp.classList.toggle('tab-active', tab === 'exp');
+            calculatorPanel.classList.toggle('hidden', !(tab === 'exp' && expState.showCalculator));
+            checkCriticalAngle();
+            draw();
+        }
+        tabBtnSim.addEventListener('click', () => setTab('sim'));
+        tabBtnExp.addEventListener('click', () => setTab('exp'));
+
+        // ---------------- Sim tab controls ----------------
+        function updateSimParams() {
+            simState.n1 = parseFloat(n1Slider.value);
+            simState.n2 = parseFloat(n2Slider.value);
+            simState.showReflection = toggleReflection.checked;
+            simState.showProtractor = toggleProtractor.checked;
+            simState.lasers[1].active = toggleAddLaser.checked;
+            laser2Panel.classList.toggle('hidden', !simState.lasers[1].active);
+
+            n1Val.textContent = simState.n1.toFixed(2);
+            n2Val.textContent = simState.n2.toFixed(2);
+
+            checkCriticalAngle();
+            draw();
+        }
+        n1Slider.addEventListener('input', updateSimParams);
+        n2Slider.addEventListener('input', updateSimParams);
+        toggleReflection.addEventListener('change', updateSimParams);
+        toggleProtractor.addEventListener('change', updateSimParams);
+        toggleAddLaser.addEventListener('change', updateSimParams);
+
+        // ---------------- Exp tab controls ----------------
+        function updateExpParams() {
+            expState.showReflection = toggleReflectionExp.checked;
+            expState.showProtractor = toggleProtractorExp.checked;
+            checkCriticalAngle();
+            draw();
+        }
+        toggleReflectionExp.addEventListener('change', updateExpParams);
+        toggleProtractorExp.addEventListener('change', updateExpParams);
+
+        toggleCalculatorExp.addEventListener('change', () => {
+            expState.showCalculator = toggleCalculatorExp.checked;
+            calculatorPanel.classList.toggle('hidden', !(currentTab === 'exp' && expState.showCalculator));
+        });
+
+        function checkAnswer() {
+            const raw = answerInput.value.trim();
+            if (raw === '') return;
+            const val = parseFloat(raw);
+            if (isNaN(val)) {
+                answerFeedback.textContent = '請輸入有效數字';
+                answerFeedback.className = 'text-xs mt-2 min-h-[1rem] text-amber-400';
+                return;
+            }
+            const diff = Math.abs(val - expState.n2);
+            if (diff <= 0.05) {
+                answerFeedback.textContent = '🎉 答對了！誤差 ' + diff.toFixed(3);
+                answerFeedback.className = 'text-xs mt-2 min-h-[1rem] text-emerald-400 font-bold';
+                triggerCelebration();
+            } else {
+                answerFeedback.textContent = '❌ 誤差 ' + diff.toFixed(3) + '，再試試看（需 ≤ 0.05）';
+                answerFeedback.className = 'text-xs mt-2 min-h-[1rem] text-rose-400';
+            }
+        }
+        answerSubmit.addEventListener('click', checkAnswer);
+        answerInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                checkAnswer();
+            }
+        });
+        newQuestionBtn.addEventListener('click', () => {
+            expState.n2 = randomAnswer();
+            answerInput.value = '';
+            answerFeedback.textContent = '';
+            checkCriticalAngle();
+            draw();
+        });
+
+        // ---------------- Celebration (confetti + sound) ----------------
+        function playSuccessSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const actx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                notes.forEach((freq, i) => {
+                    const osc = actx.createOscillator();
+                    const gain = actx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    osc.connect(gain);
+                    gain.connect(actx.destination);
+                    const start = actx.currentTime + i * 0.14;
+                    gain.gain.setValueAtTime(0, start);
+                    gain.gain.linearRampToValueAtTime(0.28, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+                    osc.start(start);
+                    osc.stop(start + 0.34);
+                });
+            } catch (e) {
+                // Web Audio not available; fail silently
+            }
+        }
+
+        function triggerCelebration() {
+            playSuccessSound();
+
+            const colors = ['#f43f5e', '#38bdf8', '#facc15', '#34d399', '#a78bfa', '#fb923c'];
+            for (let i = 0; i < 42; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDelay = (Math.random() * 0.4) + 's';
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                container.appendChild(piece);
+                setTimeout(() => piece.remove(), 3000);
+            }
+
+            const text = document.createElement('div');
+            text.className = 'celebrate-text';
+            text.textContent = '🎉 答對了！ n₂ ≈ ' + expState.n2.toFixed(2) + ' 🎉';
+            container.appendChild(text);
+            setTimeout(() => text.remove(), 1900);
+        }
+
+        // ---------------- Calculator ----------------
+        let calc = { display: '0', prev: null, op: null, waitingNew: false };
+
+        function formatCalcNum(n) {
+            if (!isFinite(n)) return 'Error';
+            return (Math.round(n * 10000) / 10000).toString();
+        }
+        function calcDigit(d) {
+            if (calc.waitingNew || calc.display === '0') { calc.display = d; calc.waitingNew = false; }
+            else { calc.display += d; }
+            updateCalcDisplay();
+        }
+        function calcDecimal() {
+            if (calc.waitingNew) { calc.display = '0.'; calc.waitingNew = false; updateCalcDisplay(); return; }
+            if (!calc.display.includes('.')) calc.display += '.';
+            updateCalcDisplay();
+        }
+        function calcOperator(op) {
+            if (calc.op && !calc.waitingNew) calcEquals();
+            calc.prev = parseFloat(calc.display);
+            calc.op = op;
+            calc.waitingNew = true;
+        }
+        function calcEquals() {
+            if (calc.op == null || calc.prev == null) return;
+            const cur = parseFloat(calc.display);
+            let res;
+            switch (calc.op) {
+                case '+': res = calc.prev + cur; break;
+                case '-': res = calc.prev - cur; break;
+                case '*': res = calc.prev * cur; break;
+                case '/': res = cur === 0 ? NaN : calc.prev / cur; break;
+            }
+            calc.display = formatCalcNum(res);
+            calc.op = null; calc.prev = null; calc.waitingNew = true;
+            updateCalcDisplay();
+        }
+        function calcSin() {
+            const deg = parseFloat(calc.display);
+            const res = Math.sin(deg * Math.PI / 180);
+            calc.display = formatCalcNum(res);
+            calc.waitingNew = true;
+            updateCalcDisplay();
+        }
+        function calcClear() {
+            calc = { display: '0', prev: null, op: null, waitingNew: false };
+            updateCalcDisplay();
+        }
+        function updateCalcDisplay() {
+            calcDisplayEl.textContent = calc.display;
+        }
+
+        document.querySelectorAll('.calc-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.digit !== undefined) {
+                    if (btn.dataset.digit === '.') calcDecimal();
+                    else calcDigit(btn.dataset.digit);
+                } else if (btn.dataset.op !== undefined) {
+                    calcOperator(btn.dataset.op);
+                } else if (btn.dataset.action === 'equals') {
+                    calcEquals();
+                } else if (btn.dataset.action === 'sin') {
+                    calcSin();
+                } else if (btn.dataset.action === 'ac') {
+                    calcClear();
+                }
+            });
+        });
+
+        // ---------------- Fresnel Equations (unpolarized average) ----------------
+        function calcFresnel(n1, n2, theta1Rad, theta2Rad, isTIR) {
+            if (isTIR) return { R: 1, T: 0 };
+            const cosI = Math.cos(theta1Rad);
+            const cosT = Math.cos(theta2Rad);
+            const Rs = Math.pow((n1 * cosI - n2 * cosT) / (n1 * cosI + n2 * cosT), 2);
+            const Rp = Math.pow((n1 * cosT - n2 * cosI) / (n1 * cosT + n2 * cosI), 2);
+            let R = (Rs + Rp) / 2;
+            R = Math.min(1, Math.max(0, R));
+            return { R: R, T: 1 - R };
+        }
+
+        function checkCriticalAngle() {
+            const st = activeState();
+            const laser = st.lasers[0];
+            const V = laser.vSide;
+            const nSrc = V > 0 ? st.n1 : st.n2;
+            const nDst = V > 0 ? st.n2 : st.n1;
+
+            if (nSrc > nDst) {
+                const critRad = Math.asin(nDst / nSrc);
+                const critDeg = critRad * (180 / Math.PI);
+
+                critVal.textContent = critDeg.toFixed(1);
+                critAngleDisplay.classList.remove('opacity-0');
+
+                if (laser.theta1 > critDeg) {
+                    tirWarning.classList.remove('opacity-0');
+                    mobileTirWarning.classList.remove('opacity-0');
+                } else {
+                    tirWarning.classList.add('opacity-0');
+                    mobileTirWarning.classList.add('opacity-0');
+                }
+            } else {
+                critAngleDisplay.classList.add('opacity-0');
+                tirWarning.classList.add('opacity-0');
+                mobileTirWarning.classList.add('opacity-0');
+            }
+        }
+
+        // ---------------- Laser Pointer Dragging (full circle) ----------------
+        let dragMode = null; // { type:'laser', idx } | { type:'handle' } | { type:'ruler', dx, dy } | null
+
+        function getCanvasPos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+            if (evt.touches && evt.touches.length > 0) {
+                clientX = evt.touches[0].clientX;
+                clientY = evt.touches[0].clientY;
+            } else {
+                clientX = evt.clientX;
+                clientY = evt.clientY;
+            }
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function getLaserPos(laser) {
+            const st = activeState();
+            const rad = laser.theta1 * Math.PI / 180;
+            const R = st.protractorRadius + LASER_GAP;
+            const x = centerX + laser.side * R * Math.sin(rad);
+            const y = centerY - laser.vSide * R * Math.cos(rad);
+            return { x, y };
+        }
+
+        function getLaserTip(laser) {
+            const lp = getLaserPos(laser);
+            const angle = Math.atan2(centerY - lp.y, centerX - lp.x);
+            return { x: lp.x + 6 * Math.cos(angle), y: lp.y + 6 * Math.sin(angle), angle };
+        }
+
+        function getHandlePos() {
+            const st = activeState();
+            const rad = HANDLE_ANGLE * Math.PI / 180;
+            const R = st.protractorRadius;
+            return {
+                x: centerX + R * Math.sin(rad),
+                y: centerY - R * Math.cos(rad)
+            };
+        }
+
+        function hitTestLaser(pos, laser) {
+            if (!laser.active) return false;
+            const lp = getLaserPos(laser);
+            const dx = pos.x - lp.x;
+            const dy = pos.y - lp.y;
+            return Math.sqrt(dx * dx + dy * dy) < 32;
+        }
+
+        function hitTestHandle(pos) {
+            const st = activeState();
+            if (!st.showProtractor) return false;
+            const hp = getHandlePos();
+            const dx = pos.x - hp.x;
+            const dy = pos.y - hp.y;
+            return Math.sqrt(dx * dx + dy * dy) < 16;
+        }
+
+        function hitTestRuler(pos, ruler) {
+            return pos.x >= ruler.x - 10 && pos.x <= ruler.x + ruler.len + 10 &&
+                   pos.y >= ruler.y - 24 && pos.y <= ruler.y + 24;
+        }
+
+        function updateAngleFromPointer(pos, laser) {
+            let dx = pos.x - centerX;
+            let dy = pos.y - centerY;
+            if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001) dx = 0.0001;
+
+            let phi = Math.atan2(dx, -dy) * 180 / Math.PI;
+
+            const eps = 0.5;
+            if (Math.abs(phi) < eps) phi = phi < 0 ? -eps : eps;
+            if (Math.abs(180 - Math.abs(phi)) < eps) phi = phi < 0 ? -(180 - eps) : (180 - eps);
+            if (Math.abs(Math.abs(phi) - 90) < eps) {
+                const sign = phi < 0 ? -1 : 1;
+                phi = Math.abs(phi) < 90 ? sign * (90 - eps) : sign * (90 + eps);
+            }
+
+            const sourceInTop = Math.abs(phi) <= 90;
+            const S = phi >= 0 ? 1 : -1;
+            const thetaFromNormal = sourceInTop ? Math.abs(phi) : (180 - Math.abs(phi));
+
+            laser.side = S;
+            laser.vSide = sourceInTop ? 1 : -1;
+            laser.theta1 = Math.min(89.5, Math.max(0.5, thetaFromNormal));
+
+            checkCriticalAngle();
+            draw();
+        }
+
+        function updateProtractorFromPointer(pos) {
+            const st = activeState();
+            const dx = pos.x - centerX;
+            const dy = pos.y - centerY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            st.protractorRadius = Math.min(protrMax, Math.max(PROTR_MIN, dist));
+            draw();
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getCanvasPos(e);
+            const st = activeState();
+            let hit = null;
+            for (let i = st.lasers.length - 1; i >= 0; i--) {
+                if (hitTestLaser(pos, st.lasers[i])) { hit = { type: 'laser', idx: i }; break; }
+            }
+            if (!hit && hitTestHandle(pos)) hit = { type: 'handle' };
+            if (!hit && currentTab === 'exp' && hitTestRuler(pos, st.ruler)) {
+                hit = { type: 'ruler', dx: pos.x - st.ruler.x, dy: pos.y - st.ruler.y };
+            }
+            if (hit) {
+                dragMode = hit;
+                canvas.style.cursor = hit.type === 'handle' ? 'nwse-resize' : 'grabbing';
+            }
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getCanvasPos(e);
+            const st = activeState();
+            if (dragMode) {
+                if (dragMode.type === 'laser') updateAngleFromPointer(pos, st.lasers[dragMode.idx]);
+                else if (dragMode.type === 'handle') updateProtractorFromPointer(pos);
+                else if (dragMode.type === 'ruler') {
+                    st.ruler.x = pos.x - dragMode.dx;
+                    st.ruler.y = pos.y - dragMode.dy;
+                    draw();
+                }
+            } else {
+                let cursor = 'default';
+                for (const laser of st.lasers) {
+                    if (hitTestLaser(pos, laser)) { cursor = 'grab'; break; }
+                }
+                if (cursor === 'default' && hitTestHandle(pos)) cursor = 'nwse-resize';
+                if (cursor === 'default' && currentTab === 'exp' && hitTestRuler(pos, st.ruler)) cursor = 'move';
+                canvas.style.cursor = cursor;
+            }
+        });
+        window.addEventListener('mouseup', () => {
+            dragMode = null;
+            canvas.style.cursor = 'default';
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            const pos = getCanvasPos(e);
+            const st = activeState();
+            let hit = null;
+            for (let i = st.lasers.length - 1; i >= 0; i--) {
+                if (hitTestLaser(pos, st.lasers[i])) { hit = { type: 'laser', idx: i }; break; }
+            }
+            if (!hit && hitTestHandle(pos)) hit = { type: 'handle' };
+            if (!hit && currentTab === 'exp' && hitTestRuler(pos, st.ruler)) {
+                hit = { type: 'ruler', dx: pos.x - st.ruler.x, dy: pos.y - st.ruler.y };
+            }
+            if (hit) {
+                dragMode = hit;
+                e.preventDefault();
+            }
+        }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => {
+            if (dragMode) {
+                const pos = getCanvasPos(e);
+                const st = activeState();
+                if (dragMode.type === 'laser') updateAngleFromPointer(pos, st.lasers[dragMode.idx]);
+                else if (dragMode.type === 'handle') updateProtractorFromPointer(pos);
+                else if (dragMode.type === 'ruler') {
+                    st.ruler.x = pos.x - dragMode.dx;
+                    st.ruler.y = pos.y - dragMode.dy;
+                    draw();
+                }
+                e.preventDefault();
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', () => {
+            dragMode = null;
+        });
+
+        // ---------------- Drawing ----------------
+        function draw() {
+            const st = activeState();
+
+            ctx.clearRect(0, 0, width, height);
+
+            ctx.fillStyle = `rgba(14, 165, 233, ${0.05 + (st.n1 - 1) * 0.1})`;
+            ctx.fillRect(0, 0, width, centerY);
+            ctx.fillStyle = `rgba(99, 102, 241, ${0.05 + (st.n2 - 1) * 0.1})`;
+            ctx.fillRect(0, centerY, width, height / 2);
+
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(width, centerY);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(centerX, 0);
+            ctx.lineTo(centerX, height);
+            ctx.strokeStyle = '#64748b';
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (st.showProtractor) {
+                drawProtractor(st.protractorRadius);
+            }
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+
+            const ro = getReadouts();
+            st.lasers.forEach((laser, idx) => {
+                if (laser.active) {
+                    drawSingleLaser(laser, st, ro[idx]);
+                } else if (ro[idx]) {
+                    updateEnergyReadout(ro[idx], { R: 0, T: 0 }, false, true);
+                }
+            });
+
+            if (currentTab === 'exp') {
+                drawRuler(st.ruler, st.protractorRadius);
+            }
+        }
+
+        function drawSingleLaser(laser, st, ro) {
+            const theta1Rad = laser.theta1 * (Math.PI / 180);
+            const S = laser.side;
+            const V = laser.vSide;
+            const nSrc = V > 0 ? st.n1 : st.n2;
+            const nDst = V > 0 ? st.n2 : st.n1;
+
+            let theta2Rad = 0;
+            let isTIR = false;
+            const sinTheta2 = (nSrc / nDst) * Math.sin(theta1Rad);
+            if (Math.abs(sinTheta2) > 1.0) {
+                isTIR = true;
+            } else {
+                theta2Rad = Math.asin(sinTheta2);
+            }
+
+            const energy = calcFresnel(nSrc, nDst, theta1Rad, theta2Rad, isTIR);
+            updateEnergyReadout(ro, energy, isTIR, false);
+            ro.angleVal.textContent = laser.theta1.toFixed(1) + '°';
+
+            const rayLength = Math.max(width, height) * 0.8;
+
+            const tip = getLaserTip(laser);
+            drawLaser(tip.x, tip.y, centerX, centerY, 1.0, laser);
+
+            // 分頁二（折射率測定實驗）用於量測，光線一律以全亮度顯示，
+            // 避免因 Fresnel 穿透率偏低而看不清折射線；分頁一則保留依能量比例呈現亮度的效果
+            const forceFullBrightness = (currentTab === 'exp');
+
+            if (st.showReflection) {
+                const refX = centerX - S * rayLength * Math.sin(theta1Rad);
+                const refY = centerY - V * rayLength * Math.cos(theta1Rad);
+                const reflectionIntensity = forceFullBrightness ? 1.0 : (0.08 + energy.R * 0.92);
+                drawLaser(centerX, centerY, refX, refY, reflectionIntensity, laser);
+            }
+
+            if (!isTIR) {
+                const refracX = centerX - S * rayLength * Math.sin(theta2Rad);
+                const refracY = centerY + V * rayLength * Math.cos(theta2Rad);
+                const refractionIntensity = forceFullBrightness ? 1.0 : (0.1 + energy.T * 0.9);
+                drawLaser(centerX, centerY, refracX, refracY, refractionIntensity, laser);
+
+                const normalAngleDst = Math.atan2(V, 0);
+                const rayAngleDst = Math.atan2(V * Math.cos(theta2Rad), -S * Math.sin(theta2Rad));
+                drawAngleArc(computeArc(rayAngleDst, normalAngleDst), theta2Rad, laser.arcColor2, 'θ₂');
+
+                ro.angle2Val.textContent = (theta2Rad * 180 / Math.PI).toFixed(1) + '°';
+            } else {
+                ro.angle2Val.textContent = '全反射';
+            }
+
+            const normalAngleSrc = Math.atan2(-V, 0);
+            const rayAngleSrc = Math.atan2(-V * Math.cos(theta1Rad), S * Math.sin(theta1Rad));
+            drawAngleArc(computeArc(rayAngleSrc, normalAngleSrc), theta1Rad, laser.arcColor1, 'θ₁');
+
+            drawLaserPointerBody(laser);
+        }
+
+        function updateEnergyReadout(ro, energy, isTIR, noLaser) {
+            if (noLaser) {
+                ro.angleVal.textContent = '--';
+                ro.angle2Val.textContent = '--';
+                ro.reflectEnergyVal.textContent = '--%';
+                ro.refractEnergyVal.textContent = '--%';
+                ro.reflectEnergyBar.style.width = '0%';
+                ro.refractEnergyBar.style.width = '0%';
+                return;
+            }
+            const rPct = energy.R * 100;
+            const tPct = energy.T * 100;
+            ro.reflectEnergyVal.textContent = rPct.toFixed(1) + '%';
+            ro.refractEnergyVal.textContent = isTIR ? '0.0%' : tPct.toFixed(1) + '%';
+            ro.reflectEnergyBar.style.width = rPct.toFixed(1) + '%';
+            ro.refractEnergyBar.style.width = (isTIR ? 0 : tPct).toFixed(1) + '%';
+        }
+
+        function drawLaser(x1, y1, x2, y2, opacity, laser) {
+            ctx.globalAlpha = opacity;
+            ctx.lineCap = 'round';
+
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = laser.glow;
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = laser.color;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = laser.core;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawLaserPointerBody(laser) {
+            const lp = getLaserPos(laser);
+            const tip = getLaserTip(laser);
+            const angle = tip.angle;
+
+            ctx.save();
+            ctx.translate(lp.x, lp.y);
+            ctx.rotate(angle);
+
+            const bodyLen = 46;
+            const bodyW = 16;
+
+            const grad = ctx.createLinearGradient(-bodyLen, 0, 0, 0);
+            grad.addColorStop(0, '#1e293b');
+            grad.addColorStop(1, '#475569');
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+
+            ctx.beginPath();
+            ctx.moveTo(-bodyLen, -bodyW / 2);
+            ctx.lineTo(-4, -bodyW / 2);
+            ctx.lineTo(6, -bodyW / 4);
+            ctx.lineTo(6, bodyW / 4);
+            ctx.lineTo(-4, bodyW / 2);
+            ctx.lineTo(-bodyLen, bodyW / 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(6, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = laser.color;
+            ctx.shadowColor = laser.glow;
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.beginPath();
+            ctx.arc(-bodyLen * 0.55, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = laser.color;
+            ctx.fill();
+
+            ctx.restore();
+
+            const st = activeState();
+            const isBeingDragged = dragMode && dragMode.type === 'laser' && st.lasers[dragMode.idx] === laser;
+            if (!isBeingDragged) {
+                ctx.beginPath();
+                ctx.arc(lp.x, lp.y, 30, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.setLineDash([3, 4]);
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        function computeArc(rayAngle, normalAngle) {
+            let diff = rayAngle - normalAngle;
+            while (diff > Math.PI) diff -= 2 * Math.PI;
+            while (diff < -Math.PI) diff += 2 * Math.PI;
+            return { start: normalAngle, end: normalAngle + diff, anticlockwise: diff < 0 };
+        }
+
+        function drawAngleArc(arc, angleRad, color, label) {
+            const r = 60;
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.arc(centerX, centerY, r, arc.start, arc.end, arc.anticlockwise);
+            ctx.stroke();
+
+            const bisectAngle = (arc.start + arc.end) / 2;
+            const textR = r + 25;
+            const textX = centerX + textR * Math.cos(bisectAngle);
+            const textY = centerY + textR * Math.sin(bisectAngle);
+
+            ctx.fillStyle = color;
+            ctx.font = '16px "Noto Sans TC"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const deg = (angleRad * 180 / Math.PI).toFixed(1);
+            ctx.fillText(`${label}`, textX, textY);
+            ctx.font = '12px "Courier New"';
+            ctx.fillText(`${deg}°`, textX, textY + 16);
+        }
+
+        // ---------------- Circular Protractor ----------------
+        function drawProtractor(Rp) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, Rp + 10, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.05)';
+            ctx.fill();
+
+            const segDeg = 4.5;
+            const gapDeg = 3.5;
+            let d = 0;
+            let toggleColor = true;
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'butt';
+            while (d < 360) {
+                const a1 = (d - 90) * Math.PI / 180;
+                const a2 = (d + segDeg - 90) * Math.PI / 180;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, Rp, a1, a2);
+                ctx.strokeStyle = toggleColor ? '#1e40af' : '#e2e8f0';
+                ctx.stroke();
+                toggleColor = !toggleColor;
+                d += segDeg + gapDeg;
+            }
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, Rp, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.font = '11px "Courier New"';
+            ctx.fillStyle = '#fde047';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const quadrants = [
+                { sx: -1, sy: -1 },
+                { sx: 1, sy: -1 },
+                { sx: -1, sy: 1 },
+                { sx: 1, sy: 1 }
+            ];
+
+            quadrants.forEach(q => {
+                for (let deg = 0; deg <= 90; deg += 10) {
+                    const rad = deg * Math.PI / 180;
+                    const sinD = Math.sin(rad) * q.sx;
+                    const cosD = Math.cos(rad) * q.sy;
+
+                    const isMajor = (deg % 30 === 0);
+                    const tickLen = isMajor ? 14 : 7;
+
+                    const xOuter = centerX + Rp * sinD;
+                    const yOuter = centerY + Rp * cosD;
+                    const xInner = centerX + (Rp - tickLen) * sinD;
+                    const yInner = centerY + (Rp - tickLen) * cosD;
+
+                    ctx.beginPath();
+                    ctx.moveTo(xOuter, yOuter);
+                    ctx.lineTo(xInner, yInner);
+                    ctx.strokeStyle = isMajor ? '#e2e8f0' : 'rgba(226, 232, 240, 0.5)';
+                    ctx.lineWidth = isMajor ? 1.5 : 1;
+                    ctx.stroke();
+
+                    if (isMajor) {
+                        const xLabel = centerX + (Rp - 26) * sinD;
+                        const yLabel = centerY + (Rp - 26) * cosD;
+                        ctx.fillText(String(deg), xLabel, yLabel);
+                    }
+                }
+            });
+
+            ctx.font = 'bold 13px "Noto Sans TC"';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.95)';
+            ctx.fillText('介質 1 (n₁)', centerX - Rp * 0.85, centerY - 16);
+            ctx.fillStyle = 'rgba(232, 121, 249, 0.95)';
+            ctx.fillText('介質 2 (n₂)', centerX - Rp * 0.85, centerY + 26);
+
+            ctx.fillStyle = '#fb923c';
+            ctx.textAlign = 'center';
+            ctx.font = '13px "Noto Sans TC"';
+            ctx.fillText('法線', centerX, centerY + Rp + 26);
+
+            const hp = getHandlePos();
+            ctx.beginPath();
+            ctx.arc(hp.x, hp.y, 9, 0, Math.PI * 2);
+            ctx.fillStyle = (dragMode && dragMode.type === 'handle') ? '#f472b6' : '#475569';
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(hp.x - 3, hp.y - 3);
+            ctx.lineTo(hp.x + 3, hp.y + 3);
+            ctx.moveTo(hp.x - 3, hp.y + 3);
+            ctx.lineTo(hp.x + 3, hp.y - 3);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+
+        // ---------------- Ruler (exp tab only) ----------------
+        function drawRuler(ruler, Rp) {
+            const pxPerUnit = Rp / 10; // 量角器半徑 = 10 個單位長，方便換算 sinθ = 距離/半徑
+            const len = ruler.len;
+            const h = 34;
+
+            ctx.save();
+
+            ctx.fillStyle = 'rgba(250, 240, 210, 0.94)';
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.rect(ruler.x, ruler.y - h / 2, len, h);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#3f2d12';
+            ctx.fillStyle = '#3f2d12';
+            ctx.font = '10px "Courier New"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            const maxUnits = Math.floor(len / pxPerUnit);
+            for (let u = 0; u <= maxUnits; u++) {
+                const tx = ruler.x + u * pxPerUnit;
+                const isMajor = u % 5 === 0;
+                const tickLen = isMajor ? 14 : 8;
+                ctx.beginPath();
+                ctx.moveTo(tx, ruler.y - h / 2);
+                ctx.lineTo(tx, ruler.y - h / 2 + tickLen);
+                ctx.lineWidth = isMajor ? 1.5 : 1;
+                ctx.stroke();
+                if (isMajor) {
+                    ctx.fillText(String(u), tx, ruler.y - h / 2 + tickLen + 2);
+                }
+            }
+
+            // Zero marker
+            ctx.beginPath();
+            ctx.arc(ruler.x, ruler.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#dc2626';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Initialize
+        function init() {
+            simState.n1 = parseFloat(n1Slider.value);
+            simState.n2 = parseFloat(n2Slider.value);
+            simState.showReflection = toggleReflection.checked;
+            simState.showProtractor = toggleProtractor.checked;
+            simState.lasers[1].active = toggleAddLaser.checked;
+            laser2Panel.classList.toggle('hidden', !simState.lasers[1].active);
+            n1Val.textContent = simState.n1.toFixed(2);
+            n2Val.textContent = simState.n2.toFixed(2);
+
+            expState.showReflection = toggleReflectionExp.checked;
+            expState.showProtractor = toggleProtractorExp.checked;
+            expState.showCalculator = toggleCalculatorExp.checked;
+
+            checkCriticalAngle();
+            resize();
+        }
+
+        init();
+
+    </script>
+</body>
+</html>
