@@ -1,667 +1,424 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>剛體拋體運動與質心軌跡模擬</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background-color: #f0f4f8;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow: hidden; /* 隱藏捲軸，全螢幕顯示 */
-        }
-        canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 1;
-            background-color: #ffffff;
-            cursor: crosshair;
-        }
-        .control-panel {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 10;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(5px);
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            width: 320px;
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
-        }
-        input[type=range] {
-            accent-color: #3b82f6;
-        }
-        .btn {
-            transition: all 0.2s;
-        }
-        .btn:hover {
-            transform: translateY(-1px);
-            filter: brightness(1.1);
-        }
-        .btn:active {
-            transform: translateY(1px);
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雙質點系統斜拋模擬</title>
+<style>
+:root{
+  --bg:#000; --panel:#0e1116; --line:#262c36; --text:#e8ebf0; --muted:#98a2b1;
+  --m1:#ff9a3c; --m2:#4db8ff; --cm:#ffe600; --go:#2fa866; --cut:#e2495b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.5}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head side" "stage side" "info side";height:100vh;height:100dvh}
+header{grid-area:head;padding:10px 18px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+h1{font-size:20px;margin:0;font-weight:700}
+header span{color:var(--muted);font-size:13px}
+.stage{grid-area:stage;position:relative;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.info{grid-area:info;display:flex;gap:18px;padding:10px 18px 14px;border-top:1px solid var(--line);align-items:center}
+.cmbox{flex:none;width:190px}
+.cmbox canvas{width:190px;height:170px;display:block}
+.cap{font-size:13px;color:var(--muted);text-align:center}
+.data{flex:1;min-width:0}
+table{border-collapse:collapse;width:100%;max-width:560px;font-variant-numeric:tabular-nums}
+th,td{padding:3px 8px;text-align:right;white-space:nowrap;font-weight:400}
+thead th{color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left;font-weight:700}
+.c1{color:var(--m1)} .c2{color:var(--m2)} .cc{color:var(--cm)}
+.facts{margin-top:6px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 18px;font-variant-numeric:tabular-nums}
+.facts b{color:var(--text);font-weight:600}
+.facts b.c1{color:var(--m1)}.facts b.c2{color:var(--m2)}
+.energy{flex:none;width:230px}
+.energy[hidden]{display:none}
+.bar{display:flex;height:22px;background:#1a1f27;border-radius:4px;overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%}
+.er{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+.er span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--k,transparent)}
+aside{grid-area:side;background:var(--panel);border-left:1px solid var(--line);padding:14px 16px;overflow-y:auto}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;color:var(--text);background:#1c222b;border:1px solid #38414e;border-radius:8px;padding:9px 6px;cursor:pointer;min-height:42px}
+button:hover:not(:disabled){background:#28303b}
+button:focus-visible,input:focus-visible{outline:2px solid #9cc9ff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#play{grid-column:1/-1;background:var(--go);border-color:var(--go);color:#fff;font-weight:700;font-size:17px}
+#play:hover{background:#278f57}
+#cut:not(:disabled){background:var(--cut);border-color:var(--cut);color:#fff;font-weight:700}
+.speed{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;align-items:center;margin-top:8px}
+.speed span{color:var(--muted);font-size:14px;margin-right:4px}
+.speed button{min-height:34px;padding:4px}
+.speed button[aria-pressed=true]{background:#e8ebf0;color:#000;border-color:#e8ebf0}
+h2{font-size:14px;color:var(--muted);font-weight:600;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.p{margin-bottom:9px}
+.p .top{display:flex;align-items:center;gap:6px}
+.p label{flex:1}
+.p input[type=number]{width:74px;font:inherit;text-align:right;background:#000;color:var(--text);border:1px solid #38414e;border-radius:6px;padding:3px 6px}
+.p .u{width:40px;color:var(--muted);font-size:13px}
+input[type=range]{width:100%;height:24px;margin:0;accent-color:#cfd6e0;cursor:pointer}
+.r1{accent-color:var(--m1)!important}.r2{accent-color:var(--m2)!important}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.chk label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:#cfd6e0;margin:0}
+.note{font-size:13px;color:var(--muted);margin:14px 0 0}
+.credit{font-size:13px;color:var(--muted);text-align:center;margin:14px 0 0}
+@media (max-width:1150px) and (min-width:821px){.energy{width:190px}.info{gap:10px;padding-inline:10px}th,td{padding:3px 5px}}
+@media (max-width:820px){
+  .app{display:block;height:auto}
+  header{padding:8px 12px 4px} h1{font-size:18px}
+  .stage{position:sticky;top:0;z-index:2;height:44vh;height:44svh;min-height:230px;background:#000;border-bottom:1px solid var(--line)}
+  aside{border-left:0;overflow:visible;padding:12px}
+  .btns{grid-template-columns:1.3fr 1fr 1fr} #play{grid-column:auto}
+  .info{flex-direction:column;align-items:stretch;padding:12px;border-top:0}
+  .cmbox{margin:0 auto}.energy{width:auto}
+  th,td{padding:3px 4px;font-size:14px}
+}
+</style>
 </head>
 <body>
+<div class="app">
+  <header><h1>雙質點系統斜拋模擬</h1><span>兩質點以質量不計的細桿連接，g = 10 m/s²，不計空氣阻力</span></header>
+  <div class="stage"><canvas id="main" role="img" aria-label="雙質點系統斜拋軌跡動畫"></canvas></div>
 
-    <div class="control-panel flex flex-col gap-4">
-        <h1 class="text-xl font-bold text-gray-800 border-b pb-2">剛體拋體運動與軌跡</h1>
-        
-        <div class="flex flex-col gap-5">
-            <!-- 質量控制 -->
-            <div class="space-y-3">
-                <div class="font-semibold text-gray-700">1. 質點設定</div>
-                <div>
-                    <label class="flex justify-between text-sm text-green-600 font-bold mb-1">
-                        <span>上方質點 1 (m₁)</span>
-                        <span id="m1-val">5</span>
-                    </label>
-                    <input type="range" id="m1-slider" min="1" max="10" value="5" class="w-full">
-                </div>
-                <div>
-                    <label class="flex justify-between text-sm text-blue-600 font-bold mb-1">
-                        <span>下方質點 2 (m₂)</span>
-                        <span id="m2-val">5</span>
-                    </label>
-                    <input type="range" id="m2-slider" min="1" max="10" value="5" class="w-full">
-                </div>
-            </div>
-
-            <!-- 互動控制 -->
-            <div class="space-y-3">
-                <div class="font-semibold text-gray-700">2. 互動與模擬設定</div>
-                <div class="flex items-center space-x-4 bg-gray-50 p-2 rounded border">
-                    <label class="flex items-center space-x-1 cursor-pointer">
-                        <input type="radio" name="ctrl-target" value="1" checked class="w-4 h-4 text-green-600">
-                        <span class="text-gray-700 text-sm">施力於上方(綠)</span>
-                    </label>
-                    <label class="flex items-center space-x-1 cursor-pointer">
-                        <input type="radio" name="ctrl-target" value="2" class="w-4 h-4 text-blue-600">
-                        <span class="text-gray-700 text-sm">施力於下方(藍)</span>
-                    </label>
-                </div>
-                <label class="flex items-center space-x-2 cursor-pointer mt-2">
-                    <input type="checkbox" id="chk-slowmo" class="w-4 h-4 text-purple-600 rounded">
-                    <span class="text-gray-800 text-sm font-bold">開啟慢動作 (1/5 速度)</span>
-                </label>
-            </div>
-
-            <!-- 視角控制 -->
-            <div class="space-y-3">
-                <div class="font-semibold text-gray-700">3. 視角與畫面</div>
-                <div>
-                    <label class="flex justify-between text-sm text-gray-600 font-bold mb-1">
-                        <span>畫面縮放 (Zoom)</span>
-                        <span id="zoom-val">1.0x</span>
-                    </label>
-                    <input type="range" id="zoom-slider" min="0.2" max="2" step="0.1" value="1" class="w-full">
-                </div>
-            </div>
-
-            <!-- 顯示控制 -->
-            <div class="space-y-2">
-                <div class="font-semibold text-gray-700">4. 軌跡顯示</div>
-                <label class="flex items-center space-x-2 cursor-pointer">
-                    <input type="checkbox" id="show-path1" checked class="w-4 h-4 text-green-600 rounded">
-                    <span class="text-gray-700 text-sm">顯示質點 1 (綠) 軌跡</span>
-                </label>
-                <label class="flex items-center space-x-2 cursor-pointer">
-                    <input type="checkbox" id="show-path2" checked class="w-4 h-4 text-blue-600 rounded">
-                    <span class="text-gray-700 text-sm">顯示質點 2 (藍) 軌跡</span>
-                </label>
-                <label class="flex items-center space-x-2 cursor-pointer">
-                    <input type="checkbox" id="show-pathCOM" checked class="w-4 h-4 text-red-600 rounded">
-                    <span class="text-gray-700 text-sm font-bold">顯示質心 (紅) 軌跡</span>
-                </label>
-            </div>
-
-            <!-- 動作控制 -->
-            <div class="flex flex-col justify-center space-y-3 mt-2">
-                <button id="btn-start" class="btn bg-[#FFC000] text-black font-bold py-2 px-4 rounded shadow">
-                    ▶ 開始模擬
-                </button>
-                <button id="btn-reset" class="btn bg-[#6600CC] text-white font-bold py-2 px-4 rounded shadow">
-                    ↺ 重設狀態
-                </button>
-            </div>
-        </div>
+  <aside>
+    <div class="btns">
+      <button id="play">發射</button>
+      <button id="cut" disabled>空中斷桿</button>
+      <button id="reset">重置</button>
     </div>
+    <div class="speed" id="speed"><span>播放速度</span>
+      <button data-s="1" aria-pressed="true">1×</button><button data-s="0.5" aria-pressed="false">0.5×</button><button data-s="0.2" aria-pressed="false">0.2×</button>
+    </div>
+    <h2>系統</h2><div id="g1"></div>
+    <h2>拋出條件</h2><div id="g2"></div>
+    <h2>顯示</h2>
+    <div class="chk">
+      <label><input type="checkbox" id="s1" checked><span class="c1">m₁ 軌跡</span></label>
+      <label><input type="checkbox" id="s2" checked><span class="c2">m₂ 軌跡</span></label>
+      <label><input type="checkbox" id="sc" checked><span class="cc">質心軌跡</span></label>
+      <label><input type="checkbox" id="ss" checked>頻閃殘影</label>
+      <label><input type="checkbox" id="sv">速度向量</label>
+      <label><input type="checkbox" id="st">桿張力</label>
+      <label><input type="checkbox" id="se">能量</label>
+    </div>
+    <p class="note">空白鍵：發射／暫停／繼續。質心自離地 4 m 處拋出，任一質點（以球心計）觸地即停止。頻閃間隔 0.1 s。飛行中更改參數會回到拋出前。</p>
+    <p class="credit">臺中二中 阿發老師 設計</p>
+  </aside>
 
-    <canvas id="simCanvas"></canvas>
+  <div class="info">
+    <div class="cmbox"><canvas id="cmc" role="img" aria-label="從質心觀察兩質點的運動"></canvas><div class="cap" id="cmcap">從質心觀察：等速圓周運動</div></div>
+    <div class="data">
+      <table><thead><tr><th id="tt">t = 0.00 s</th><th>x (m)</th><th>y (m)</th><th>vₓ</th><th>v<sub>y</sub></th><th>速率 (m/s)</th></tr></thead>
+      <tbody id="tb"></tbody></table>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="energy" id="ebox" hidden>
+      <div class="bar"><i id="b1" style="background:#e6e9ee"></i><i id="b2" style="background:#c77dff"></i><i id="b3" style="background:#3fbf7f"></i></div>
+      <div class="er" style="--k:#e6e9ee"><span>質心移動動能</span><b id="e1"></b></div>
+      <div class="er" style="--k:#c77dff"><span id="e2n">轉動動能</span><b id="e2"></b></div>
+      <div class="er" style="--k:#3fbf7f"><span>重力位能</span><b id="e3"></b></div>
+      <div class="er"><span>力學能總和</span><b id="e4"></b></div>
+    </div>
+  </div>
+</div>
 
 <script>
-    const canvas = document.getElementById('simCanvas');
-    const ctx = canvas.getContext('2d');
+"use strict";
+const $=id=>document.getElementById(id);
+const G=10, H0=4, STROBE=0.1;
+const C1="#ff9a3c", C2="#4db8ff", CC="#ffe600";
 
-    // UI Elements
-    const m1Slider = document.getElementById('m1-slider');
-    const m2Slider = document.getElementById('m2-slider');
-    const m1Val = document.getElementById('m1-val');
-    const m2Val = document.getElementById('m2-val');
-    const zoomSlider = document.getElementById('zoom-slider');
-    const zoomVal = document.getElementById('zoom-val');
-    const chkPath1 = document.getElementById('show-path1');
-    const chkPath2 = document.getElementById('show-path2');
-    const chkPathCOM = document.getElementById('show-pathCOM');
-    const btnStart = document.getElementById('btn-start');
-    const btnReset = document.getElementById('btn-reset');
-    const radioCtrlTarget = document.getElementsByName('ctrl-target');
-    const chkSlowMo = document.getElementById('chk-slowmo');
+/* ===== 參數 ===== */
+const DEF=[
+  {k:"L",  box:"g1",name:"桿長 L",u:"m",min:1,max:4,step:0.1,v:3},
+  {k:"m1", box:"g1",name:"質量 m₁",u:"kg",min:1,max:10,step:0.5,v:1,c:"r1"},
+  {k:"m2", box:"g1",name:"質量 m₂",u:"kg",min:1,max:10,step:0.5,v:2,c:"r2"},
+  {k:"v0", box:"g2",name:"質心初速 v₀",u:"m/s",min:5,max:20,step:0.5,v:15},
+  {k:"th", box:"g2",name:"仰角 θ",u:"°",min:0,max:90,step:1,v:53},
+  {k:"w",  box:"g2",name:"角速度 ω（＋逆時針）",u:"rad/s",min:-10,max:10,step:0.02,v:6.28},
+  {k:"ph", box:"g2",name:"桿的初始角度",u:"°",min:0,max:360,step:5,v:0}
+];
+const P={};
+for(const d of DEF){
+  P[d.k]=d.v;
+  const e=document.createElement("div"); e.className="p";
+  e.innerHTML=`<div class="top"><label for="r_${d.k}">${d.name}</label>
+    <input type="number" id="n_${d.k}" aria-label="${d.name} 數值" min="${d.min}" max="${d.max}" step="any" value="${d.v}"><span class="u">${d.u}</span></div>
+    <input type="range" id="r_${d.k}" class="${d.c||""}" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.v}">`;
+  $(d.box).appendChild(e);
+  const r=$("r_"+d.k), n=$("n_"+d.k);
+  r.addEventListener("input",()=>{
+    let v=+r.value;
+    if(d.k==="w"&&Math.abs(v)<0.2){v=0;r.value=0;}   // 靠近 0 時吸附，方便做「不轉動」對照
+    P[d.k]=v; n.value=+v.toFixed(2); paramChanged();
+  });
+  n.addEventListener("change",()=>{
+    let v=n.value.trim()===""?NaN:+n.value;
+    if(!isFinite(v)) v=P[d.k];
+    v=Math.min(d.max,Math.max(d.min,v)); P[d.k]=v; n.value=v; r.value=v; paramChanged();
+  });
+}
 
-    // Simulation Parameters
-    const gravity = 600; // 像素/秒^2
-    const L = 180; // 棍子長度
-    let platformWidth = 300;
-    let platformY = 300;
-    let groundY = 600;
-    
-    // View & Control Parameters
-    let zoom = 1.0;
-    const VELOCITY_DISPLAY_SCALE = 0.25; // 將速度顯示長度縮小為 1/4
-    let activeControl = 1; // 1 控制上方(綠)，2 控制下方(藍)
+/* ===== 物理（解析解） ===== */
+// 課本近似：sin37°=0.6、sin53°=0.8
+function sinCos(deg){
+  if(deg===37) return [0.6,0.8];
+  if(deg===53) return [0.8,0.6];
+  if(deg===90) return [1,0];
+  const a=deg*Math.PI/180; return [Math.sin(a),Math.cos(a)];
+}
+let M,r1,r2,vx0,vy0,phi0,tCut=null,cutS=null,tEnd,endWho,tCM,bounds;
+function rigid(t){             // 桿未斷：質心斜拋 ＋ 等角速轉動
+  const a=phi0+P.w*t, c=Math.cos(a), s=Math.sin(a), w=P.w;
+  const x=vx0*t, y=H0+vy0*t-G*t*t/2, vx=vx0, vy=vy0-G*t;
+  return {a,
+    c:{x,y,vx,vy},
+    p1:{x:x+r1*c,y:y+r1*s,vx:vx-w*r1*s,vy:vy+w*r1*c},
+    p2:{x:x-r2*c,y:y-r2*s,vx:vx+w*r2*s,vy:vy-w*r2*c}};
+}
+function fly(p,d){return {x:p.x+p.vx*d,y:p.y+p.vy*d-G*d*d/2,vx:p.vx,vy:p.vy-G*d};}
+function state(t){
+  if(tCut===null||t<=tCut) return rigid(t);
+  const d=t-tCut, p1=fly(cutS.p1,d), p2=fly(cutS.p2,d), q={};
+  for(const k of ["x","y","vx","vy"]) q[k]=(P.m1*p1[k]+P.m2*p2[k])/M;   // 質心由兩質點實際算出
+  return {a:null,c:q,p1,p2};
+}
+function solve(){
+  M=P.m1+P.m2; r1=P.m2*P.L/M; r2=P.m1*P.L/M;
+  const [s,c]=sinCos(P.th); vx0=P.v0*c; vy0=P.v0*s; phi0=P.ph*Math.PI/180;
+  tCM=(vy0+Math.sqrt(vy0*vy0+2*G*H0))/G;
+  const low=t=>{const q=state(t);return Math.min(q.p1.y,q.p2.y);};
+  const h=0.002; let t=tCut===null?0:tCut;
+  while(low(t+h)>0&&t<20) t+=h;
+  let a=t,b=t+h;
+  for(let i=0;i<40;i++){const m=(a+b)/2; low(m)>0?a=m:b=m;}
+  tEnd=(a+b)/2;
+  const q=state(tEnd);
+  endWho=Math.abs(q.p1.y-q.p2.y)<1e-6?"兩質點同時":q.p1.y<q.p2.y?"m₁ ":"m₂ ";
+  let x0=0,x1=vx0*tCM,y1=H0;
+  for(let i=0;i<=300;i++){
+    const k=state(tEnd*i/300);
+    x0=Math.min(x0,k.p1.x,k.p2.x); x1=Math.max(x1,k.p1.x,k.p2.x); y1=Math.max(y1,k.p1.y,k.p2.y);
+  }
+  bounds={x0,x1,y1};
+}
+function tension(){return P.m1*P.m2/M*P.L*P.w*P.w;}
 
-    // State variables
-    let state = 'SETUP'; // SETUP, RUNNING, FINISHED
-    let m1 = parseInt(m1Slider.value);
-    let m2 = parseInt(m2Slider.value);
-    
-    // Initial Conditions (Setup phase)
-    let r1_init = { x: 0, y: 0 };
-    let r2_init = { x: 0, y: 0 };
-    let v1_init = { x: 250, y: -200 };
-    let v2_init = { x: 0, y: -200 }; // 剛體垂直約束，v2.y 必須等於 v1.y
+/* ===== 流程控制 ===== */
+let mode="ready", t=0, speed=1, last=0;
+function reset(){mode="ready";t=0;tCut=null;cutS=null;solve();ui();}
+function paramChanged(){reset();}
+function play(){
+  if(mode==="run") mode="pause";
+  else if(mode==="pause") mode="run";
+  else {if(mode==="end") reset(); mode="run";}
+  ui();
+}
+function cut(){
+  if(tCut!==null||(mode!=="run"&&mode!=="pause")) return;
+  cutS=rigid(t); tCut=t; solve(); ui();
+}
+function ui(){
+  $("play").textContent={ready:"發射",run:"暫停",pause:"繼續",end:"再發射一次"}[mode];
+  const can=tCut===null&&(mode==="run"||mode==="pause");
+  $("cut").disabled=!can; $("cut").textContent=tCut===null?"空中斷桿":"桿已斷開";
+  $("cmcap").textContent="從質心觀察："+(tCut!==null?"等速直線運動":P.w===0?"兩質點靜止":"等速圓周運動");
+}
+$("play").onclick=play; $("cut").onclick=cut; $("reset").onclick=reset;
+$("speed").onclick=e=>{const b=e.target.closest("button"); if(!b) return; speed=+b.dataset.s;
+  for(const q of $("speed").querySelectorAll("button")) q.setAttribute("aria-pressed",q===b);};
+$("se").onchange=()=>{$("ebox").hidden=!$("se").checked;};
+addEventListener("keydown",e=>{
+  if(e.code!=="Space"||e.target.type==="number") return;
+  e.preventDefault(); if(!e.repeat) play();
+});
+addEventListener("keyup",e=>{if(e.code==="Space"&&e.target.type!=="number") e.preventDefault();}); // 避免焦點按鈕被空白鍵再觸發
 
-    // Physics Variables for Runtime
-    let lastTime = 0;
-    let simTime = 0; // 累積的模擬時間 (用於慢動作)
-    let R0, V0, omega0, theta0;
-    let p1_0, p2_0; // 初始狀態下質點相對於質心的向量
+/* ===== 繪圖 ===== */
+const cv=$("main"), g=cv.getContext("2d"), cv2=$("cmc"), g2=cv2.getContext("2d");
+const FONT='system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+function fit(c,ctx){
+  const d=Math.min(3,devicePixelRatio||1), w=c.clientWidth, h=c.clientHeight;
+  const W=Math.round(w*d), H=Math.round(h*d), ch=c.width!==W||c.height!==H;
+  if(ch){c.width=W;c.height=H;}
+  ctx.setTransform(d,0,0,d,0,0); ctx.clearRect(0,0,w,h); return [w,h,ch];
+}
+let cam=null;
+function camera(W,H,snap){
+  const pl=44,pr=24,pt=34,pb=36, pad=0.6;
+  let x0=bounds.x0-pad,x1=bounds.x1+pad; const y1=bounds.y1+pad;
+  if(x1-x0<10){const m=(x0+x1)/2;x0=m-5;x1=m+5;}
+  const s=Math.min((W-pl-pr)/(x1-x0),(H-pt-pb)/y1);
+  const ox=pl+((W-pl-pr)-s*(x1-x0))/2-s*x0;
+  const oy=H-pb-Math.max(0,(H-pt-pb)-s*y1)*0.35;
+  if(!cam||snap) cam={s,ox,oy};
+  else for(const [k,v] of [["s",s],["ox",ox],["oy",oy]]) cam[k]+=(v-cam[k])*0.18;
+}
+const X=x=>cam.ox+x*cam.s, Y=y=>cam.oy-y*cam.s;
+const ballR=m=>Math.cbrt(m)*Math.min(11,Math.max(4,0.22*cam.s));
+function arrow(c,x,y,dx,dy,col,w=2.5){
+  const L=Math.hypot(dx,dy); if(L<3) return;
+  const ux=dx/L,uy=dy/L,h=Math.min(9,L*0.6);
+  c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.setLineDash([]);
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+dx-ux*h*0.8,y+dy-uy*h*0.8);c.stroke();
+  c.beginPath();c.moveTo(x+dx,y+dy);c.lineTo(x+dx-ux*h-uy*h*0.5,y+dy-uy*h+ux*h*0.5);
+  c.lineTo(x+dx-ux*h+uy*h*0.5,y+dy-uy*h-ux*h*0.5);c.fill();
+}
+function text(c,s,x,y,col,al="center",size=14,wt=600){
+  c.font=`${wt} ${size}px ${FONT}`;c.textAlign=al;c.textBaseline="middle";
+  c.lineWidth=4;c.strokeStyle="#000";c.lineJoin="round";c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);
+}
+function disc(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
+function cmMark(c,x,y,r){      // 質心符號：四分圓
+  disc(c,x,y,r,CC);c.fillStyle="#000";
+  c.beginPath();c.moveTo(x,y);c.arc(x,y,r-1,0,Math.PI/2);c.closePath();c.fill();
+  c.beginPath();c.moveTo(x,y);c.arc(x,y,r-1,Math.PI,Math.PI*1.5);c.closePath();c.fill();
+}
+function trail(k,col,w){
+  const n=Math.max(2,Math.ceil(t/0.008));
+  g.strokeStyle=col;g.lineWidth=w;g.lineJoin="round";g.setLineDash([]);g.beginPath();
+  for(let i=0;i<=n;i++){const q=state(t*i/n)[k]; i?g.lineTo(X(q.x),Y(q.y)):g.moveTo(X(q.x),Y(q.y));}
+  g.stroke();
+}
+function niceStep(){for(const s of [1,2,5,10,20]) if(s*cam.s>=44) return s; return 50;}
+function drawMain(){
+  const [W,H,ch]=fit(cv,g); if(!W||!H) return;
+  camera(W,H,ch);
+  // 格線與地面
+  const st=niceStep(), gy=Y(0);
+  g.lineWidth=1;g.setLineDash([]);
+  const xa=Math.ceil((0-cam.ox)/cam.s/st)*st, xb=(W-cam.ox)/cam.s, yb=cam.oy/cam.s;
+  g.strokeStyle="#161a21";g.beginPath();
+  for(let x=xa;x<=xb;x+=st){g.moveTo(X(x),0);g.lineTo(X(x),gy);}
+  for(let y=st;y<=yb;y+=st){g.moveTo(0,Y(y));g.lineTo(W,Y(y));}
+  g.stroke();
+  g.fillStyle="#12161c";g.fillRect(0,gy,W,H-gy);
+  g.strokeStyle="#7d8796";g.lineWidth=2;g.beginPath();g.moveTo(0,gy);g.lineTo(W,gy);g.stroke();
+  g.font=`400 12px ${FONT}`;g.fillStyle="#98a2b1";g.textBaseline="middle";g.textAlign="center";
+  for(let x=xa;x<=xb;x+=st) if(X(x)>12&&X(x)<W-52) g.fillText(x,X(x),gy+20);
+  g.textAlign="right";g.fillText("x (m)",W-4,gy+20);
+  g.textAlign="left";for(let y=st;y<=yb;y+=st) if(Y(y)>10) g.fillText(y+" m",5,Y(y)-8);
+  // 拋出高度
+  g.strokeStyle="#5a6472";g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(X(0),gy);g.lineTo(X(0),Y(H0));g.stroke();g.setLineDash([]);
 
-    // Current State
-    let current_r1 = { x: 0, y: 0 };
-    let current_r2 = { x: 0, y: 0 };
-    let current_R = { x: 0, y: 0 };
-    
-    // Trajectories
-    let path1 = [];
-    let path2 = [];
-    let pathCOM = [];
-
-    // Interaction variables
-    let dragTarget = null; // 1 for v1 arrow, 2 for v2 arrow
-    let hoverTarget = null;
-
-    // Initialize the simulation & handle window resize
-    function resizeCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        
-        // Update environment bounds
-        platformWidth = Math.min(300, canvas.width * 0.25);
-        platformY = canvas.height * 0.4; // 平台在畫面 40% 高度
-        groundY = canvas.height - 40;    // 地面在最下方
-        
-        if (state === 'SETUP') {
-            resetSim();
-        } else {
-            draw();
-        }
+  const S=state(t);
+  if($("sc").checked){         // 質心理論軌跡（虛線）
+    g.strokeStyle="rgba(255,230,0,.6)";g.lineWidth=1.5;g.setLineDash([6,6]);g.beginPath();
+    for(let i=0;i<=80;i++){const u=tCM*i/80,x=X(vx0*u),y=Y(H0+vy0*u-G*u*u/2); i?g.lineTo(x,y):g.moveTo(x,y);}
+    g.stroke();g.setLineDash([]);
+  }
+  if($("ss").checked&&t>0){    // 頻閃殘影
+    g.globalAlpha=.3;
+    for(let i=0;i*STROBE<=t+1e-9;i++){
+      const u=i*STROBE,q=state(u);
+      if(tCut===null||u<=tCut){g.strokeStyle="#cfd6e0";g.lineWidth=2;g.beginPath();g.moveTo(X(q.p1.x),Y(q.p1.y));g.lineTo(X(q.p2.x),Y(q.p2.y));g.stroke();}
+      disc(g,X(q.p1.x),Y(q.p1.y),ballR(P.m1)*.75,C1);disc(g,X(q.p2.x),Y(q.p2.y),ballR(P.m2)*.75,C2);
     }
-    window.addEventListener('resize', resizeCanvas);
+    g.globalAlpha=1;
+  }
+  if(t>0){
+    if($("s1").checked) trail("p1",C1,2);
+    if($("s2").checked) trail("p2",C2,2);
+    if($("sc").checked) trail("c",CC,2.5);
+  }
+  if(tCut!==null&&$("sc").checked){  // 斷桿位置
+    const q=cutS.c;g.strokeStyle="#ff6b7b";g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),11,0,7);g.stroke();
+    text(g,"斷桿處",X(q.x),Y(q.y)+24,"#ff8b98","center",12);
+  }
+  // 桿與質點
+  const a={x:X(S.p1.x),y:Y(S.p1.y)}, b={x:X(S.p2.x),y:Y(S.p2.y)}, c={x:X(S.c.x),y:Y(S.c.y)};
+  const whole=tCut===null||t<=tCut;
+  g.strokeStyle=whole?"#e3e7ed":"rgba(255,255,255,.35)";g.lineWidth=whole?3.5:1;g.setLineDash(whole?[]:[2,5]);
+  g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.setLineDash([]);
+  const R1=ballR(P.m1),R2=ballR(P.m2);
+  disc(g,a.x,a.y,R1,C1);disc(g,b.x,b.y,R2,C2);cmMark(g,c.x,c.y,5.5);
+  // 標籤：沿桿向外
+  const dl=Math.hypot(a.x-b.x,a.y-b.y)||1,ux=(a.x-b.x)/dl,uy=(a.y-b.y)/dl;
+  const lab=(s,p,k,R,col)=>{   // 靠近地面時改放在質點側邊，避免壓到刻度
+    let x=p.x+k*ux*(R+14),y=p.y+k*uy*(R+14);
+    if(y>gy-10){y=gy-12;x=p.x+(k*ux<0?-1:1)*(R+14);}
+    text(g,s,x,y,col);
+  };
+  lab("m₁",a,1,R1,C1);lab("m₂",b,-1,R2,C2);
 
-    function init() {
-        updateMass();
-        resizeCanvas();
+  if(mode==="ready"){          // 拋出前：質心初速與轉向
+    const [sn,cs]=sinCos(P.th),len=28+P.v0*2.6;
+    arrow(g,c.x,c.y,cs*len,-sn*len,"#ffe066",3);
+    text(g,"v₀",c.x+cs*(len+14),c.y-sn*(len+14),"#ffe066");
+    if(P.w!==0&&dl>50){
+      const rr=Math.min(24,dl*.2),k=P.w>0?1:-1,s0=-phi0-k*.35,e0=-phi0-k*2.2;
+      g.strokeStyle="#c77dff";g.lineWidth=2.5;g.beginPath();g.arc(c.x,c.y,rr,s0,e0,k>0);g.stroke();
+      const ex=c.x+rr*Math.cos(e0),ey=c.y+rr*Math.sin(e0),tx=Math.sin(e0)*k,ty=-Math.cos(e0)*k;
+      arrow(g,ex-tx*2,ey-ty*2,tx*9,ty*9,"#c77dff",2.5);
     }
-
-    // Event Listeners for Controls
-    zoomSlider.addEventListener('input', (e) => {
-        zoom = parseFloat(e.target.value);
-        zoomVal.textContent = zoom.toFixed(1) + 'x';
-        draw();
-    });
-
-    radioCtrlTarget.forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            activeControl = parseInt(e.target.value);
-            // 切換目標時重置合理的初速度方向
-            if (activeControl === 1) {
-                v1_init = { x: 250, y: -200 };
-                v2_init = { x: 0, y: -200 };
-            } else {
-                v1_init = { x: 0, y: -200 };
-                v2_init = { x: 250, y: -200 };
-            }
-            if (state === 'SETUP') draw();
-        });
-    });
-
-    // Calculate COM during setup
-    function calcCOM_Setup() {
-        current_R.x = (m1 * r1_init.x + m2 * r2_init.x) / (m1 + m2);
-        current_R.y = (m1 * r1_init.y + m2 * r2_init.y) / (m1 + m2);
+  }
+  if($("sv").checked&&mode!=="ready"||$("sv").checked&&mode==="ready"){
+    const vm=Math.max(20,P.v0+Math.abs(P.w)*Math.max(r1,r2)),k=Math.min(4.5,120/vm);
+    arrow(g,a.x,a.y,S.p1.vx*k,-S.p1.vy*k,C1);arrow(g,b.x,b.y,S.p2.vx*k,-S.p2.vy*k,C2);
+    if(mode!=="ready") arrow(g,c.x,c.y,S.c.vx*k,-S.c.vy*k,CC);
+  }
+  if($("st").checked&&whole&&P.w!==0){  // 張力：等大、指向質心
+    const T=tension(),l=20+34*Math.sqrt(T/2000),ox=-uy*7,oy=ux*7;
+    arrow(g,a.x+ox,a.y+oy,-ux*l,-uy*l,"#ff5fa2",3);arrow(g,b.x+ox,b.y+oy,ux*l,uy*l,"#ff5fa2",3);
+  }
+  if(mode==="end"){
+    const s=`${endWho}觸地，t = ${tEnd.toFixed(2)} s`;
+    text(g,s,W/2,16,"#ffe066","center",W<500?14:16);
+  }else if(mode==="pause") text(g,"暫停",W/2,16,"#ffe066","center",16);
+}
+function drawCM(){
+  const [W,H]=fit(cv2,g2); if(!W) return;
+  const S=state(t),cx=W/2,cy=H/2,cutNow=tCut!==null&&t>tCut;
+  const d1=Math.hypot(S.p1.x-S.c.x,S.p1.y-S.c.y),d2=Math.hypot(S.p2.x-S.c.x,S.p2.y-S.c.y);
+  const s=(H/2-20)/Math.max(r1,r2,d1,d2);
+  const px=(q,c)=>[cx+(q.x-c.x)*s,cy-(q.y-c.y)*s];
+  g2.setLineDash([3,4]);g2.lineWidth=1;
+  for(const [r,col] of [[r1,C1],[r2,C2]]){g2.strokeStyle=col;g2.globalAlpha=.55;g2.beginPath();g2.arc(cx,cy,r*s,0,7);g2.stroke();}
+  g2.globalAlpha=1;g2.setLineDash([]);
+  if(t>0&&P.w!==0){
+    const from=cutNow?Math.max(0,tCut-0.25):Math.max(0,t-0.35),n=60;
+    for(const [k,col] of [["p1",C1],["p2",C2]]){
+      g2.strokeStyle=col;g2.lineWidth=2.5;g2.beginPath();
+      for(let i=0;i<=n;i++){const q=state(from+(t-from)*i/n),[x,y]=px(q[k],q.c);i?g2.lineTo(x,y):g2.moveTo(x,y);}
+      g2.stroke();
     }
-
-    function updateMass() {
-        m1 = parseInt(m1Slider.value);
-        m2 = parseInt(m2Slider.value);
-        m1Val.textContent = m1;
-        m2Val.textContent = m2;
-        if (state === 'SETUP') {
-            calcCOM_Setup();
-            draw();
-        } else {
-            resetSim(); // 如果在運行中改變質量，強制重設
-        }
-    }
-    m1Slider.addEventListener('input', updateMass);
-    m2Slider.addEventListener('input', updateMass);
-
-    // Render toggles
-    chkPath1.addEventListener('change', draw);
-    chkPath2.addEventListener('change', draw);
-    chkPathCOM.addEventListener('change', draw);
-
-    // Buttons
-    btnStart.addEventListener('click', () => {
-        if (state === 'SETUP') startSim();
-    });
-    btnReset.addEventListener('click', resetSim);
-
-    function resetSim() {
-        state = 'SETUP';
-        path1 = [];
-        path2 = [];
-        pathCOM = [];
-        
-        // Reset positions based on current canvas size
-        r1_init = { x: platformWidth - 40, y: platformY - L }; // 上方質點
-        r2_init = { x: platformWidth - 40, y: platformY };     // 下方質點 (貼齊平台)
-        
-        current_r1 = { ...r1_init };
-        current_r2 = { ...r2_init };
-        
-        // 重設按鈕樣式
-        btnStart.textContent = '▶ 開始模擬';
-        btnStart.className = 'btn bg-[#FFC000] text-black font-bold py-2 px-4 rounded shadow';
-        
-        calcCOM_Setup();
-        draw();
-    }
-
-    function startSim() {
-        state = 'RUNNING';
-        // 運行中按鈕樣式
-        btnStart.textContent = '模擬運行中...';
-        btnStart.className = 'btn bg-yellow-600 text-white font-bold py-2 px-4 rounded shadow';
-        
-        // 1. 計算質心初始位置 R0
-        R0 = {
-            x: (m1 * r1_init.x + m2 * r2_init.x) / (m1 + m2),
-            y: (m1 * r1_init.y + m2 * r2_init.y) / (m1 + m2)
-        };
-
-        // 2. 計算質心初速度 V0
-        V0 = {
-            x: (m1 * v1_init.x + m2 * v2_init.x) / (m1 + m2),
-            y: (m1 * v1_init.y + m2 * v2_init.y) / (m1 + m2)
-        };
-
-        // 3. 計算各質點相對質心的向量
-        p1_0 = { x: r1_init.x - R0.x, y: r1_init.y - R0.y };
-        p2_0 = { x: r2_init.x - R0.x, y: r2_init.y - R0.y };
-
-        // 4. 計算相對於質心的總角動量與轉動慣量
-        let L_com = (p1_0.x * (m1 * v1_init.y) - p1_0.y * (m1 * v1_init.x)) +
-                    (p2_0.x * (m2 * v2_init.y) - p2_0.y * (m2 * v2_init.x));
-        
-        let I = m1 * (p1_0.x**2 + p1_0.y**2) + m2 * (p2_0.x**2 + p2_0.y**2);
-        
-        // 5. 初始角速度與角度
-        omega0 = L_com / I;
-        theta0 = 0; 
-
-        path1 = [{...r1_init}];
-        path2 = [{...r2_init}];
-        pathCOM = [{...R0}];
-
-        // 初始化時間變數
-        lastTime = performance.now();
-        simTime = 0;
-        requestAnimationFrame(gameLoop);
-    }
-
-    function gameLoop(time) {
-        if (state !== 'RUNNING') return;
-
-        // 計算實際經過的時間與模擬時間 (處理慢動作)
-        let realDt = (time - lastTime) / 1000;
-        lastTime = time;
-        
-        let timeScale = chkSlowMo.checked ? 0.2 : 1.0;
-        simTime += realDt * timeScale;
-        
-        let dt = simTime; // 帶入解析解公式使用的是累積模擬時間
-        
-        // 解析解計算質心位置 (拋體運動)
-        current_R.x = R0.x + V0.x * dt;
-        current_R.y = R0.y + V0.y * dt + 0.5 * gravity * dt * dt;
-
-        // 解析解計算旋轉角度 (等角速度旋轉)
-        let theta = theta0 + omega0 * dt;
-        let cosT = Math.cos(theta);
-        let sinT = Math.sin(theta);
-
-        // 運用旋轉矩陣更新質點位置
-        current_r1.x = current_R.x + p1_0.x * cosT - p1_0.y * sinT;
-        current_r1.y = current_R.y + p1_0.x * sinT + p1_0.y * cosT;
-
-        current_r2.x = current_R.x + p2_0.x * cosT - p2_0.y * sinT;
-        current_r2.y = current_R.y + p2_0.x * sinT + p2_0.y * cosT;
-
-        // 紀錄軌跡 (以固定的模擬時間間隔紀錄可避免慢動作時軌跡點過度密集)
-        if (dt > 0) {
-            path1.push({...current_r1});
-            path2.push({...current_r2});
-            pathCOM.push({...current_R});
-        }
-
-        draw();
-
-        // 落地判斷：動態判斷目前是在平台上方還是地面上方
-        let floor1 = current_r1.x <= platformWidth ? platformY : groundY;
-        let floor2 = current_r2.x <= platformWidth ? platformY : groundY;
-        let floorCOM = current_R.x <= platformWidth ? platformY : groundY;
-
-        if (dt > 0.1 && (current_r1.y >= floor1 || current_r2.y >= floor2 || current_R.y >= floorCOM)) {
-            state = 'FINISHED';
-            // 結束時按鈕樣式
-            btnStart.textContent = '模擬結束';
-            btnStart.className = 'btn bg-gray-400 text-white font-bold py-2 px-4 rounded shadow cursor-not-allowed';
-            draw(); // 確保最後一幀被畫出來
-        } else {
-            requestAnimationFrame(gameLoop);
-        }
-    }
-
-    // Drawing Functions
-    function draw() {
-        // 重置畫面必須在 scale 外面執行
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        ctx.save();
-        
-        // 將縮放中心點設在地面高度 (0, groundY)
-        // 這樣畫面縮放時，地面位置就會保持不變，向上(天空)方向延伸
-        ctx.translate(0, groundY);
-        ctx.scale(zoom, zoom); 
-        ctx.translate(0, -groundY);
-
-        // 計算可見的世界座標邊界 (Y軸現在可能為負值，因為向天空延伸)
-        const viewW = canvas.width / zoom;
-        const viewTop = groundY - groundY / zoom;
-        const viewBottom = groundY + (canvas.height - groundY) / zoom;
-
-        // 畫格線 (背景) - 確保填滿縮放後的整個可視區域
-        ctx.strokeStyle = '#f1f5f9';
-        ctx.lineWidth = 1;
-        for(let i = 0; i < viewW; i+=50) {
-            ctx.beginPath(); ctx.moveTo(i, viewTop); ctx.lineTo(i, viewBottom); ctx.stroke();
-        }
-        // Y軸的格線要從視窗最上方開始畫
-        let startY = Math.floor(viewTop / 50) * 50;
-        for(let i = startY; i < viewBottom; i+=50) {
-            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(viewW, i); ctx.stroke();
-        }
-
-        // 畫高台
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(0, platformY, platformWidth, Math.max(0, viewBottom - platformY));
-        // 高台邊緣線
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(0, platformY); ctx.lineTo(platformWidth, platformY); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(platformWidth, platformY); ctx.lineTo(platformWidth, Math.max(platformY, viewBottom)); ctx.stroke();
-
-        // 畫地面
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(platformWidth, groundY, Math.max(0, viewW - platformWidth), Math.max(0, viewBottom - groundY));
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(platformWidth, groundY);
-        ctx.lineTo(Math.max(viewW, platformWidth), groundY);
-        ctx.stroke();
-
-        if (state === 'SETUP') {
-            drawSetup();
-        } else {
-            drawRunning();
-        }
-
-        ctx.restore();
-    }
-
-    function drawSetup() {
-        // 畫棍子
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(r1_init.x, r1_init.y);
-        ctx.lineTo(r2_init.x, r2_init.y);
-        ctx.stroke();
-
-        // 畫質心 (改為紅色)
-        calcCOM_Setup();
-        drawCross(current_R.x, current_R.y, '#dc2626');
-
-        // 畫質點 (紅點改綠色 #16a34a, 藍點維持藍色)
-        drawCircle(r1_init.x, r1_init.y, getRadius(m1), '#16a34a'); // 綠色 m1
-        drawCircle(r2_init.x, r2_init.y, getRadius(m2), '#2563eb'); // 藍色 m2
-
-        // 畫速度向量與互動提示 (根據啟用的控制目標來畫)
-        if (activeControl === 1) {
-            drawDraggableArrow(r1_init.x, r1_init.y, v1_init, '#4ade80', hoverTarget === 1); // 亮綠色
-            // 下方質點畫出灰色向量，表示其為從屬狀態
-            drawDraggableArrow(r2_init.x, r2_init.y, v2_init, '#cbd5e1', false);
-        } else {
-            drawDraggableArrow(r2_init.x, r2_init.y, v2_init, '#93c5fd', hoverTarget === 2);
-            // 上方質點畫出灰色向量，表示其為從屬狀態
-            drawDraggableArrow(r1_init.x, r1_init.y, v1_init, '#cbd5e1', false);
-        }
-    }
-
-    function drawRunning() {
-        // 畫軌跡 (加入指定的寬度參數)
-        if (chkPath1.checked) drawPath(path1, '#4ade80', 2); // 亮綠色，寬度 2
-        if (chkPath2.checked) drawPath(path2, '#93c5fd', 2); // 亮藍色，寬度 2
-        if (chkPathCOM.checked) drawPath(pathCOM, '#fca5a5', 4); // 亮紅色，加粗為 4
-
-        // 畫當前棍子
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(current_r1.x, current_r1.y);
-        ctx.lineTo(current_r2.x, current_r2.y);
-        ctx.stroke();
-
-        // 畫質心 (改為紅色)
-        drawCross(current_R.x, current_R.y, '#dc2626');
-
-        // 畫質點 (紅點改綠色 #16a34a)
-        drawCircle(current_r1.x, current_r1.y, getRadius(m1), '#16a34a');
-        drawCircle(current_r2.x, current_r2.y, getRadius(m2), '#2563eb');
-    }
-
-    function getRadius(mass) {
-        return 6 + mass * 1.5;
-    }
-
-    function drawCircle(x, y, radius, color) {
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-    }
-
-    function drawCross(x, y, color) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y + 6);
-        ctx.moveTo(x + 6, y - 6); ctx.lineTo(x - 6, y + 6);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x, y, 3, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-    }
-
-    function drawPath(pathArray, color, lineWidth = 2) {
-        if (pathArray.length < 2) return;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lineWidth;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(pathArray[0].x, pathArray[0].y);
-        for (let i = 1; i < pathArray.length; i++) {
-            ctx.lineTo(pathArray[i].x, pathArray[i].y);
-        }
-        ctx.stroke();
-        ctx.setLineDash([]); // Reset
-    }
-
-    function drawDraggableArrow(startX, startY, vec, color, isHovered) {
-        // 利用 VELOCITY_DISPLAY_SCALE 將顯示的向量縮小
-        const displayVecX = vec.x * VELOCITY_DISPLAY_SCALE;
-        const displayVecY = vec.y * VELOCITY_DISPLAY_SCALE;
-        
-        const endX = startX + displayVecX;
-        const endY = startY + displayVecY;
-        
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 3;
-
-        // 箭身
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(endX, endY);
-        ctx.stroke();
-
-        // 箭頭
-        const angle = Math.atan2(displayVecY, displayVecX);
-        const headlen = 12;
-        ctx.beginPath();
-        ctx.moveTo(endX, endY);
-        ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
-        ctx.lineTo(endX - headlen * Math.cos(angle + Math.PI / 6), endY - headlen * Math.sin(angle + Math.PI / 6));
-        ctx.fill();
-
-        // 互動熱區提示
-        if (isHovered) {
-            ctx.beginPath();
-            // 讓提示圈根據縮放率反向調整，確保不管拉近拉遠，視覺上的選取區都是固定的
-            ctx.arc(endX, endY, 15 / zoom, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 255, 0, 0.4)';
-            ctx.fill();
-        }
-    }
-
-    // Mouse Interaction for vectors
-    function getMousePos(evt) {
-        const rect = canvas.getBoundingClientRect();
-        // 將滑鼠螢幕座標轉換回真實世界座標（考慮到原點平移至 groundY 的縮放）
-        const screenX = evt.clientX - rect.left;
-        const screenY = evt.clientY - rect.top;
-        return {
-            x: screenX / zoom,
-            y: (screenY - groundY) / zoom + groundY
-        };
-    }
-
-    function checkHover(mousePos) {
-        if (state !== 'SETUP') return null;
-        
-        if (activeControl === 1) {
-            const tip1 = { 
-                x: r1_init.x + v1_init.x * VELOCITY_DISPLAY_SCALE, 
-                y: r1_init.y + v1_init.y * VELOCITY_DISPLAY_SCALE 
-            };
-            const dist1 = Math.hypot(mousePos.x - tip1.x, mousePos.y - tip1.y);
-            if (dist1 < 20 / zoom) return 1;
-        } else {
-            const tip2 = { 
-                x: r2_init.x + v2_init.x * VELOCITY_DISPLAY_SCALE, 
-                y: r2_init.y + v2_init.y * VELOCITY_DISPLAY_SCALE 
-            };
-            const dist2 = Math.hypot(mousePos.x - tip2.x, mousePos.y - tip2.y);
-            if (dist2 < 20 / zoom) return 2;
-        }
-
-        return null;
-    }
-
-    canvas.addEventListener('mousemove', (evt) => {
-        if (state !== 'SETUP') return;
-        
-        const mousePos = getMousePos(evt);
-
-        if (dragTarget === 1) {
-            // 回推真實速度需將滑鼠位移除以 VELOCITY_DISPLAY_SCALE
-            v1_init.x = (mousePos.x - r1_init.x) / VELOCITY_DISPLAY_SCALE;
-            v1_init.y = (mousePos.y - r1_init.y) / VELOCITY_DISPLAY_SCALE;
-            // 約束 v2.y = v1.y (垂直方向剛體長度約束)，且被動端無水平初速
-            v2_init.y = v1_init.y;
-            v2_init.x = 0;
-            draw();
-        } else if (dragTarget === 2) {
-            v2_init.x = (mousePos.x - r2_init.x) / VELOCITY_DISPLAY_SCALE;
-            v2_init.y = (mousePos.y - r2_init.y) / VELOCITY_DISPLAY_SCALE;
-            // 約束 v1.y = v2.y (垂直方向剛體長度約束)，且被動端無水平初速
-            v1_init.y = v2_init.y;
-            v1_init.x = 0;
-            draw();
-        } else {
-            // Hover effect
-            const newHover = checkHover(mousePos);
-            if (newHover !== hoverTarget) {
-                hoverTarget = newHover;
-                canvas.style.cursor = hoverTarget ? 'pointer' : 'crosshair';
-                draw();
-            }
-        }
-    });
-
-    canvas.addEventListener('mousedown', (evt) => {
-        if (state !== 'SETUP') return;
-        const mousePos = getMousePos(evt);
-        dragTarget = checkHover(mousePos);
-    });
-
-    canvas.addEventListener('mouseup', () => {
-        dragTarget = null;
-    });
-
-    canvas.addEventListener('mouseleave', () => {
-        dragTarget = null;
-        hoverTarget = null;
-        draw();
-    });
-
-    // Start
-    init();
-
+  }
+  const [ax,ay]=px(S.p1,S.c),[bx,by]=px(S.p2,S.c);
+  g2.strokeStyle=cutNow?"rgba(255,255,255,.35)":"#e3e7ed";g2.lineWidth=cutNow?1:3;g2.setLineDash(cutNow?[2,5]:[]);
+  g2.beginPath();g2.moveTo(ax,ay);g2.lineTo(bx,by);g2.stroke();g2.setLineDash([]);
+  disc(g2,ax,ay,Math.cbrt(P.m1)*5.5,C1);disc(g2,bx,by,Math.cbrt(P.m2)*5.5,C2);cmMark(g2,cx,cy,5.5);
+  if($("sv").checked){
+    const k=36/Math.max(1,Math.abs(P.w)*Math.max(r1,r2));
+    arrow(g2,ax,ay,(S.p1.vx-S.c.vx)*k,-(S.p1.vy-S.c.vy)*k,C1);arrow(g2,bx,by,(S.p2.vx-S.c.vx)*k,-(S.p2.vy-S.c.vy)*k,C2);
+  }
+}
+const f=(v,n=1)=>{const s=v.toFixed(n);return (+s===0?(0).toFixed(n):s).replace("-","−");};
+function readout(){
+  const S=state(t);
+  $("tt").textContent="t = "+t.toFixed(2)+" s";
+  $("tb").innerHTML=[["質心","cc",S.c],["m₁","c1",S.p1],["m₂","c2",S.p2]].map(([n,c,q])=>
+    `<tr><th class="${c}">${n}</th><td>${f(q.x)}</td><td>${f(q.y)}</td><td>${f(q.vx)}</td><td>${f(q.vy)}</td><td>${f(Math.hypot(q.vx,q.vy))}</td></tr>`).join("");
+  const w=Math.abs(P.w),whole=tCut===null||t<=tCut;
+  $("facts").innerHTML=`<span>到質心距離 <b class="c1">r₁ = ${f(Math.hypot(S.p1.x-S.c.x,S.p1.y-S.c.y),2)}</b>、<b class="c2">r₂ = ${f(Math.hypot(S.p2.x-S.c.x,S.p2.y-S.c.y),2)}</b> m</span>`+
+    `<span>相對質心速率 <b class="c1">${f(w*r1)}</b>、<b class="c2">${f(w*r2)}</b> m/s</span>`+
+    ($("st").checked?`<span>桿張力 <b style="color:#ff5fa2">${whole?f(tension(),0):"0"} N</b></span>`:"");
+  if($("se").checked){
+    const e1=M*(S.c.vx**2+S.c.vy**2)/2;
+    const e2=P.m1*((S.p1.vx-S.c.vx)**2+(S.p1.vy-S.c.vy)**2)/2+P.m2*((S.p2.vx-S.c.vx)**2+(S.p2.vy-S.c.vy)**2)/2;
+    const e3=M*G*S.c.y,E=e1+e2+e3;
+    [[1,e1],[2,e2],[3,e3]].forEach(([i,v])=>{$("b"+i).style.width=100*v/E+"%";$("e"+i).textContent=f(v,0)+" J";});
+    $("e4").textContent=f(E,0)+" J";$("e2n").textContent=whole?"轉動動能":"相對質心動能";
+  }
+}
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000||0); last=now;
+  if(mode==="run"){t+=dt*speed; if(t>=tEnd){t=tEnd;mode="end";ui();}}
+  drawMain();drawCM();readout();
+  requestAnimationFrame(frame);
+}
+reset();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
