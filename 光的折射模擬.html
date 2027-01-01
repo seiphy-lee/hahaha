@@ -146,6 +146,20 @@
         .calc-btn.clear { background: #b91c1c; }
         .calc-btn.clear:hover { background: #dc2626; }
 
+        .ml-step-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #ec4899;
+            color: white;
+            font-weight: 900;
+            font-size: 16px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .ml-step-btn:hover { background: #f472b6; }
+        .ml-step-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
         .confetti-piece {
             position: absolute;
             top: -12px;
@@ -204,6 +218,7 @@
     <!-- Tab Bar -->
     <div class="bg-slate-800 px-4 border-b border-slate-700 flex gap-1 z-10">
         <button id="tab-btn-sim" class="tab-btn tab-active">折射與反射的模擬</button>
+        <button id="tab-btn-multi" class="tab-btn">多層介質的折射與全反射</button>
         <button id="tab-btn-exp" class="tab-btn">折射率測定實驗</button>
     </div>
 
@@ -323,6 +338,62 @@
                         </label>
                     </div>
                     <p class="text-[11px] text-pink-300">💡 量角器開啟時，右下角有一個縮放握把，可拖曳改變圓周大小</p>
+                </div>
+
+            </div>
+
+            <!-- ============ TAB: 多層介質的折射與全反射 ============ -->
+            <div id="panel-multi" class="space-y-4 hidden">
+
+                <div class="bg-indigo-950/40 p-4 rounded-lg border border-indigo-800/60 text-xs text-fuchsia-200 leading-relaxed">
+                    🌈 <b>多層介質：</b>拖曳最上層介質內的雷射筆調整入射角。光每進入一層就依司乃耳定律折射，各層都滿足 $n\sin\theta$＝定值；當此定值大於下一層的 $n$，就在該界面發生全反射。
+                </div>
+
+                <!-- Layer count -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-bold text-teal-200">介質數量（3～6）</span>
+                        <div class="flex items-center gap-2">
+                            <button id="ml-minus" class="ml-step-btn">－</button>
+                            <span id="ml-count" class="value-badge text-lg w-6 text-center">3</span>
+                            <button id="ml-plus" class="ml-step-btn">＋</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Layer sliders (built by JS) -->
+                <div id="ml-layer-list" class="space-y-3"></div>
+
+                <!-- Presets + toggle -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-slate-700 space-y-3">
+                    <button id="ml-preset-dec" class="w-full bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold py-2 rounded">⬇ 逐層遞減（容易全反射）</button>
+                    <button id="ml-preset-inc" class="w-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold py-2 rounded">⬆ 逐層遞增（越折越靠近法線）</button>
+                    <div class="flex items-center justify-between gap-3 pt-1">
+                        <span class="text-sm font-bold text-teal-200">顯示部分反射光</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="ml-toggle-reflection">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-pink-300">部分反射光只畫一次反射、不再分支；亮度依 Fresnel 能量比例</p>
+                </div>
+
+                <!-- Summary -->
+                <div class="bg-slate-800/50 p-4 rounded-lg border border-rose-900/50 space-y-1">
+                    <div class="text-xs font-bold text-rose-400 mb-1">🔴 雷射筆</div>
+                    <div class="flex justify-between text-sm font-bold text-teal-200">
+                        <span>入射角 ($\theta_1$)</span>
+                        <span id="ml-sum-angle" class="value-badge">--</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-teal-200">
+                        <span>$n\sin\theta$（定值）</span>
+                        <span id="ml-sum-p" class="value-badge">--</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-bold text-teal-200">
+                        <span>主光路剩餘能量</span>
+                        <span id="ml-sum-energy" class="value-badge">--</span>
+                    </div>
+                    <div id="ml-sum-result" class="text-xs font-bold text-lime-200 pt-1"></div>
                 </div>
 
             </div>
@@ -490,8 +561,10 @@
         // Tabs
         const tabBtnSim = document.getElementById('tab-btn-sim');
         const tabBtnExp = document.getElementById('tab-btn-exp');
+        const tabBtnMulti = document.getElementById('tab-btn-multi');
         const panelSim = document.getElementById('panel-sim');
         const panelExp = document.getElementById('panel-exp');
+        const panelMulti = document.getElementById('panel-multi');
         let currentTab = 'sim';
 
         // Sim-tab UI Elements
@@ -588,7 +661,20 @@
             showCalculator: false
         };
 
+        // 多層介質分頁的狀態（雷射筆沿用同一套拖曳機制，所以結構與其他分頁的 state 相容）
+        const multiState = {
+            N: 3,
+            ns: [1.50, 1.20, 1.00, 1.33, 1.50, 1.70],
+            showReflection: false,
+            showProtractor: false,
+            protractorRadius: 0,
+            lasers: [
+                { active: true, theta1: 45, side: -1, vSide: 1, color: '#f43f5e', glow: '#f43f5e', core: '#fff1f2' }
+            ]
+        };
+
         function activeState() {
+            if (currentTab === 'multi') return multiState;
             return currentTab === 'sim' ? simState : expState;
         }
 
@@ -633,14 +719,17 @@
             currentTab = tab;
             panelSim.classList.toggle('hidden', tab !== 'sim');
             panelExp.classList.toggle('hidden', tab !== 'exp');
+            panelMulti.classList.toggle('hidden', tab !== 'multi');
             tabBtnSim.classList.toggle('tab-active', tab === 'sim');
             tabBtnExp.classList.toggle('tab-active', tab === 'exp');
+            tabBtnMulti.classList.toggle('tab-active', tab === 'multi');
             calculatorPanel.classList.toggle('hidden', !(tab === 'exp' && expState.showCalculator));
             checkCriticalAngle();
             draw();
         }
         tabBtnSim.addEventListener('click', () => setTab('sim'));
         tabBtnExp.addEventListener('click', () => setTab('exp'));
+        tabBtnMulti.addEventListener('click', () => setTab('multi'));
 
         // ---------------- Sim tab controls ----------------
         function updateSimParams() {
@@ -841,6 +930,7 @@
         }
 
         function checkCriticalAngle() {
+            if (currentTab === 'multi') return; // 多層分頁的提示由 drawMulti() 自行更新
             const st = activeState();
             const laser = st.lasers[0];
             const V = laser.vSide;
@@ -885,6 +975,7 @@
         }
 
         function getLaserPos(laser) {
+            if (currentTab === 'multi') return multiLaserPos(laser);
             const st = activeState();
             const rad = laser.theta1 * Math.PI / 180;
             const R = st.protractorRadius + LASER_GAP;
@@ -895,7 +986,8 @@
 
         function getLaserTip(laser) {
             const lp = getLaserPos(laser);
-            const angle = Math.atan2(centerY - lp.y, centerX - lp.x);
+            const target = currentTab === 'multi' ? multiEntryPoint() : { x: centerX, y: centerY };
+            const angle = Math.atan2(target.y - lp.y, target.x - lp.x);
             return { x: lp.x + 6 * Math.cos(angle), y: lp.y + 6 * Math.sin(angle), angle };
         }
 
@@ -932,6 +1024,7 @@
         }
 
         function updateAngleFromPointer(pos, laser) {
+            if (currentTab === 'multi') { updateMultiAngle(pos, laser); return; }
             let dx = pos.x - centerX;
             let dy = pos.y - centerY;
             if (Math.abs(dx) < 0.0001 && Math.abs(dy) < 0.0001) dx = 0.0001;
@@ -1043,8 +1136,342 @@
             dragMode = null;
         });
 
+        // ================= 多層介質的折射與全反射 =================
+        const ML_COLORS = ['#38bdf8', '#34d399', '#facc15', '#fb923c', '#f472b6', '#a78bfa'];
+        const ML_SUB = ['₁', '₂', '₃', '₄', '₅', '₆'];
+        const ML_MIN = 3, ML_MAX = 6;
+        const ML_MAX_ANGLE = 89.9 * Math.PI / 180;
+
+        // 版面：由上到下共 N 層，最上層（入射層）高度為其他層的 1.5 倍；最底層延伸到畫面下緣
+        function multiLayout() {
+            const N = multiState.N;
+            const h = height / (N - 1 + 1.5);
+            const topH = 1.5 * h;
+            const yb = [];                       // yb[j]：介質 j 與介質 j+1 之間的界面 y 座標
+            for (let j = 0; j < N - 1; j++) yb.push(topH + j * h);
+            const laserR = Math.max(50, Math.min(190, topH * 0.58));
+            // 入射點靠左，把右側空間留給光路；至少要容得下左側的雷射筆
+            const x0 = Math.min(width * 0.5, Math.max(laserR + 70, width * 0.18));
+            return { N, h, topH, yb, x0, laserR };
+        }
+
+        function multiEntryPoint() {
+            const L = multiLayout();
+            return { x: L.x0, y: L.yb[0] };
+        }
+
+        function multiLaserPos(laser) {
+            const L = multiLayout();
+            const rad = laser.theta1 * Math.PI / 180;
+            return {
+                x: L.x0 + laser.side * L.laserR * Math.sin(rad),
+                y: L.yb[0] - L.laserR * Math.cos(rad)
+            };
+        }
+
+        function updateMultiAngle(pos, laser) {
+            const L = multiLayout();
+            const dx = pos.x - L.x0;
+            const dy = pos.y - L.yb[0];
+            // 雷射筆固定在入射點左側的四分之一圓弧上（光一律向右前進）；0=正上方，游標到界面以下時取 90 度
+            let th = Math.atan2(-dx, -dy) * 180 / Math.PI;
+            th = Math.min(89.5, Math.max(0.5, th));
+            laser.side = -1;
+            laser.theta1 = th;
+            draw();
+        }
+
+        // 沿一條光線逐界面追蹤。所有光線的 p = n·sinθ 相同（司乃耳定律的不變量）。
+        // G: { ns, N, yb, H, s, p }，s 為水平前進方向(+1 右／-1 左)，v 為垂直方向(+1 往下／-1 往上)
+        // crossFirst：起點是否正好在界面上、要先做一次穿越；spawn：是否在向下穿越時產生部分反射分支
+        function mlPropagate(G, k, v, x, y, I, crossFirst, spawn, out) {
+            const segs = [];
+            let needCross = crossFirst;
+            for (let guard = 0; guard < 40; guard++) {
+                if (needCross) {
+                    const j = v > 0 ? k : k - 1;
+                    const b = k + v;
+                    const sinB = G.p / G.ns[b];
+                    if (sinB > 1 + 1e-9) {
+                        // 全反射：留在原介質，垂直方向反向
+                        if (out) out.tirs.push({ x, y, j });
+                        v = -v;
+                    } else {
+                        const thK = Math.min(Math.asin(Math.min(1, G.p / G.ns[k])), ML_MAX_ANGLE);
+                        const thB = Math.min(Math.asin(Math.min(1, sinB)), ML_MAX_ANGLE);
+                        const f = calcFresnel(G.ns[k], G.ns[b], thK, thB, false);
+                        if (spawn && out && out.showRefl && v > 0) {
+                            // 部分反射分支：留在原介質、往上走，之後只折射、不再分支
+                            out.branches.push(...mlPropagate(G, k, -1, x, y, I * f.R, false, false, null));
+                        }
+                        I *= f.T;
+                        k = b;
+                        if (spawn && out && v > 0 && out.arrivals[k] === undefined) {
+                            out.arrivals[k] = { x, y, th: thB };
+                        }
+                    }
+                }
+                needCross = true;
+
+                const thC = Math.min(Math.asin(Math.min(1, G.p / G.ns[k])), ML_MAX_ANGLE);
+                const yEnd = v > 0 ? (k === G.N - 1 ? G.H : G.yb[k]) : (k === 0 ? 0 : G.yb[k - 1]);
+                const xEnd = x + G.s * Math.abs(yEnd - y) * Math.tan(thC);
+                segs.push({ x1: x, y1: y, x2: xEnd, y2: yEnd, I });
+                if ((v > 0 && k === G.N - 1) || (v < 0 && k === 0)) break;
+                x = xEnd; y = yEnd;
+            }
+            return segs;
+        }
+
+        function mlTrace() {
+            const st = multiState;
+            const L = multiLayout();
+            const laser = st.lasers[0];
+            const th0 = laser.theta1 * Math.PI / 180;
+            const G = {
+                ns: st.ns.slice(0, L.N), N: L.N, yb: L.yb, H: height,
+                s: -laser.side,
+                p: st.ns[0] * Math.sin(th0)
+            };
+            const out = { tirs: [], branches: [], arrivals: {}, showRefl: st.showReflection };
+            out.arrivals[0] = { x: L.x0, y: L.yb[0], th: th0 };
+            const main = mlPropagate(G, 0, 1, L.x0, L.yb[0], 1, true, true, out);
+            return { L, G, out, main, laser, th0 };
+        }
+
+        function mlRgba(hex, a) {
+            const n = parseInt(hex.slice(1), 16);
+            return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+        }
+
+        function mlDrawArc(cx, cy, r, normalAngle, rayAngle, color, label, th) {
+            const arc = computeArc(rayAngle, normalAngle);
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.8;
+            ctx.arc(cx, cy, r, arc.start, arc.end, arc.anticlockwise);
+            ctx.stroke();
+            const mid = (arc.start + arc.end) / 2;
+            ctx.fillStyle = color;
+            ctx.font = 'bold 11px "Courier New"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const tx = cx + (r + 34) * Math.cos(mid), ty = cy + (r + 34) * Math.sin(mid);
+            const txt = `${label} ${(th * 180 / Math.PI).toFixed(1)}°`;
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+            ctx.strokeText(txt, tx, ty);
+            ctx.fillText(txt, tx, ty);
+        }
+
+        function drawMulti() {
+            const st = multiState;
+            const T = mlTrace();
+            const { L, G, out, main, laser, th0 } = T;
+            const N = L.N;
+            const s = G.s;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 各層背景（顏色依層別，越濃代表折射率越大）與界面
+            for (let k = 0; k < N; k++) {
+                const top = k === 0 ? 0 : L.yb[k - 1];
+                const bottom = k === N - 1 ? height : L.yb[k];
+                ctx.fillStyle = mlRgba(ML_COLORS[k], Math.min(0.42, 0.05 + (st.ns[k] - 1) * 0.16));
+                ctx.fillRect(0, top, width, bottom - top);
+                ctx.fillStyle = ML_COLORS[k];
+                ctx.font = 'bold 14px "Noto Sans TC"';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText(`介質 ${k + 1}${k === 0 ? '（入射層）' : ''}　n${ML_SUB[k]} = ${st.ns[k].toFixed(2)}`, 14, top + 24);
+            }
+            for (let j = 0; j < N - 1; j++) {
+                ctx.beginPath();
+                ctx.moveTo(0, L.yb[j]);
+                ctx.lineTo(width, L.yb[j]);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+
+            // 入射點的法線
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(L.x0, 0);
+            ctx.lineTo(L.x0, height);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 各到達點的短法線（虛線）
+            Object.values(out.arrivals).concat(out.tirs).forEach(a => {
+                ctx.beginPath();
+                ctx.setLineDash([3, 3]);
+                ctx.moveTo(a.x, a.y - 34);
+                ctx.lineTo(a.x, a.y + 34);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.7)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // 入射光：筆尖 → 入射點
+            const tip = getLaserTip(laser);
+            drawLaser(tip.x, tip.y, L.x0, L.yb[0], 1.0, laser);
+
+            // 部分反射分支（亮度依 Fresnel 反射率）
+            out.branches.forEach(sg => drawLaser(sg.x1, sg.y1, sg.x2, sg.y2, 0.08 + 0.92 * sg.I, laser));
+
+            // 主光路（亮度依剩餘能量）
+            main.forEach(sg => drawLaser(sg.x1, sg.y1, sg.x2, sg.y2, 0.08 + 0.92 * sg.I, laser));
+
+            // 各層角度弧線與標示
+            Object.keys(out.arrivals).forEach(key => {
+                const k = parseInt(key, 10);
+                const a = out.arrivals[k];
+                const c = Math.cos(a.th), sn = Math.sin(a.th);
+                if (k === 0) {
+                    mlDrawArc(a.x, a.y, 24, -Math.PI / 2, Math.atan2(-c, -s * sn), ML_COLORS[0], `θ${ML_SUB[0]}`, a.th);
+                } else {
+                    mlDrawArc(a.x, a.y, 24, Math.PI / 2, Math.atan2(c, s * sn), ML_COLORS[k], `θ${ML_SUB[k]}`, a.th);
+                }
+            });
+
+            // 全反射標記
+            out.tirs.forEach(t => {
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 9, 0, Math.PI * 2);
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 13px "Noto Sans TC"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText('全反射', t.x, t.y - 16);
+            });
+
+            // 入射點
+            ctx.beginPath();
+            ctx.arc(L.x0, L.yb[0], 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+
+            // 雷射筆本體（沿用既有繪製）
+            drawLaserPointerBody(laser);
+
+            updateMultiPanel(T);
+        }
+
+        function updateMultiPanel(T) {
+            const { G, out, main, laser } = T;
+            const N = G.N;
+
+            // 標題列提示
+            critAngleDisplay.classList.add('opacity-0');
+            const hasTir = out.tirs.length > 0;
+            tirWarning.classList.toggle('opacity-0', !hasTir);
+            mobileTirWarning.classList.toggle('opacity-0', !hasTir);
+
+            // 每層的讀數
+            for (let k = 0; k < ML_MAX; k++) {
+                const infoEl = document.getElementById('ml-info-' + k);
+                if (!infoEl || k >= N) continue;
+                const a = out.arrivals[k];
+                let txt;
+                if (a) {
+                    txt = `θ${ML_SUB[k]} = ${(a.th * 180 / Math.PI).toFixed(1)}°`;
+                } else {
+                    txt = '光未到達此層';
+                }
+                if (k < N - 1 && G.ns[k] > G.ns[k + 1]) {
+                    txt += `　臨界角 ${(Math.asin(G.ns[k + 1] / G.ns[k]) * 180 / Math.PI).toFixed(1)}°`;
+                }
+                const tirHere = out.tirs.find(t => t.j === k);
+                if (tirHere) txt += '　⚠ 底部界面全反射';
+                infoEl.textContent = txt;
+                infoEl.style.color = tirHere ? '#fde047' : '';
+            }
+
+            document.getElementById('ml-sum-angle').textContent = laser.theta1.toFixed(1) + '°';
+            document.getElementById('ml-sum-p').textContent = G.p.toFixed(3);
+            const last = main[main.length - 1];
+            document.getElementById('ml-sum-energy').textContent = (last.I * 100).toFixed(1) + '%';
+            const exitBottom = last.y2 > last.y1;
+            const resEl = document.getElementById('ml-sum-result');
+            if (hasTir) {
+                const t = out.tirs[0];
+                resEl.textContent = `在介質 ${t.j + 1}／${t.j + 2} 的界面發生全反射，光返回上層並自頂部射出`;
+            } else if (exitBottom) {
+                resEl.textContent = `光穿過全部 ${N} 層介質，自底部射出`;
+            } else {
+                resEl.textContent = '光自頂部射出';
+            }
+        }
+
+        // ---- 多層分頁的面板控制 ----
+        (function buildMultiPanel() {
+            const list = document.getElementById('ml-layer-list');
+            for (let k = 0; k < ML_MAX; k++) {
+                const c = ML_COLORS[k];
+                const row = document.createElement('div');
+                row.id = 'ml-row-' + k;
+                row.className = 'bg-slate-800/50 p-3 rounded-lg border';
+                row.style.borderColor = c + '66';
+                row.innerHTML =
+                    `<label class="block text-sm font-bold mb-1 flex justify-between" style="color:${c}">` +
+                    `<span>介質 ${k + 1}${k === 0 ? '（入射層）' : ''}　n${ML_SUB[k]}</span>` +
+                    `<span id="ml-val-${k}" class="value-badge">1.50</span></label>` +
+                    `<input type="range" id="ml-slider-${k}" min="1.00" max="3.00" step="0.01" value="1.50">` +
+                    `<div id="ml-info-${k}" class="text-xs text-teal-200 mt-1 min-h-[1rem]"></div>`;
+                list.appendChild(row);
+                row.querySelector('input').addEventListener('input', (e) => {
+                    multiState.ns[k] = parseFloat(e.target.value);
+                    document.getElementById('ml-val-' + k).textContent = multiState.ns[k].toFixed(2);
+                    draw();
+                });
+            }
+        })();
+
+        function updateMultiUI() {
+            const st = multiState;
+            document.getElementById('ml-count').textContent = st.N;
+            document.getElementById('ml-minus').disabled = st.N <= ML_MIN;
+            document.getElementById('ml-plus').disabled = st.N >= ML_MAX;
+            for (let k = 0; k < ML_MAX; k++) {
+                document.getElementById('ml-row-' + k).classList.toggle('hidden', k >= st.N);
+                document.getElementById('ml-slider-' + k).value = st.ns[k];
+                document.getElementById('ml-val-' + k).textContent = st.ns[k].toFixed(2);
+            }
+        }
+
+        document.getElementById('ml-minus').addEventListener('click', () => {
+            if (multiState.N > ML_MIN) { multiState.N--; updateMultiUI(); draw(); }
+        });
+        document.getElementById('ml-plus').addEventListener('click', () => {
+            if (multiState.N < ML_MAX) { multiState.N++; updateMultiUI(); draw(); }
+        });
+        document.getElementById('ml-preset-dec').addEventListener('click', () => {
+            const N = multiState.N;
+            for (let i = 0; i < N; i++) multiState.ns[i] = Math.round((2.0 - i * (1.0 / (N - 1))) * 100) / 100;
+            updateMultiUI(); draw();
+        });
+        document.getElementById('ml-preset-inc').addEventListener('click', () => {
+            const N = multiState.N;
+            for (let i = 0; i < N; i++) multiState.ns[i] = Math.round((1.0 + i * (1.0 / (N - 1))) * 100) / 100;
+            updateMultiUI(); draw();
+        });
+        document.getElementById('ml-toggle-reflection').addEventListener('change', (e) => {
+            multiState.showReflection = e.target.checked;
+            draw();
+        });
+        updateMultiUI();
+
         // ---------------- Drawing ----------------
         function draw() {
+            if (currentTab === 'multi') { drawMulti(); return; }
             const st = activeState();
 
             ctx.clearRect(0, 0, width, height);
