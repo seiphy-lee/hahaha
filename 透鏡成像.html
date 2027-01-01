@@ -1,651 +1,849 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高中物理：透鏡成像模擬實驗室</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: 'Noto Sans TC', sans-serif; }
-        canvas { touch-action: none; /* 防止手機上拖曳時畫面捲動 */ }
-        /* 自定義深色模式 Scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
-        
-        .noselect { user-select: none; -webkit-user-select: none; }
-        
-        /* 霓虹光暈效果 */
-        .neon-text { text-shadow: 0 0 5px rgba(255,255,255,0.5); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>透鏡成像模擬</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --panel:#1e293b;
+    --panel-border:#334155;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --accent:#38bdf8;
+    --accent2:#fb923c;
+    --ray1:#3b82f6;
+    --ray2:#22c55e;
+    --ray3:#ef4444;
+    --axis:#64748b;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;
+    background:var(--bg);
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+    overflow:hidden;
+    color:var(--text);
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    width:100vw;
+    height:100vh;
+  }
+  #toolbar{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:8px 14px;
+    background:var(--panel);
+    border-bottom:1px solid var(--panel-border);
+    z-index:10;
+  }
+  #toolbar h1{
+    font-size:15px;
+    margin:0 10px 0 0;
+    font-weight:600;
+    color:var(--accent);
+    white-space:nowrap;
+  }
+  .grp{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:#0f172a;
+    padding:5px 10px;
+    border-radius:8px;
+    border:1px solid var(--panel-border);
+  }
+  .grp label{
+    font-size:12px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  button{
+    font-family:inherit;
+    font-size:13px;
+    padding:6px 12px;
+    border-radius:6px;
+    border:1px solid var(--panel-border);
+    background:#334155;
+    color:var(--text);
+    cursor:pointer;
+    transition:background .15s, transform .1s;
+    white-space:nowrap;
+  }
+  button:hover{background:#475569;}
+  button:active{transform:scale(0.96);}
+  button.active{
+    background:var(--accent);
+    color:#0f172a;
+    font-weight:700;
+    border-color:var(--accent);
+  }
+  button.ray1.active{background:var(--ray1);color:#fff;border-color:var(--ray1);}
+  button.ray2.active{background:var(--ray2);color:#fff;border-color:var(--ray2);}
+  button.ray3.active{background:var(--ray3);color:#fff;border-color:var(--ray3);}
+  button.go{
+    background:var(--accent2);
+    color:#1a1206;
+    font-weight:700;
+    border-color:var(--accent2);
+  }
+  button.go.running{background:#ef4444;color:#fff;border-color:#ef4444;}
+  input[type=range]{
+    width:130px;
+    accent-color:var(--accent);
+  }
+  #fVal, #hint{
+    font-size:12px;
+    color:var(--text);
+    min-width:34px;
+    text-align:center;
+  }
+  #stage{
+    position:relative;
+    flex:1;
+    overflow:hidden;
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    cursor:default;
+  }
+  #info{
+    position:absolute;
+    top:14px;
+    right:14px;
+    background:rgba(15,23,42,0.86);
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    padding:12px 16px;
+    font-size:13px;
+    line-height:1.9;
+    min-width:190px;
+    backdrop-filter:blur(3px);
+  }
+  #info .row{display:flex;justify-content:space-between;gap:16px;}
+  #info .label{color:var(--muted);}
+  #info .val{font-weight:700;color:var(--accent);}
+  #info .nature{
+    margin-top:6px;
+    padding-top:8px;
+    border-top:1px solid var(--panel-border);
+    color:#fbbf24;
+    font-weight:600;
+    font-size:12.5px;
+  }
+  #hintbox{
+    position:absolute;
+    top:14px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(251,191,36,0.95);
+    color:#1a1206;
+    padding:8px 18px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:700;
+    display:none;
+    box-shadow:0 4px 14px rgba(0,0,0,0.3);
+    white-space:nowrap;
+  }
+  #credit{
+    position:absolute;
+    bottom:10px;
+    left:14px;
+    font-size:11px;
+    color:var(--muted);
+    opacity:0.75;
+    user-select:none;
+  }
+  #legend{
+    position:absolute;
+    bottom:10px;
+    right:14px;
+    font-size:11px;
+    color:var(--muted);
+    text-align:right;
+    line-height:1.6;
+    user-select:none;
+  }
+  #legend span{padding:1px 6px;border-radius:4px;margin-left:4px;}
+</style>
 </head>
-<body class="bg-slate-900 min-h-screen flex flex-col items-center p-4 text-slate-200">
+<body>
+<div id="app">
+  <div id="toolbar">
+    <h1>🔍 透鏡成像模擬</h1>
 
-    <!-- 標題區 -->
-    <header class="w-full max-w-4xl bg-slate-800 rounded-xl shadow-lg border border-slate-700 p-4 mb-4 flex justify-between items-center">
-        <div>
-            <h1 class="text-2xl font-bold text-white neon-text">透鏡成像模擬實驗室</h1>
-            <p class="text-sm text-slate-400">拖曳青色物體，觀察像的變化</p>
-        </div>
-        <div class="text-right hidden sm:block">
-            <div class="text-xs text-slate-500">Designed by</div>
-            <div class="font-semibold text-cyan-400">動畫大師</div>
-        </div>
-    </header>
+    <div class="grp">
+      <button id="btnConvex" class="active">凸透鏡</button>
+      <button id="btnConcave">凹透鏡</button>
+    </div>
 
-    <!-- 主要模擬區 -->
-    <main class="w-full max-w-4xl bg-slate-800 rounded-xl shadow-2xl border border-slate-700 overflow-hidden flex flex-col">
-        
-        <!-- 分頁標籤 -->
-        <div class="flex border-b border-slate-700">
-            <button id="btn-convex" class="flex-1 py-3 text-center transition-colors font-bold text-blue-400 border-b-2 border-blue-500 bg-slate-700/50" onclick="switchLens('convex')">
-                凸透鏡 (Convex Lens)
-            </button>
-            <button id="btn-concave" class="flex-1 py-3 text-center transition-colors text-slate-500 hover:text-slate-300 hover:bg-slate-700/30" onclick="switchLens('concave')">
-                凹透鏡 (Concave Lens)
-            </button>
-        </div>
+    <div class="grp">
+      <label>焦距 f</label>
+      <input type="range" id="fSlider" min="30" max="220" value="90" step="1">
+      <span id="fVal">90</span>
+    </div>
 
-        <!-- 畫布區域 -->
-        <div class="relative w-full aspect-[16/9] bg-slate-900 cursor-crosshair">
-            <canvas id="simCanvas" class="w-full h-full block"></canvas>
-            
-            <!-- 浮動提示 -->
-            <!-- [修改3] 字體放大：text-sm 改為 text-2xl -->
-            <div id="img-status" class="absolute top-4 right-4 bg-slate-800/90 backdrop-blur border border-slate-600 px-4 py-3 rounded-lg shadow-lg text-2xl font-mono hidden">
-                <!-- 動態生成的像性質 -->
-            </div>
-        </div>
+    <div class="grp">
+      <label>光線</label>
+      <button id="btnRay1" class="ray1">①</button>
+      <button id="btnRay2" class="ray2">②</button>
+      <button id="btnRay3" class="ray3">③</button>
+    </div>
 
-        <!-- 控制與數據面板 -->
-        <div class="bg-slate-800 p-4 border-t border-slate-700">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                <!-- 控制項 -->
-                <div class="flex items-center space-x-6">
-                    <label class="flex items-center cursor-pointer noselect">
-                        <div class="relative">
-                            <input type="checkbox" id="toggle-rays" class="sr-only" checked onchange="toggleRays()">
-                            <div class="w-10 h-6 bg-slate-600 rounded-full shadow-inner transition-colors toggle-bg"></div>
-                            <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow transition-transform transform translate-x-0"></div>
-                        </div>
-                        <span class="ml-3 text-slate-300 font-medium">顯示光路徑</span>
-                    </label>
+    <div class="grp">
+      <button id="btnAnimate" class="go">▶ 物體由遠處緩慢移入</button>
+      <button id="btnReset">重置</button>
+    </div>
+  </div>
 
-                    <button class="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 rounded text-sm transition shadow" onclick="resetObject()">
-                        重置位置
-                    </button>
-                </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hintbox"></div>
+    <div id="info"></div>
+    <div id="legend"></div>
+    <div id="credit">臺中二中 阿發老師 設計</div>
+  </div>
+</div>
 
-                <!-- 數據顯示 -->
-                <div class="grid grid-cols-3 gap-2 text-center text-sm font-mono text-slate-300 bg-slate-900/50 p-2 rounded border border-slate-700">
-                    <div>
-                        <div class="text-xs text-slate-500">物距 p</div>
-                        <div id="data-p" class="font-bold text-cyan-400">--</div>
-                    </div>
-                    <div>
-                        <div class="text-xs text-slate-500">像距 q</div>
-                        <div id="data-q" class="font-bold text-pink-400">--</div>
-                    </div>
-                    <div>
-                        <div class="text-xs text-slate-500">放大率 m</div>
-                        <div id="data-m" class="font-bold text-white">--</div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="mt-3 text-xs text-slate-500 text-center font-mono">
-                物理公式驗證： 1/p + 1/q = 1/f &nbsp;|&nbsp; m = -q/p
-            </div>
-        </div>
-    </main>
+<script>
+(function(){
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const infoBox = document.getElementById('info');
+  const hintBox = document.getElementById('hintbox');
+  const legendBox = document.getElementById('legend');
 
-    <!-- 樣式修正 (Toggle Button) -->
-    <style>
-        input:checked ~ .toggle-bg { background-color: #3b82f6; }
-        input:checked ~ .dot { transform: translateX(100%); }
-    </style>
+  // ---------- state ----------
+  const state = {
+    lensType: 'convex',      // 'convex' | 'concave'
+    fMag: 90,                 // focal length magnitude (units)
+    p: 220,                   // object distance from lens (units), >0, object always left of lens
+    objH: 120,                 // object arrow height in px (schematic, drag-resizable)
+    lensHalfH: 120,           // visual lens half-height in px (drag-resizable, does NOT affect optics)
+    rayOn: {1:false, 2:false, 3:false},
+    rayReveal: {1:0, 2:0, 3:0}, // 0..1 growth progress, animated when a ray is switched on
+    animating: false,
+    dragging: null,           // null | 'object' | 'lens'
+    hover: null                // null | 'object' | 'lens' (for cursor feedback only)
+  };
 
-    <script>
-        /**
-         * 高中物理透鏡模擬核心 (v3.1 - UI Optimization)
-         * Author: 動畫大師
-         */
+  const PPU = 3.0;            // pixels per unit length (along optical axis)
+  const MIN_P = 8;
+  const MAX_P_DRAG = 480;
+  const OBJ_H_DEFAULT = 120;  // default/reset value for state.objH
+  const OBJ_H_MIN = 30, OBJ_H_MAX = 320;
+  const F_EPS_RATIO = 0.012;  // relative threshold around p=f to treat as "image at infinity"
+  const SLOWZONE_RATIO = 0.22;// relative zone around f where animation auto-slows
 
-        const canvas = document.getElementById('simCanvas');
-        const ctx = canvas.getContext('2d');
-        const dpr = window.devicePixelRatio || 1;
+  let W = 0, H = 0, DPR = 1;
+  let lensX = 0, axisY = 0;
 
-        // 基礎物理參數 (基準值)
-        const BASE_FOCAL_LENGTH = 100; // 基礎焦距 f
-        const BASE_OBJECT_HEIGHT = 60; // 基礎物體高度 h
-        const BASE_LENS_WIDTH = 12;
-        const BASE_LENS_HEIGHT = 220;
+  function resize(){
+    DPR = window.devicePixelRatio || 1;
+    W = stage.clientWidth;
+    H = stage.clientHeight;
+    canvas.width = W*DPR;
+    canvas.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    lensX = W*0.5;
+    axisY = H*0.5;
+    draw();
+  }
+  window.addEventListener('resize', resize);
 
-        // 狀態變數
-        let state = {
-            mode: 'convex', // 'convex' or 'concave'
-            f: BASE_FOCAL_LENGTH,
-            objX: 200,      // 物體距離鏡心的水平距離 (p) (像素)
-            showRays: true,
-            isDragging: false,
-            canvasWidth: 0,
-            canvasHeight: 0,
-            originX: 0,     // 鏡心在畫布上的 X
-            originY: 0,     // 主軸在畫布上的 Y
-            lensPosRatio: 0.5, // 鏡心在畫面的相對位置 (0.5 = 置中)
-            zoomScale: 1.0     // 縮放倍率 (凹透鏡時放大)
-        };
+  // ---------- optics ----------
+  function fSigned(){
+    return state.lensType === 'convex' ? state.fMag : -state.fMag;
+  }
 
-        // 初始化
-        function init() {
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-            
-            // 滑鼠/觸控事件
-            canvas.addEventListener('mousedown', startDrag);
-            canvas.addEventListener('mousemove', onDrag);
-            canvas.addEventListener('mouseup', endDrag);
-            canvas.addEventListener('mouseleave', endDrag);
-            
-            canvas.addEventListener('touchstart', (e) => startDrag(e.touches[0]));
-            canvas.addEventListener('touchmove', (e) => {
-                e.preventDefault(); // 防止捲動
-                onDrag(e.touches[0]);
-            });
-            canvas.addEventListener('touchend', endDrag);
+  function computeImage(p, f){
+    const eps = Math.abs(f) * F_EPS_RATIO;
+    if (f > 0 && Math.abs(p - f) < eps){
+      return {infinite:true};
+    }
+    const q = 1/((1/f) - (1/p));
+    const m = -q/p;
+    return {infinite:false, q, m};
+  }
 
-            draw();
+  // ---------- geometry helpers ----------
+  function xAt(offsetUnits){ return lensX + offsetUnits*PPU; }
+
+  // ---------- drawing ----------
+  function drawAxis(){
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, axisY);
+    ctx.lineTo(W, axisY);
+    ctx.stroke();
+  }
+
+  function drawLensPlane(){
+    // vertical white dashed reference line through the lens center, standing in
+    // for the (infinite) lens plane so rays that pass above/below the drawn
+    // lens icon still read clearly. Drawn BEFORE the lens icon so the icon
+    // layers on top of it.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6,6]);
+    ctx.beginPath();
+    ctx.moveTo(lensX, 0);
+    ctx.lineTo(lensX, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawLensIcon(){
+    const hh = state.lensHalfH;
+    ctx.save();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.fillStyle = 'rgba(125,211,252,0.18)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    if (state.lensType === 'convex'){
+      // biconvex: pointed top/bottom, bulges outward at the middle
+      const bow = 16;
+      ctx.moveTo(lensX, axisY-hh);
+      ctx.bezierCurveTo(lensX+bow, axisY-hh*0.5, lensX+bow, axisY+hh*0.5, lensX, axisY+hh);
+      ctx.bezierCurveTo(lensX-bow, axisY+hh*0.5, lensX-bow, axisY-hh*0.5, lensX, axisY-hh);
+    } else {
+      // biconcave: flat caps top/bottom, both edges curve INWARD toward the centerline
+      const w = 15;      // half-thickness at the top/bottom caps
+      const pinch = 11;  // how far the middle pinches in past the cap edge
+      ctx.moveTo(lensX-w, axisY-hh);
+      ctx.lineTo(lensX+w, axisY-hh);
+      ctx.bezierCurveTo(lensX+w-pinch, axisY-hh*0.38, lensX+w-pinch, axisY+hh*0.38, lensX+w, axisY+hh);
+      ctx.lineTo(lensX-w, axisY+hh);
+      ctx.bezierCurveTo(lensX-w+pinch, axisY+hh*0.38, lensX-w+pinch, axisY-hh*0.38, lensX-w, axisY-hh);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // drag handles (top & bottom)
+    [axisY-hh, axisY+hh].forEach(y=>{
+      ctx.beginPath();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.arc(lensX, y, 6, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.lensType==='convex' ? '凸透鏡' : '凹透鏡', lensX, axisY+hh+34);
+  }
+
+  function drawFocalPoints(){
+    const fx1 = xAt(-state.fMag);
+    const fx2 = xAt(state.fMag);
+    ctx.font = '24px sans-serif';
+    [[fx1,'F₁'],[fx2,'F₂']].forEach(([x,label])=>{
+      ctx.beginPath();
+      ctx.fillStyle = '#facc15';
+      ctx.arc(x, axisY, 4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x, axisY+30);
+    });
+  }
+
+  function drawArrow(x, tipY, baseY, color, dashed){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3;
+    if (dashed) ctx.setLineDash([7,5]);
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(x, tipY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // arrow head
+    const dir = tipY < baseY ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, tipY);
+    ctx.lineTo(x-8, tipY-dir*14);
+    ctx.lineTo(x+8, tipY-dir*14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawAxis();
+
+    const f = fSigned();
+    const p = state.p;
+    const objH = state.objH;
+    const objX = xAt(-p);
+    const objTopY = axisY - objH;
+    const objBaseY = axisY;
+
+    const img = computeImage(p, f);
+    const nearF = f>0 && Math.abs(p-f) < f*SLOWZONE_RATIO;
+
+    drawFocalPoints();
+    drawLensPlane();
+    drawLensIcon();
+
+    // ----- rays -----
+    const edgeR = W + 40, edgeL = -40;
+
+    if (!img.infinite){
+      const q = img.q, m = img.m;
+      const imgX = xAt(q);
+      const imgTopY = axisY - m*objH;
+      const virtual = q < 0;
+
+      // Ray 1: parallel to axis -> through back focal (convex) / diverges from front focal (concave)
+      if (state.rayOn[1]){
+        const A = {x:lensX, y:objTopY};
+        let slopeFwd;
+        if (state.lensType==='convex'){
+          const Fb = {x:xAt(state.fMag), y:axisY};
+          slopeFwd = (Fb.y - A.y)/(Fb.x - A.x);
+        } else {
+          const Ff = {x:xAt(-state.fMag), y:axisY};
+          slopeFwd = (A.y - Ff.y)/(A.x - Ff.x);
         }
-
-        function resizeCanvas() {
-            const rect = canvas.getBoundingClientRect();
-            state.canvasWidth = rect.width;
-            state.canvasHeight = rect.height;
-            
-            canvas.width = rect.width * dpr;
-            canvas.height = rect.height * dpr;
-            ctx.scale(dpr, dpr);
-
-            // 根據模式設定原點位置
-            state.originX = state.canvasWidth * state.lensPosRatio;
-            state.originY = state.canvasHeight / 2;
-            
-            draw();
+        const yAtEdgeR = A.y + slopeFwd*(edgeR - A.x);
+        const revealX = objX + state.rayReveal[1]*(edgeR-objX);
+        drawRaySeg(objX, objTopY, A.x, A.y, '#3b82f6', false, revealX);
+        drawRaySeg(A.x, A.y, edgeR, yAtEdgeR, '#3b82f6', false, revealX);
+        if (virtual){
+          const yPast = A.y + slopeFwd*(edgeL - A.x);
+          drawRaySeg(A.x, A.y, edgeL, yPast, '#3b82f6', true, revealX);
         }
+      }
 
-        // --- 互動邏輯 ---
-
-        function startDrag(e) {
-            const mouseX = e.clientX - canvas.getBoundingClientRect().left;
-            const physX = state.originX - mouseX; 
-            
-            // 判斷點擊範圍 (考慮縮放後物體較大，點擊範圍也該微調)
-            if (Math.abs(physX - state.objX) < 40 * state.zoomScale) { 
-                state.isDragging = true;
-                canvas.style.cursor = 'grabbing';
-            }
+      // Ray 2: through front focal (convex) / aimed at back focal (concave) -> emerges parallel to axis at image height
+      if (state.rayOn[2]){
+        const By = imgTopY; // proven: emerges at exactly image height
+        const B = {x:lensX, y:By};
+        const revealX = objX + state.rayReveal[2]*(edgeR-objX);
+        // Reference focal point this ray aims through (F1 for convex, F2 for concave).
+        // When it sits further from the lens than the object (e.g. convex with p<f),
+        // it's "behind" the object and outside the real incident ray's own span —
+        // show the aiming line back to it as a dashed construction reference.
+        const refX = state.lensType==='convex' ? xAt(-state.fMag) : xAt(state.fMag);
+        if (refX < objX){
+          drawSeg(refX, axisY, objX, objTopY, '#22c55e', true, 2);
         }
-
-        function onDrag(e) {
-            if (!state.isDragging) {
-                const mouseX = e.clientX - canvas.getBoundingClientRect().left;
-                const physX = state.originX - mouseX;
-                if (Math.abs(physX - state.objX) < 40 * state.zoomScale) {
-                    canvas.style.cursor = 'grab';
-                } else {
-                    canvas.style.cursor = 'crosshair';
-                }
-                return;
-            }
-
-            const mouseX = e.clientX - canvas.getBoundingClientRect().left;
-            let newObjX = state.originX - mouseX;
-
-            // 限制範圍 (最大 4倍焦距)
-            const maxDist = 4 * Math.abs(state.f);
-            if (newObjX < 10) newObjX = 10;
-            if (newObjX > maxDist) newObjX = maxDist;
-
-            state.objX = Math.round(newObjX);
-            draw();
+        drawRaySeg(objX, objTopY, B.x, B.y, '#22c55e', false, revealX);
+        drawRaySeg(B.x, B.y, edgeR, By, '#22c55e', false, revealX);
+        if (virtual){
+          drawRaySeg(B.x, B.y, edgeL, By, '#22c55e', true, revealX);
         }
+      }
 
-        function endDrag() {
-            state.isDragging = false;
-            canvas.style.cursor = 'crosshair';
+      // Ray 3: through optical center, undeviated (starts at the object, not before it)
+      if (state.rayOn[3]){
+        const slope = (axisY - objTopY)/(lensX - objX);
+        const yR = objTopY + slope*(edgeR - objX);
+        const revealX = objX + state.rayReveal[3]*(edgeR-objX);
+        drawRaySeg(objX, objTopY, edgeR, yR, '#ef4444', false, revealX, 2);
+        // When the virtual image sits further from the lens than the object itself
+        // (convex, p<f) it's behind the object, off the solid forward path — add a
+        // dashed reference from the object tip back to the image tip.
+        if (virtual && imgX < objX){
+          drawRaySeg(objX, objTopY, imgX, imgTopY, '#ef4444', true, revealX, 2);
         }
+      }
 
-        function switchLens(mode) {
-            state.mode = mode;
-            // 更新 UI
-            const btnConvex = document.getElementById('btn-convex');
-            const btnConcave = document.getElementById('btn-concave');
+      // image arrow — drawn at the EXACT (unclamped) height so its tip always
+      // lands precisely where the solid ray paths (or their dashed back-
+      // extensions, for a virtual image) actually converge. Clamping this used
+      // to visually detach the arrow from the rays at high magnification.
+      const imgColor = virtual ? '#fb923c' : '#f472b6';
+      drawArrow(imgX, imgTopY, axisY, imgColor, virtual);
+      ctx.fillStyle = imgColor;
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      // Real images (convex only) invert below the axis, so label above it to
+      // avoid overlapping the downward arrow; virtual images stay upright above
+      // the axis, so their label sits below it, matching the object's label.
+      ctx.fillText(virtual ? '虛像' : '實像', imgX, virtual ? axisY+30 : axisY-16);
 
-            if (mode === 'convex') {
-                btnConvex.className = 'flex-1 py-3 text-center transition-colors font-bold text-blue-400 border-b-2 border-blue-500 bg-slate-700/50';
-                btnConcave.className = 'flex-1 py-3 text-center transition-colors text-slate-500 hover:text-slate-300 hover:bg-slate-700/30';
-                
-                // 凸透鏡：標準模式
-                state.zoomScale = 1.0;
-                state.f = BASE_FOCAL_LENGTH;
-                state.lensPosRatio = 0.5; // 置中
-            } else {
-                btnConvex.className = 'flex-1 py-3 text-center transition-colors text-slate-500 hover:text-slate-300 hover:bg-slate-700/30';
-                btnConcave.className = 'flex-1 py-3 text-center transition-colors font-bold text-blue-400 border-b-2 border-blue-500 bg-slate-700/50';
-                
-                // 凹透鏡：放大 1.8 倍，且鏡心右移
-                state.zoomScale = 1.8;
-                state.f = -(BASE_FOCAL_LENGTH * 1.8);
-                state.lensPosRatio = 0.75; // 靠右 (留左邊 75% 空間)
-            }
-            
-            // 重新計算原點
-            resizeCanvas();
-            // 重置物體位置到 2F 處
-            state.objX = Math.abs(state.f) * 2; 
-            draw();
+      updateInfo(p, q, f, m, virtual);
+    } else {
+      // Image at infinity (object exactly at focal point): ray ② is geometrically
+      // undefined at this exact point, so only ①③ (which stay well-defined) are drawn.
+      // All emergent rays are parallel to each other here — ray① shows that direction.
+      if (state.rayOn[1]){
+        const A = {x:lensX, y:objTopY};
+        const Fb = {x:xAt(state.fMag), y:axisY};
+        const slopeFwd = (Fb.y - A.y)/(Fb.x - A.x);
+        const yAtEdgeR = A.y + slopeFwd*(edgeR - A.x);
+        const revealX = objX + state.rayReveal[1]*(edgeR-objX);
+        drawRaySeg(objX, objTopY, A.x, A.y, '#3b82f6', false, revealX);
+        drawRaySeg(A.x, A.y, edgeR, yAtEdgeR, '#3b82f6', false, revealX);
+      }
+      if (state.rayOn[3]){
+        const slope = (axisY - objTopY)/(lensX - objX);
+        const yR = objTopY + slope*(edgeR - objX);
+        const revealX = objX + state.rayReveal[3]*(edgeR-objX);
+        drawRaySeg(objX, objTopY, edgeR, yR, '#ef4444', false, revealX, 2);
+      }
+      updateInfo(p, Infinity, f, NaN, false, true);
+    }
+
+    // object arrow (drawn last, on top)
+    drawArrow(objX, objTopY, objBaseY, '#38bdf8', false);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('物體', objX, objBaseY+30);
+
+    // hint box
+    if (nearF && state.lensType==='convex'){
+      hintBox.style.display = 'block';
+      hintBox.textContent = img.infinite ? '⚠ 物體位於焦點上，成像於無窮遠處' : '接近焦點：成像逐漸移向無窮遠';
+    } else {
+      hintBox.style.display = 'none';
+    }
+
+    updateLegend();
+  }
+
+  function drawSeg(x1,y1,x2,y2,color,dashed,width){
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 2.5;
+    if (dashed) ctx.setLineDash([7,5]);
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // Clips a ray segment to how far the "grow from the object, rightward" reveal
+  // sweep has reached. Segments that run left-to-right (x2>=x1, the normal
+  // propagation direction) are trimmed proportionally; segments that run
+  // right-to-left (the dashed virtual-image back-extensions, which start at the
+  // lens and point back toward the image) simply appear once the sweep reaches
+  // their starting point at the lens.
+  function clipSegByReveal(x1,y1,x2,y2,revealX){
+    if (x2 >= x1){
+      if (revealX <= x1) return null;
+      if (revealX >= x2) return [x1,y1,x2,y2];
+      const t = (revealX-x1)/(x2-x1);
+      return [x1,y1, x1+(x2-x1)*t, y1+(y2-y1)*t];
+    } else {
+      if (revealX >= x1) return [x1,y1,x2,y2];
+      return null;
+    }
+  }
+
+  // Draws a ray segment clipped to its reveal progress, plus small direction
+  // arrows spaced along whatever portion is currently visible.
+  function drawRaySeg(x1,y1,x2,y2,color,dashed,revealX,width){
+    const clipped = clipSegByReveal(x1,y1,x2,y2,revealX);
+    if (!clipped) return;
+    const [cx1,cy1,cx2,cy2] = clipped;
+    drawSeg(cx1,cy1,cx2,cy2,color,dashed,width);
+    if (!dashed) drawArrowsAlong(cx1,cy1,cx2,cy2,color);
+  }
+
+  function drawArrowsAlong(x1,y1,x2,y2,color){
+    const dx = x2-x1, dy = y2-y1;
+    const len = Math.hypot(dx,dy);
+    if (len < 46) return;
+    const spacing = 72;
+    const ux = dx/len, uy = dy/len;
+    const perpX = -uy, perpY = ux;
+    const size = 7, half = 4.2;
+    ctx.save();
+    ctx.fillStyle = color;
+    for (let d = spacing*0.6; d < len; d += spacing){
+      const px = x1+ux*d, py = y1+uy*d;
+      const tipX = px+ux*size*0.6, tipY = py+uy*size*0.6;
+      const baseX = px-ux*size*0.6, baseY = py-uy*size*0.6;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(baseX+perpX*half, baseY+perpY*half);
+      ctx.lineTo(baseX-perpX*half, baseY-perpY*half);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function fmt(n){
+    if (!isFinite(n)) return '∞';
+    return (Math.round(n*10)/10).toFixed(1);
+  }
+
+  function updateInfo(p,q,f,m,virtual,infinite){
+    let natureHtml;
+    if (infinite){
+      natureHtml = '成像於無窮遠處（不成像）';
+    } else {
+      const upright = m>0;
+      const size = Math.abs(m)>1 ? '放大' : (Math.abs(m)<1 ? '縮小' : '等大');
+      const real = q>0 ? '實像' : '虛像';
+      natureHtml = `${upright?'正立':'倒立'}‧${size}‧${real}`;
+    }
+    infoBox.innerHTML = `
+      <div class="row"><span class="label">透鏡種類</span><span class="val">${state.lensType==='convex'?'凸透鏡':'凹透鏡'}</span></div>
+      <div class="row"><span class="label">焦距 f</span><span class="val">${fmt(Math.abs(f))}</span></div>
+      <div class="row"><span class="label">物距 p</span><span class="val">${fmt(p)}</span></div>
+      <div class="row"><span class="label">像距 q</span><span class="val">${infinite?'∞':fmt(q)}</span></div>
+      <div class="row"><span class="label">放大率 m</span><span class="val">${infinite?'—':fmt(m)}</span></div>
+      <div class="nature">${natureHtml}</div>
+    `;
+  }
+
+  function updateLegend(){
+    legendBox.innerHTML =
+      (state.rayOn[1] ? '<span style="background:#3b82f622;color:#3b82f6">① 平行軸→焦點</span>' : '') +
+      (state.rayOn[2] ? '<br><span style="background:#22c55e22;color:#22c55e">② 過焦點→平行軸</span>' : '') +
+      (state.rayOn[3] ? '<br><span style="background:#ef444422;color:#ef4444">③ 過鏡心 不偏折</span>' : '');
+  }
+
+  // ---------- animation (object drifting in from far away) ----------
+  let animId = null;
+  function startAnimate(){
+    state.animating = true;
+    btnAnimate.textContent = '⏸ 停止移動';
+    btnAnimate.classList.add('running');
+    const startP = Math.min(MAX_P_DRAG, (W/PPU)/2 + 160);
+    state.p = startP;
+    const step = ()=>{
+      if (!state.animating) return;
+      const f = state.fMag;
+      let speedFactor = 1;
+      if (state.lensType==='convex'){
+        const dist = Math.abs(state.p - f);
+        const zone = f*SLOWZONE_RATIO;
+        if (dist < zone){
+          speedFactor = 0.06 + 0.94*(dist/zone);
         }
+      }
+      const baseSpeed = 1.6; // units per frame at full speed
+      state.p -= baseSpeed*speedFactor;
+      if (state.p <= MIN_P){
+        state.p = MIN_P;
+        stopAnimate();
+        draw();
+        return;
+      }
+      draw();
+      animId = requestAnimationFrame(step);
+    };
+    animId = requestAnimationFrame(step);
+  }
+  function stopAnimate(){
+    state.animating = false;
+    btnAnimate.textContent = '▶ 物體由遠處緩慢移入';
+    btnAnimate.classList.remove('running');
+    if (animId) cancelAnimationFrame(animId);
+    animId = null;
+  }
 
-        function toggleRays() {
-            state.showRays = document.getElementById('toggle-rays').checked;
-            draw();
-        }
+  // ---------- ray reveal animation (grows from the object, rightward, when switched on) ----------
+  function easeOutCubic(t){ return 1-Math.pow(1-t,3); }
+  function animateRayReveal(idx){
+    const duration = 1300;
+    const start = performance.now();
+    function step(now){
+      if (!state.rayOn[idx]) return; // aborted if toggled off mid-animation
+      const t = Math.min(1, (now-start)/duration);
+      state.rayReveal[idx] = easeOutCubic(t);
+      draw();
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function toggleRay(idx, btn){
+    state.rayOn[idx] = !state.rayOn[idx];
+    btn.classList.toggle('active');
+    if (state.rayOn[idx]){
+      state.rayReveal[idx] = 0;
+      animateRayReveal(idx);
+    }
+    draw();
+  }
 
-        function resetObject() {
-            state.objX = Math.abs(state.f) * 2;
-            draw();
-        }
+  // ---------- UI wiring ----------
+  const btnConvex = document.getElementById('btnConvex');
+  const btnConcave = document.getElementById('btnConcave');
+  const fSlider = document.getElementById('fSlider');
+  const fVal = document.getElementById('fVal');
+  const btnRay1 = document.getElementById('btnRay1');
+  const btnRay2 = document.getElementById('btnRay2');
+  const btnRay3 = document.getElementById('btnRay3');
+  const btnAnimate = document.getElementById('btnAnimate');
+  const btnReset = document.getElementById('btnReset');
 
-        // --- 繪圖核心 ---
+  btnConvex.addEventListener('click', ()=>{
+    state.lensType='convex';
+    btnConvex.classList.add('active');
+    btnConcave.classList.remove('active');
+    draw();
+  });
+  btnConcave.addEventListener('click', ()=>{
+    state.lensType='concave';
+    btnConcave.classList.add('active');
+    btnConvex.classList.remove('active');
+    draw();
+  });
+  fSlider.addEventListener('input', ()=>{
+    state.fMag = parseFloat(fSlider.value);
+    fVal.textContent = state.fMag;
+    draw();
+  });
+  btnRay1.addEventListener('click', ()=> toggleRay(1, btnRay1));
+  btnRay2.addEventListener('click', ()=> toggleRay(2, btnRay2));
+  btnRay3.addEventListener('click', ()=> toggleRay(3, btnRay3));
+  btnAnimate.addEventListener('click', ()=>{
+    if (state.animating) stopAnimate(); else startAnimate();
+  });
+  btnReset.addEventListener('click', ()=>{
+    stopAnimate();
+    state.lensType='convex';
+    state.fMag=90; fSlider.value=90; fVal.textContent=90;
+    state.p=220;
+    state.objH=OBJ_H_DEFAULT;
+    state.lensHalfH=120;
+    state.rayOn={1:false,2:false,3:false};
+    state.rayReveal={1:0,2:0,3:0};
+    btnConvex.classList.add('active'); btnConcave.classList.remove('active');
+    [btnRay1,btnRay2,btnRay3].forEach(b=>b.classList.remove('active'));
+    draw();
+  });
 
-        function draw() {
-            ctx.clearRect(0, 0, state.canvasWidth, state.canvasHeight);
-            
-            const { originX, originY, f, objX, zoomScale } = state;
-            const p = objX;
-            
-            // 繪圖時使用的尺寸 (隨 zoomScale 變化)
-            const currentObjHeight = BASE_OBJECT_HEIGHT * zoomScale;
-            
-            drawGrid();
-            drawLens();
-            drawFocusPoints();
+  // ---------- pointer interaction on canvas ----------
+  function getPos(evt){
+    const rect = canvas.getBoundingClientRect();
+    const cx = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
+    const cy = (evt.touches ? evt.touches[0].clientY : evt.clientY) - rect.top;
+    return {x:cx, y:cy};
+  }
 
-            let q = Infinity;
-            let m = 0;
-            
-            // 處理 p = |f| 的情況
-            if (Math.abs(p - Math.abs(f)) < 1) { 
-                q = Infinity; 
-            } else {
-                // q = pf / (p-f)
-                q = (p * f) / (p - f);
-                m = -q / p;
-            }
+  // Dragging the arrowhead changes the object's height; dragging the shaft
+  // (the line below the head) changes its distance from the lens.
+  function hitTestObjectHead(pos){
+    const objX = xAt(-state.p);
+    const objTopY = axisY - state.objH;
+    return Math.abs(pos.x-objX) < 15 && pos.y >= objTopY-12 && pos.y <= objTopY+22;
+  }
+  function hitTestObjectShaft(pos){
+    const objX = xAt(-state.p);
+    const objTopY = axisY - state.objH;
+    return Math.abs(pos.x-objX) < 10 && pos.y > objTopY+22 && pos.y <= axisY+10;
+  }
+  function hitTestObject(pos){
+    return hitTestObjectHead(pos) || hitTestObjectShaft(pos);
+  }
+  function hitTestLensHandle(pos){
+    const top = axisY - state.lensHalfH, bot = axisY + state.lensHalfH;
+    if (Math.abs(pos.x-lensX)<14 && Math.abs(pos.y-top)<14) return 'top';
+    if (Math.abs(pos.x-lensX)<14 && Math.abs(pos.y-bot)<14) return 'bot';
+    return null;
+  }
 
-            // 物體頂端座標
-            const objTipY = originY - currentObjHeight;
-            // 繪製物體
-            // arrowScale 用於線條粗細
-            drawArrow(originX - p, originY, originX - p, objTipY, '#22d3ee', 4 * Math.sqrt(zoomScale), '物 (Object)');
+  canvas.addEventListener('mousedown', (e)=>{
+    const pos = getPos(e);
+    if (hitTestLensHandle(pos)){
+      state.dragging = 'lens';
+      stopAnimate();
+    } else if (hitTestObjectHead(pos)){
+      state.dragging = 'objectHead';   // changes height
+      stopAnimate();
+    } else if (hitTestObjectShaft(pos)){
+      state.dragging = 'objectShaft';  // changes distance from lens
+      stopAnimate();
+    }
+    if (state.dragging) canvas.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mousemove', (e)=>{
+    if (!state.dragging) return;
+    const pos = getPos(e);
+    if (state.dragging === 'objectShaft'){
+      let p = (lensX - pos.x)/PPU;
+      p = Math.max(MIN_P, Math.min(MAX_P_DRAG, p));
+      state.p = p;
+      draw();
+    } else if (state.dragging === 'objectHead'){
+      let objH = axisY - pos.y;
+      objH = Math.max(OBJ_H_MIN, Math.min(OBJ_H_MAX, objH));
+      state.objH = objH;
+      draw();
+    } else if (state.dragging === 'lens'){
+      let hh = Math.abs(pos.y - axisY);
+      hh = Math.max(40, Math.min(260, hh));
+      state.lensHalfH = hh;
+      draw();
+    }
+  });
+  window.addEventListener('mouseup', ()=>{
+    state.dragging = null;
+    canvas.style.cursor = 'default';
+  });
+  // hover feedback: arrowhead -> vertical resize cursor (height), shaft -> horizontal
+  // move cursor (distance), lens handles -> grab hand
+  canvas.addEventListener('mousemove', (e)=>{
+    if (state.dragging) return; // drag already forces 'grabbing'
+    const pos = getPos(e);
+    if (hitTestObjectHead(pos)) canvas.style.cursor = 'ns-resize';
+    else if (hitTestObjectShaft(pos)) canvas.style.cursor = 'ew-resize';
+    else if (hitTestLensHandle(pos)) canvas.style.cursor = 'grab';
+    else canvas.style.cursor = 'default';
+  });
+  canvas.addEventListener('mouseleave', ()=>{
+    if (!state.dragging) canvas.style.cursor = 'default';
+  });
 
-            // 計算像高
-            const imgHeight = Math.abs(currentObjHeight * m);
-            const isReal = q > 0; 
-            const isInverted = m < 0; 
-            
-            let imgTipY;
-            if (isFinite(q)) {
-                imgTipY = isInverted ? originY + imgHeight : originY - imgHeight;
-            }
+  canvas.addEventListener('touchstart', (e)=>{
+    const pos = getPos(e);
+    if (hitTestLensHandle(pos)){ state.dragging='lens'; stopAnimate(); }
+    else if (hitTestObjectHead(pos)){ state.dragging='objectHead'; stopAnimate(); }
+    else if (hitTestObjectShaft(pos)){ state.dragging='objectShaft'; stopAnimate(); }
+  }, {passive:true});
+  canvas.addEventListener('touchmove', (e)=>{
+    if (!state.dragging) return;
+    const pos = getPos(e);
+    if (state.dragging==='objectShaft'){
+      let p=(lensX-pos.x)/PPU;
+      p=Math.max(MIN_P, Math.min(MAX_P_DRAG,p));
+      state.p=p; draw();
+    } else if (state.dragging==='objectHead'){
+      let objH = axisY - pos.y;
+      objH = Math.max(OBJ_H_MIN, Math.min(OBJ_H_MAX, objH));
+      state.objH = objH;
+      draw();
+    } else if (state.dragging==='lens'){
+      let hh=Math.abs(pos.y-axisY);
+      hh=Math.max(40,Math.min(260,hh));
+      state.lensHalfH=hh; draw();
+    }
+  }, {passive:true});
+  canvas.addEventListener('touchend', ()=>{ state.dragging=null; });
 
-            if (!isFinite(q)) {
-                drawInfinityHint();
-            } else {
-                const imgX = originX + q;
-                const boundaryLeft = -50;
-                const boundaryRight = state.canvasWidth + 50;
-
-                if (imgX > boundaryRight || imgX < boundaryLeft) {
-                    drawOffScreenHint(imgX, isReal, isInverted);
-                } else {
-                    drawArrow(imgX, originY, imgX, imgTipY, '#f472b6', 4 * Math.sqrt(zoomScale), '像 (Image)', !isReal);
-                }
-            }
-
-            // 繪製光路徑
-            if (state.showRays && isFinite(q)) {
-                drawRayDiagram(p, q, objTipY, imgTipY);
-            }
-
-            updateUI(p, q, m);
-        }
-
-        function drawGrid() {
-            ctx.beginPath();
-            ctx.strokeStyle = '#475569'; // slate-600
-            ctx.lineWidth = 1;
-            
-            // 主軸
-            ctx.moveTo(0, state.originY);
-            ctx.lineTo(state.canvasWidth, state.originY);
-            ctx.stroke();
-
-            // 刻度
-            ctx.fillStyle = '#94a3b8'; // slate-400
-            ctx.textAlign = 'center';
-            // 字體保持上次需求 (25px)
-            ctx.font = '25px monospace';
-            
-            const unit = Math.abs(state.f);
-            
-            // 根據縮放調整刻度數量，避免太密或太疏
-            // 凸透鏡顯示左右，凹透鏡主要顯示左邊
-            let startI = -6; 
-            let endI = 6;
-            if (state.mode === 'concave') {
-                startI = -4; // 左邊多一點
-                endI = 2;    // 右邊少一點
-            }
-
-            for (let i = startI; i <= endI; i++) {
-                if (i === 0) continue;
-                const x = state.originX + i * unit;
-                
-                // 畫刻度線
-                ctx.beginPath();
-                ctx.moveTo(x, state.originY - 8);
-                ctx.lineTo(x, state.originY + 8);
-                ctx.stroke();
-                
-                // 畫文字
-                let label = "";
-                if (Math.abs(i) === 1) label = i > 0 ? "F'" : "F";
-                if (Math.abs(i) === 2) label = i > 0 ? "2F'" : "2F";
-                
-                if (label) {
-                    ctx.fillText(label, x, state.originY + 35); // Y位移也要配合字體調整
-                }
-            }
-        }
-
-        function drawLens() {
-            const { originX, originY, zoomScale } = state;
-            
-            // [修改2] 凹透鏡寬度減半 (Base width * 0.5)
-            const widthMultiplier = state.mode === 'concave' ? 0.5 : 1.0;
-            const lensW = BASE_LENS_WIDTH * zoomScale * widthMultiplier;
-            const lensH = BASE_LENS_HEIGHT * zoomScale;
-
-            if (state.mode === 'convex') {
-                // 凸透鏡 (標準)
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 2;
-                
-                ctx.beginPath();
-                ctx.ellipse(originX, originY, lensW, lensH/2, 0, 0, 2 * Math.PI);
-                ctx.fill();
-                ctx.stroke();
-                
-                drawArrowHead(originX, originY - lensH/2, -Math.PI/2, 8 * zoomScale, '#38bdf8');
-                drawArrowHead(originX, originY + lensH/2, Math.PI/2, 8 * zoomScale, '#38bdf8');
-            } else {
-                // 凹透鏡
-                // 繪製更明顯的雙凹形狀
-                const curveDepth = lensW * 1.5; // 內縮深度
-                const edgeW = lensW * 2;        // 邊緣寬度
-
-                ctx.strokeStyle = '#22d3ee'; // 更亮的青色
-                ctx.fillStyle = 'rgba(34, 211, 238, 0.15)';
-                ctx.lineWidth = 4; // 線條加粗
-
-                ctx.beginPath();
-                // 左弧線 (向內凹)
-                ctx.moveTo(originX - edgeW, originY - lensH/2);
-                ctx.quadraticCurveTo(originX - curveDepth * 0.2, originY, originX - edgeW, originY + lensH/2);
-                // 下底
-                ctx.lineTo(originX + edgeW, originY + lensH/2);
-                // 右弧線 (向內凹)
-                ctx.quadraticCurveTo(originX + curveDepth * 0.2, originY, originX + edgeW, originY - lensH/2);
-                // 上底
-                ctx.lineTo(originX - edgeW, originY - lensH/2);
-                ctx.closePath();
-                
-                ctx.fill();
-                ctx.stroke();
-
-                // 畫中心軸線輔助
-                ctx.beginPath();
-                ctx.moveTo(originX, originY - lensH/2);
-                ctx.lineTo(originX, originY + lensH/2);
-                ctx.lineWidth = 1;
-                ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
-                ctx.stroke();
-
-                // 畫箭頭符號 (反向)
-                drawArrowHead(originX, originY - lensH/2 + 15, Math.PI/2, 12 * zoomScale, '#22d3ee');
-                drawArrowHead(originX, originY + lensH/2 - 15, -Math.PI/2, 12 * zoomScale, '#22d3ee');
-            }
-            
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '16px sans-serif';
-            ctx.fillText("O", originX + 15, originY + 20);
-        }
-
-        function drawFocusPoints() {
-            const { originX, originY, f, zoomScale } = state;
-            const fAbs = Math.abs(f);
-            
-            ctx.fillStyle = '#fb7185'; // Rose-400
-            const r = 4 * Math.sqrt(zoomScale); // 焦點點也稍微放大
-
-            ctx.beginPath();
-            ctx.arc(originX - fAbs, originY, r, 0, 2*Math.PI);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(originX + fAbs, originY, r, 0, 2*Math.PI);
-            ctx.fill();
-        }
-
-        function drawArrow(x1, y1, x2, y2, color, width, label, isDashed = false) {
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.lineWidth = width;
-            if (isDashed) ctx.setLineDash([8, 6]); // 虛線也放大間距
-            else ctx.setLineDash([]);
-            
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            const angle = Math.atan2(y2 - y1, x2 - x1);
-            drawArrowHead(x2, y2, angle, width * 3, color);
-
-            if (label) {
-                ctx.fillStyle = color;
-                
-                // [修改1] 第1分頁(convex)字體放大為2倍 (28px base)
-                // 凹透鏡(concave)因已有 zoomScale=1.8，為避免過大，我們維持原本的基礎 (14px)
-                const baseFontSize = state.mode === 'convex' ? 28 : 14;
-                ctx.font = `bold ${baseFontSize * state.zoomScale}px sans-serif`;
-                
-                ctx.fillText(label, x2 - 20, y2 < y1 ? y2 - 15 : y2 + 30);
-            }
-        }
-
-        function drawArrowHead(x, y, angle, size, color) {
-            ctx.beginPath();
-            ctx.fillStyle = color;
-            ctx.moveTo(x, y);
-            ctx.lineTo(x - size * Math.cos(angle - Math.PI / 6), y - size * Math.sin(angle - Math.PI / 6));
-            ctx.lineTo(x - size * Math.cos(angle + Math.PI / 6), y - size * Math.sin(angle + Math.PI / 6));
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        function drawInfinityHint() {
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '24px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText("成像於無窮遠處 (平行光)", state.originX - state.f, state.originY - 80);
-        }
-
-        function drawOffScreenHint(imgX, isReal, isInverted) {
-            const { originX, originY, canvasWidth } = state;
-            const isRight = imgX > originX;
-            const xPos = isRight ? canvasWidth - 60 : 60;
-            
-            ctx.fillStyle = 'rgba(244, 114, 182, 0.7)';
-            ctx.textAlign = 'center';
-            ctx.font = '16px sans-serif';
-            ctx.fillText(isRight ? "像在遠處 ->" : "<- 像在遠處", xPos, originY - 30);
-            
-            const miniH = 30;
-            const tipY = isInverted ? originY + miniH : originY - miniH;
-            drawArrow(xPos, originY, xPos, tipY, 'rgba(244, 114, 182, 0.7)', 3, '', !isReal);
-        }
-
-        function drawRayDiagram(p, q, objTipY, imgTipY) {
-            const { originX, originY, f } = state;
-            const objTipX = originX - p;
-            const imgX = originX + q;
-
-            // 顏色定義
-            const cRay1 = '#facc15'; // Yellow
-            const cRay2 = '#4ade80'; // Green
-            const cRay3 = '#c084fc'; // Purple
-
-            ctx.lineWidth = 2; // 光線加粗一點
-
-            // ==========================================
-            // 光線 1: 平行主軸入射 -> 通過/發散自 對側焦點
-            // ==========================================
-            drawRaySegment(objTipX, objTipY, originX, objTipY, cRay1);
-            
-            if (state.mode === 'convex') {
-                drawExtendedRay(originX, objTipY, originX + f, originY, cRay1);
-                if (q < 0) {
-                    drawDashedLine(originX, objTipY, imgX, imgTipY, cRay1);
-                }
-            } else {
-                // 凹透鏡: 虛焦點在左 (originX + f, f < 0)
-                const targetFX = originX + f; 
-                drawExtendedRay(originX, objTipY, 3000, objTipY + (objTipY - originY) * (3000 / Math.abs(f)), cRay1);
-                drawDashedLine(originX, objTipY, imgX, imgTipY, cRay1);
-            }
-
-            // ==========================================
-            // 光線 2: 通過光心 (直進)
-            // ==========================================
-            drawRaySegment(objTipX, objTipY, originX, originY, cRay2);
-            drawExtendedRay(originX, originY, originX + (originX - objTipX), originY + (originY - objTipY), cRay2);
-            if (q < 0) {
-                drawDashedLine(originX, originY, imgX, imgTipY, cRay2);
-            }
-
-            // ==========================================
-            // 光線 3: 通過/瞄準 同側焦點 -> 平行出射
-            // ==========================================
-            if (state.mode === 'convex') {
-                const fxLeft = originX - f;
-                const slope = (originY - objTipY) / (fxLeft - objTipX);
-                const lensIntersectY = originY + slope * (originX - fxLeft);
-
-                drawRaySegment(objTipX, objTipY, originX, lensIntersectY, cRay3);
-                drawRaySegment(originX, lensIntersectY, state.canvasWidth, lensIntersectY, cRay3);
-                
-                if (q < 0) {
-                    drawDashedLine(originX, lensIntersectY, -2000, lensIntersectY, cRay3);
-                }
-                if (p < f) {
-                    drawDashedLine(objTipX, objTipY, fxLeft, originY, cRay3);
-                }
-
-            } else {
-                // 凹透鏡
-                const fxRight = originX - f; // f<0 -> fxRight > originX
-                const slope = (originY - objTipY) / (fxRight - objTipX);
-                const lensIntersectY = objTipY + slope * (originX - objTipX);
-
-                drawRaySegment(objTipX, objTipY, originX, lensIntersectY, cRay3);
-                drawDashedLine(originX, lensIntersectY, fxRight, originY, cRay3);
-                
-                drawRaySegment(originX, lensIntersectY, state.canvasWidth, lensIntersectY, cRay3);
-                // 這裡要往左延伸到無窮遠
-                drawDashedLine(originX, lensIntersectY, -2000, lensIntersectY, cRay3);
-            }
-        }
-
-        function drawRaySegment(x1, y1, x2, y2, color) {
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.setLineDash([]);
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-        }
-
-        function drawExtendedRay(x1, y1, x2, y2, color) {
-            const dx = x2 - x1;
-            const dy = y2 - y1;
-            const scale = 200; 
-            drawRaySegment(x1, y1, x1 + dx * scale, y1 + dy * scale, color);
-        }
-
-        function drawDashedLine(x1, y1, x2, y2, color) {
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.setLineDash([8, 6]);
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-        }
-
-        function updateUI(p, q, m) {
-            
-            const fAbs = Math.abs(state.f);
-            const pRatio = (p / fAbs).toFixed(2);
-            const qRatio = isFinite(q) ? (Math.abs(q) / fAbs).toFixed(2) : '∞';
-
-            document.getElementById('data-p').innerHTML = `${p} px <span class="text-[10px] text-slate-500">(${pRatio}f)</span>`;
-            document.getElementById('data-q').innerHTML = isFinite(q) ? `${Math.round(q)} px <span class="text-[10px] text-slate-500">(${qRatio}f)</span>` : '∞';
-            document.getElementById('data-m').innerText = isFinite(m) ? m.toFixed(2) + 'x' : '∞';
-
-            const statusEl = document.getElementById('img-status');
-            
-            if (!isFinite(q)) {
-                statusEl.innerHTML = `<span class="text-purple-400 font-bold">不成像 (平行光)</span>`;
-                statusEl.classList.remove('hidden');
-                return;
-            }
-
-            let typeText = "";
-            let colorClass = "";
-
-            if (q > 0) {
-                typeText += "倒立 · 實像";
-                colorClass = "text-pink-400";
-            } else {
-                typeText += "正立 · 虛像";
-                colorClass = "text-pink-400"; 
-            }
-
-            const absM = Math.abs(m);
-            if (Math.abs(absM - 1) < 0.05) typeText += " · 等大";
-            else if (absM > 1) typeText += " · 放大";
-            else typeText += " · 縮小";
-
-            statusEl.innerHTML = `<span class="${colorClass} font-bold">${typeText}</span>`;
-            statusEl.classList.remove('hidden');
-        }
-
-        init();
-
-    </script>
+  // ---------- init ----------
+  resize();
+})();
+</script>
 </body>
 </html>
