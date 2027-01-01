@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>點光源通過透鏡的照光面積</title>
+<style>
+:root{--panel:#10141b;--line:#262d38;--txt:#e6e9ef;--muted:#8b95a5;--acc:#ffd23f;--red:#ff5a5a;--blue:#4da3ff;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--txt);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow:hidden}
+#app{display:flex;height:100vh;height:100dvh}
+#stage{position:relative;flex:1;min-width:0;background:#000}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#panel{width:340px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 24px}
+h1{font-size:18px;margin:0 0 4px;color:var(--acc)}
+.sub{font-size:12px;color:var(--muted);margin-bottom:10px}
+.sec{border-top:1px solid var(--line);padding:10px 0 6px}
+.sec h2{font-size:13px;color:var(--muted);margin:0 0 8px;font-weight:600;letter-spacing:.05em}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1}
+button{background:#1c2330;color:var(--txt);border:1px solid #333c4a;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+button:hover{border-color:#5a6578}
+button.on{background:#ffd23f;color:#111;border-color:#ffd23f;font-weight:700}
+.row{margin:6px 0 10px}
+.row .lab{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.row .lab b{color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#ffd23f}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0;cursor:pointer}
+.chk input{accent-color:#ffd23f;width:16px;height:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:4px 2px;border-bottom:1px dashed #232a35}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+.big td:last-child{color:var(--acc);font-weight:700;font-size:15px}
+.warn{color:#ff9f43;font-size:12px;margin-top:6px;min-height:1em}
+.presets{display:grid;grid-template-columns:1fr;gap:6px}
+.presets button{text-align:left}
+.credit{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+/* 畫布上的浮動元件 */
+#topbar{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#topbar button{background:rgba(20,26,36,.85);backdrop-filter:blur(4px)}
+#btnExplain{background:rgba(255,210,63,.15);border-color:#ffd23f;color:#ffd23f;font-weight:700}
+#btnExplain.on{background:#ffd23f;color:#111}
+#hint{position:absolute;left:10px;top:10px;font-size:12px;color:#7a8494;pointer-events:none;max-width:45%}
+#explain{position:absolute;left:10px;bottom:10px;max-width:min(470px,62%);background:rgba(12,16,24,.88);border:1px solid #2d3644;border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.65;display:none;backdrop-filter:blur(4px)}
+#explain .t{color:var(--acc);font-weight:700;margin-bottom:2px}
+#explain .r{color:var(--red)} #explain .b{color:var(--blue)}
+#explain .m{font-family:"Cambria Math","Times New Roman",serif;font-style:italic}
+@media (max-width:768px){
+  #app{flex-direction:column}
+  #stage{flex:none;height:56vh;height:56dvh}
+  #panel{width:100%;flex:1;border-left:none;border-top:1px solid var(--line)}
+  #hint{display:none}
+  #topbar{left:8px;right:8px;top:8px;justify-content:flex-start}
+  #topbar button{padding:6px 8px;font-size:12px}
+  #explain{position:static;max-width:none;margin:0 0 12px;font-size:12.5px;line-height:1.55;padding:8px 10px}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="hint">拖曳「點光源、透鏡、光屏」可沿主軸移動；拖曳空白處旋轉視角、滾輪縮放</div>
+    <div id="topbar">
+      <button id="btnExplain">說明（相似形）</button>
+      <button id="btn3d">3D 視角</button>
+      <button id="btnSide">側視圖</button>
+      <button id="btnFit">重新置中</button>
+    </div>
+    <div id="explain"></div>
+  </div>
+  <div id="panel">
+    <h1>點光源通過透鏡的照光面積</h1>
+    <div class="sub">單位：cm　成像公式 1/p + 1/q = 1/f</div>
+
+    <div class="sec">
+      <h2>透鏡</h2>
+      <div class="seg">
+        <button id="tConvex" class="on">凸透鏡</button>
+        <button id="tConcave">凹透鏡</button>
+      </div>
+      <div class="row"><div class="lab">焦距 f<b id="vF"></b></div>
+        <input type="range" id="sF" min="5" max="30" step="0.5" value="10"></div>
+      <div class="row"><div class="lab">透鏡半徑 R<b id="vR"></b></div>
+        <input type="range" id="sR" min="2" max="8" step="0.5" value="5"></div>
+    </div>
+
+    <div class="sec">
+      <h2>位置（主軸座標 x）</h2>
+      <div class="row"><div class="lab">點光源<b id="vXs"></b></div>
+        <input type="range" id="sXs" min="-90" max="38" step="0.5" value="-15"></div>
+      <div class="row"><div class="lab">透鏡<b id="vXl"></b></div>
+        <input type="range" id="sXl" min="-40" max="40" step="0.5" value="0"></div>
+      <div class="row" id="rowXp"><div class="lab">光屏<b id="vXp"></b></div>
+        <input type="range" id="sXp" min="-38" max="110" step="0.5" value="18"></div>
+      <div class="row" id="rowL"><div class="lab">光屏邊長（正方形）<b id="vL"></b></div>
+        <input type="range" id="sL" min="10" max="80" step="1" value="40"></div>
+    </div>
+
+    <div class="sec">
+      <h2>計算結果</h2>
+      <table>
+        <tr><td>物距 p（點光源－透鏡）</td><td id="oP"></td></tr>
+        <tr><td>像距 q</td><td id="oQ"></td></tr>
+        <tr><td>像的性質</td><td id="oImg"></td></tr>
+        <tr class="scr"><td>光屏與透鏡距離 d</td><td id="oD"></td></tr>
+        <tr class="scr"><td>照光半徑 r</td><td id="oR"></td></tr>
+        <tr class="big scr"><td>照光面積 A = πr²</td><td id="oA"></td></tr>
+        <tr id="rowSh"><td>透鏡陰影外半徑 R′</td><td id="oSh"></td></tr>
+      </table>
+      <div class="warn" id="warn"></div>
+    </div>
+
+    <div class="sec">
+      <h2>顯示</h2>
+      <label class="chk"><input type="checkbox" id="cScreen">光屏</label>
+      <label class="chk"><input type="checkbox" id="cCone">光錐（照光範圍）</label>
+      <label class="chk"><input type="checkbox" id="cRays" checked>邊緣光線與延長線</label>
+      <label class="chk"><input type="checkbox" id="cFocus" checked>焦點 F、2F</label>
+      <label class="chk"><input type="checkbox" id="cRuler" checked>主軸刻度</label>
+      <label class="chk" id="lbDirect"><input type="checkbox" id="cDirect">考慮未經透鏡的光（陰影區）</label>
+    </div>
+
+    <div class="sec">
+      <h2>講義情境</h2>
+      <div class="presets">
+        <button data-p="1">一(1) 凸透鏡成實像：光屏在實像前方</button>
+        <button data-p="2">一(2) 凸透鏡成實像：光屏在實像後方</button>
+        <button data-p="3">二(1) 凸透鏡成虛像</button>
+        <button data-p="4">二(2) 凹透鏡成虛像</button>
+        <button data-p="5">三　考慮未經透鏡的光</button>
+      </div>
+    </div>
+    <div class="credit">臺中二中 阿發老師 設計</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+
+// ===================== 狀態 =====================
+const S = {
+  type:'convex', f:10, R:5, xs:-15, xl:0, xp:18,
+  cone:false, rays:true, focus:true, ruler:true, direct:false, explain:false, screen:false, L:40
+};
+let H = 20;            // 光屏半寬（由光屏邊長滑桿控制，預設 40×40 cm）
+const GAP = 2;         // 物件最小間距
+
+// ===================== 場景 =====================
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 3000);
+camera.position.set(-40, 45, 110);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(10, 0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+dl.position.set(-30, 60, 80); scene.add(dl);
+
+// 光屏邊界裁切面（讓照光圓不超出光屏）
+const clipPlanes = [
+  new THREE.Plane(new THREE.Vector3(0,-1,0), H), new THREE.Plane(new THREE.Vector3(0,1,0), H),
+  new THREE.Plane(new THREE.Vector3(0,0,-1), H), new THREE.Plane(new THREE.Vector3(0,0,1), H)
+];
+
+// ===================== 共用材質 =====================
+const M = {
+  axis: new THREE.LineDashedMaterial({ color:0x6b7280, dashSize:1.2, gapSize:0.8 }),
+  tick: new THREE.LineBasicMaterial({ color:0x4b5563 }),
+  ray: new THREE.LineBasicMaterial({ color:0xffb020 }),
+  rayDash: new THREE.LineDashedMaterial({ color:0xffb020, dashSize:1, gapSize:0.8, transparent:true, opacity:0.9, depthTest:false }),
+  direct: new THREE.LineDashedMaterial({ color:0xd08a2a, dashSize:0.8, gapSize:0.8, transparent:true, opacity:0.75 }),
+  red: new LineMaterial({ color:0xff4d4d, linewidth:3, dashed:true, dashSize:1.1, gapSize:0.6, depthTest:false, transparent:true }),
+  blue: new LineMaterial({ color:0x3d9bff, linewidth:3, dashed:true, dashSize:1.1, gapSize:0.6, depthTest:false, transparent:true }),
+  dim: new THREE.LineBasicMaterial({ color:0xdfe6f0, depthTest:false }),
+  redFill: new THREE.MeshBasicMaterial({ color:0xff4d4d, transparent:true, opacity:0.16, side:THREE.DoubleSide, depthWrite:false }),
+  blueFill: new THREE.MeshBasicMaterial({ color:0x3d9bff, transparent:true, opacity:0.20, side:THREE.DoubleSide, depthWrite:false }),
+  cone1: new THREE.MeshBasicMaterial({ color:0xffe36a, transparent:true, opacity:0.17, side:THREE.DoubleSide, depthWrite:false }),
+  cone2: new THREE.MeshBasicMaterial({ color:0xffe36a, transparent:true, opacity:0.17, side:THREE.DoubleSide, depthWrite:false }),
+};
+
+// ===================== 文字標籤 =====================
+function makeLabel(text, color='#ffffff', size=2.2){
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent:true, depthTest:false }));
+  sp.renderOrder = 1000; sp.userData = { size };
+  setLabel(sp, text, color); scene.add(sp); return sp;
+}
+function setLabel(sp, text, color){
+  const u = sp.userData;
+  if (color) u.color = color;
+  if (u.text === text && u.drawnColor === u.color) return;
+  u.text = text; u.drawnColor = u.color;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = '600 44px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + 16, h = 60;
+  c.width = w; c.height = h;
+  g.font = font; g.textBaseline = 'middle'; g.textAlign = 'center';
+  g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(text, w/2, h/2);
+  g.fillStyle = u.color; g.fillText(text, w/2, h/2);
+  if (sp.material.map) sp.material.map.dispose();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;   // 避免窄字（F、r）縮小後變灰
+  sp.material.map = tex; sp.material.needsUpdate = true;
+  sp.scale.set(u.size * w / h, u.size, 1);
+}
+
+function glowTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,230,1)'); gr.addColorStop(0.2,'rgba(255,225,90,0.9)');
+  gr.addColorStop(0.5,'rgba(255,190,40,0.3)'); gr.addColorStop(1,'rgba(255,170,0,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const GLOW = glowTexture();
+
+// ===================== 主軸與刻度 =====================
+{
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-160,0,0), new THREE.Vector3(230,0,0)]);
+  const l = new THREE.Line(g, M.axis); l.computeLineDistances(); scene.add(l);
+}
+const rulerGroup = new THREE.Group(); scene.add(rulerGroup);
+{
+  const pts = [];
+  for (let x = -100; x <= 120; x += 5){
+    const h = x % 10 === 0 ? 0.7 : 0.35;
+    pts.push(new THREE.Vector3(x,-h,0), new THREE.Vector3(x,h,0));
+  }
+  rulerGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), M.tick));
+  for (let x = -100; x <= 120; x += 10){
+    const lb = makeLabel(String(x), '#5f6b7c', 1.3);
+    lb.position.set(x, -3.4, 0); scene.remove(lb); rulerGroup.add(lb);
+  }
+}
+
+// ===================== 點光源 =====================
+const source = new THREE.Group(); scene.add(source);
+source.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), new THREE.MeshBasicMaterial({ color:0xfff3b0 })));
+{ const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true }));
+  gl.scale.set(6,6,1); source.add(gl); }
+const sourcePick = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ visible:false }));
+source.add(sourcePick);
+const lbSource = makeLabel('點光源', '#ffe680', 2.2);
+
+// ===================== 透鏡 =====================
+const lensGroup = new THREE.Group(); scene.add(lensGroup);
+const lensMat = new THREE.MeshPhysicalMaterial({ color:0x9fdcff, transparent:true, opacity:0.32, roughness:0.08, metalness:0, side:THREE.DoubleSide, depthWrite:false });
+const rimMat = new THREE.MeshBasicMaterial({ color:0xbfe8ff });
+let lensMesh = null, lensRim = null, lensKey = '';
+function buildLens(){
+  const key = S.type + S.f + '_' + S.R;
+  if (key === lensKey) return; lensKey = key;
+  if (lensMesh){ lensGroup.remove(lensMesh, lensRim); lensMesh.geometry.dispose(); lensRim.geometry.dispose(); }
+  const R = S.R, N = 40, convex = S.type === 'convex';
+  const t0 = Math.min(0.6*R, Math.max(0.5, 1.2*R*R/S.f));
+  const half = rho => convex ? (0.25 + t0*(1 - (rho/R)**2))/2 : (0.35 + t0*(rho/R)**2)/2;
+  const pts = [];
+  for (let i = 0; i <= N; i++){ const rho = R*i/N; pts.push(new THREE.Vector2(rho, half(rho))); }
+  for (let i = N; i >= 0; i--){ const rho = R*i/N; pts.push(new THREE.Vector2(rho, -half(rho))); }
+  lensMesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 72), lensMat);
+  lensMesh.rotation.z = -Math.PI/2;
+  lensRim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.09, 8, 96), rimMat);
+  lensRim.rotation.y = Math.PI/2;
+  lensGroup.add(lensMesh, lensRim);
+}
+const lbLens = makeLabel('凸透鏡', '#bfe8ff', 2.2);
+
+// ===================== 光屏 =====================
+const screenGroup = new THREE.Group(); scene.add(screenGroup);
+const screenMat = new THREE.MeshStandardMaterial({ color:0x5b5f66, roughness:0.9 });
+const screenBox = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2*H, 2*H), screenMat);
+screenBox.position.x = 0.25; screenGroup.add(screenBox);
+const discGeo = new THREE.CircleGeometry(1, 128);
+function screenDisc(color, dx, opts={}){
+  const m = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color, side:THREE.DoubleSide, clippingPlanes:clipPlanes, ...opts }));
+  m.rotation.y = -Math.PI/2; m.position.x = dx; screenGroup.add(m); return m;
+}
+const directBase = new THREE.Mesh(new THREE.PlaneGeometry(2*H, 2*H), new THREE.MeshBasicMaterial({ color:0xc9b437, side:THREE.DoubleSide }));
+directBase.rotation.y = -Math.PI/2; directBase.position.x = -0.03; screenGroup.add(directBase);
+const shadowDisc = screenDisc(0x50545b, -0.06);
+const litDisc = screenDisc(0xfff04a, -0.09);
+const litDot = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true }));
+litDot.scale.set(3,3,1); litDot.position.x = -0.2; screenGroup.add(litDot);
+const lbScreen = makeLabel('光屏', '#d0d4da', 2.2);
+const lbLit = makeLabel('照光處', '#fff04a', 1.8);
+
+// ===================== 像 =====================
+const imageGroup = new THREE.Group(); scene.add(imageGroup);
+const imgReal = new THREE.Group(); imageGroup.add(imgReal);
+imgReal.add(new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 12), new THREE.MeshBasicMaterial({ color:0xffd27a })));
+{ const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, opacity:0.8 }));
+  gl.scale.set(4,4,1); imgReal.add(gl); }
+const imgVirtual = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshBasicMaterial({ color:0xd6a3ff, wireframe:true }));
+imageGroup.add(imgVirtual);
+const lbImage = makeLabel('實像', '#ffd27a', 2.0);
+
+// ===================== 焦點 =====================
+const focusGroup = new THREE.Group(); scene.add(focusGroup);
+const focusDots = [], focusLbs = [];
+for (const name of ['2F','F','F','2F']){
+  const d = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), new THREE.MeshBasicMaterial({ color:0xe5e7eb }));
+  focusGroup.add(d); focusDots.push(d);
+  const lb = makeLabel(name, '#cfd5de', 1.6); scene.remove(lb); focusGroup.add(lb); focusLbs.push(lb);
+}
+
+// ===================== 說明用標籤 =====================
+const lbExpR = makeLabel('R', '#ff6b6b', 1.9);
+const lbExpr = makeLabel('r', '#5aaeff', 1.9);
+const lbDimQ = makeLabel('', '#e5e7eb', 1.7);
+const lbDimD = makeLabel('', '#e5e7eb', 1.7);
+const lbExpI = makeLabel('', '#ffd27a', 1.6);
+
+// ===================== 動態幾何 =====================
+const dyn = new THREE.Group(); scene.add(dyn);
+function clearDyn(){
+  for (let i = dyn.children.length - 1; i >= 0; i--){
+    const o = dyn.children[i]; dyn.remove(o); o.geometry && o.geometry.dispose();
+  }
+}
+function line(pts, mat, order=0){
+  if (mat.isLineMaterial){
+    const g = new LineGeometry(); g.setPositions(pts.flatMap(p => [p[0], p[1], p[2] || 0]));
+    const l = new Line2(g, mat); l.computeLineDistances(); l.renderOrder = order; dyn.add(l); return l;
+  }
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)));
+  const l = new THREE.Line(g, mat); if (mat.isLineDashedMaterial) l.computeLineDistances();
+  l.renderOrder = order; dyn.add(l); return l;
+}
+function tri(a, b, c, mat){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([a[0],a[1],0, b[0],b[1],0, c[0],c[1],0], 3));
+  const m = new THREE.Mesh(g, mat); m.renderOrder = 5; dyn.add(m);
+}
+function frustum(x1, r1, x2, r2, mat){
+  const h = x2 - x1; if (h <= 1e-4) return;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(r2,0.001), Math.max(r1,0.001), h, 72, 1, true), mat);
+  m.rotation.z = -Math.PI/2; m.position.x = (x1 + x2)/2; dyn.add(m);
+}
+function dimLine(x1, x2, y, sp, text){
+  const a = Math.min(x1,x2), b = Math.max(x1,x2), t = 0.8, ah = 0.9;
+  line([[a,y],[b,y]], M.dim, 20);
+  line([[a,y-t],[a,y+t]], M.dim, 20); line([[b,y-t],[b,y+t]], M.dim, 20);
+  if (b - a > 2.5*ah){
+    line([[a+ah,y+ah*0.5],[a,y],[a+ah,y-ah*0.5]], M.dim, 20);
+    line([[b-ah,y+ah*0.5],[b,y],[b-ah,y-ah*0.5]], M.dim, 20);
+  }
+  setLabel(sp, text); sp.position.set((a+b)/2, y - 1.6, 0); sp.visible = true;
+}
+
+// ===================== 物理計算 =====================
+function compute(){
+  const p = S.xl - S.xs, d = S.xp - S.xl;
+  const f = S.type === 'convex' ? S.f : -S.f;
+  const parallel = Math.abs(p - f) < 1e-9;
+  const q = parallel ? Infinity : p*f/(p - f);
+  const xI = parallel ? NaN : S.xl + q;
+  const ratio = parallel ? 1 : (1 - d/q);        // y(屏)/R，含正負號
+  const r = Math.abs(S.R * ratio);
+  const Rsh = S.R * (p + d) / p;                   // 未經透鏡的直射光：透鏡陰影外緣
+  return { p, d, f, q, parallel, xI, ratio, r, A:Math.PI*r*r, Rsh, real: !parallel && q > 0 };
+}
+// 無光屏時的視角取景範圍：透鏡右方 50 cm（實像較遠時取到像後 25 cm），光錐半徑上限 20 cm
+function rayEnd(c){
+  const R = S.R, YMAX = 20;
+  let d = 50;
+  if (c.real) d = Math.max(d, c.q + 25);
+  if (!c.parallel){
+    const dLim = c.real ? c.q*(1 + YMAX/R) : (YMAX/R - 1)*Math.abs(c.q);
+    d = Math.min(d, dLim);
+  }
+  return Math.min(S.xl + d, 200);
+}
+const fmt = (v, n=2) => (Math.abs(v) < 5e-10 ? 0 : v).toFixed(n);
+const sgn = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v));
+
+// ===================== 更新畫面 =====================
+function update(){
+  buildLens();
+  const c = compute();
+  const R = S.R;
+
+  source.position.x = S.xs;
+  lbSource.position.set(S.xs, 3.2, 0);
+  lensGroup.position.x = S.xl;
+  setLabel(lbLens, S.type === 'convex' ? '凸透鏡' : '凹透鏡');
+  lbLens.position.set(S.xl, R + 2.6, 0);
+  H = S.L/2;
+  screenGroup.position.x = S.xp;
+  lbScreen.position.set(S.xp, H + 2.4, 0);
+  screenGroup.visible = S.screen; lbScreen.visible = S.screen;
+  clipPlanes.forEach(pl => pl.constant = H);
+  screenBox.scale.set(1, S.L/40, S.L/40); directBase.scale.set(S.L/40, S.L/40, 1);
+  const direct = S.direct && S.screen;
+
+  // 焦點
+  const fx = [S.xl - 2*S.f, S.xl - S.f, S.xl + S.f, S.xl + 2*S.f];
+  fx.forEach((x, i) => { focusDots[i].position.set(x, 0, 0); focusLbs[i].position.set(x, -1.7, 0); });
+  focusGroup.visible = S.focus;
+  rulerGroup.visible = S.ruler;
+
+  // 像
+  const showImg = !c.parallel && Math.abs(c.xI) < 1000;
+  imageGroup.visible = showImg; lbImage.visible = showImg;
+  if (showImg){
+    imageGroup.position.x = c.xI;
+    imgReal.visible = c.real; imgVirtual.visible = !c.real;
+    setLabel(lbImage, c.real ? '實像' : '虛像', c.real ? '#ffd27a' : '#d6a3ff');
+    lbImage.position.set(c.xI, 2.6, 0);
+  }
+
+  // 光屏照光區
+  litDisc.visible = c.r > 0.02;
+  litDisc.scale.set(Math.max(c.r, 0.001), Math.max(c.r, 0.001), 1);
+  litDot.visible = c.r <= 0.4;
+  directBase.visible = direct; shadowDisc.visible = direct;
+  shadowDisc.scale.set(c.Rsh, c.Rsh, 1);
+  const lr = Math.min(c.r, H);
+  lbLit.position.set(S.xp - 0.5, -Math.max(lr, 0.6) - 1.8, 0);
+  lbLit.visible = !S.explain && S.screen;
+
+  // 動態線條
+  clearDyn();
+  const yAt = x => c.parallel ? R : R * (1 - (x - S.xl)/c.q);
+  const xE = S.screen ? S.xp : S.xl + 600;          // 光線終點（無光屏時延伸到畫布外）
+  const dE = xE - S.xl, yP = yAt(xE), rE = Math.abs(yP);
+
+  if (S.cone){
+    frustum(S.xs, 0, S.xl, R, M.cone1);
+    if (c.real && c.q < dE){ frustum(S.xl, R, c.xI, 0, M.cone2); frustum(c.xI, 0, xE, rE, M.cone2); }
+    else frustum(S.xl, R, xE, rE, M.cone2);
+  }
+  if (S.rays){
+    for (const s of [1, -1]){
+      line([[S.xs,0],[S.xl,s*R]], M.ray, 3);
+      line([[S.xl,s*R],[xE,s*yP]], M.ray, 3);
+      if (c.real && c.q > dE) line([[xE,s*yP],[c.xI,0]], M.rayDash, 3);     // 實像在光屏後：延長線
+      if (!c.parallel && !c.real) line([[S.xl,s*R],[c.xI,0]], M.rayDash, 3); // 虛像：反向延長線
+    }
+    line([[S.xs,0],[xE,0]], M.ray, 3);
+  }
+  if (direct){
+    for (const s of [1, -1]) line([[S.xl, s*R],[S.xp, s*c.Rsh]], M.direct, 3);
+  }
+
+  // 相似形說明
+  [lbExpR, lbExpr, lbDimQ, lbDimD, lbExpI].forEach(l => l.visible = false);
+  if (S.explain){
+    const yd1 = -(Math.max(R, Math.min(c.r, H)) + 4.5);
+    const yd2 = yd1 - 4.2;
+    if (!c.parallel){
+      const I = [c.xI, 0], L = [S.xl, R], C = [S.xl, 0], Sp = [S.xp, c.r], P = [S.xp, 0];
+      tri(I, L, C, M.redFill);
+      line([I, L, C, I], M.red, 30);
+      lbExpR.visible = true; lbExpR.position.set(S.xl - 1.6, R/2, 0);
+      if (S.screen){
+        tri(I, Sp, P, M.blueFill);
+        line([I, Sp, P, I], M.blue, 31);
+        lbExpr.visible = true; lbExpr.position.set(S.xp + 1.6, Math.min(c.r, H)/2 + 0.2, 0);
+      }
+      dimLine(S.xl, c.xI, yd1, lbDimQ, `像距 |q| = ${fmt(Math.abs(c.q))}`);
+      lbExpI.visible = false;
+    } else if (S.screen){
+      // 平行光：直接以透鏡半徑與照光半徑對照
+      line([[S.xl,0],[S.xl,R]], M.red, 30); line([[S.xp,0],[S.xp,R]], M.blue, 31);
+      line([[S.xl,R],[S.xp,R]], M.red, 30);
+      lbExpR.visible = true; lbExpR.position.set(S.xl - 1.6, R/2, 0);
+      lbExpr.visible = true; lbExpr.position.set(S.xp + 1.6, R/2, 0);
+    }
+    if (S.screen) dimLine(S.xl, S.xp, c.parallel ? yd1 : yd2, lbDimD, `光屏與透鏡距離 d = ${fmt(c.d)}`);
+  }
+
+  screenMat.transparent = S.explain; screenMat.opacity = S.explain ? 0.45 : 1; screenMat.depthWrite = !S.explain;
+  M.cone1.opacity = M.cone2.opacity = S.explain ? 0.09 : 0.17;
+  updatePanel(c);
+  updateExplain(c);
+}
+
+// ===================== 面板 =====================
+const $ = id => document.getElementById(id);
+function updatePanel(c){
+  $('vF').textContent = (S.type === 'convex' ? '+' : '−') + S.f.toFixed(1) + ' cm';
+  $('vR').textContent = S.R.toFixed(1) + ' cm';
+  $('vXs').textContent = S.xs.toFixed(1); $('vXl').textContent = S.xl.toFixed(1); $('vXp').textContent = S.xp.toFixed(1);
+  $('sF').value = S.f; $('sR').value = S.R; $('sXs').value = S.xs; $('sXl').value = S.xl; $('sXp').value = S.xp;
+  $('tConvex').classList.toggle('on', S.type === 'convex');
+  $('tConcave').classList.toggle('on', S.type === 'concave');
+
+  $('oP').textContent = fmt(c.p) + ' cm';
+  $('oQ').textContent = c.parallel ? '∞' : sgn(c.q) + ' cm';
+  $('oImg').textContent = c.parallel ? '不成像（平行光）' : (c.real ? '實像（透鏡右側）' : '虛像（透鏡左側）');
+  $('oD').textContent = fmt(c.d) + ' cm';
+  $('oR').textContent = fmt(c.r) + ' cm';
+  $('oA').textContent = fmt(c.A) + ' cm²';
+  $('rowSh').style.display = (S.direct && S.screen) ? '' : 'none';
+  $('rowXp').style.display = S.screen ? '' : 'none';
+  $('rowL').style.display = S.screen ? '' : 'none';
+  $('vL').textContent = `${S.L} cm（${S.L*S.L} cm²）`; $('sL').value = S.L;
+  document.querySelectorAll('tr.scr').forEach(t => t.style.display = S.screen ? '' : 'none');
+  $('cDirect').disabled = !S.screen; $('lbDirect').style.opacity = S.screen ? 1 : 0.4;
+  $('cScreen').checked = S.screen;
+  $('oSh').textContent = fmt(c.Rsh) + ' cm';
+
+  let w = '';
+  if (!S.screen) w = '';
+  else if (c.r < 1e-9) w = '光屏恰在實像位置，照光處縮成一點，無法算面積。';
+  else if (c.r > H) w = `照光半徑 r 超過光屏半寬 ${H} cm，照光圓被光屏邊緣截斷（照光面積仍以 πr² 計算）。`;
+  $('warn').textContent = w;
+  $('cCone').checked = S.cone; $('cRays').checked = S.rays; $('cFocus').checked = S.focus;
+  $('cRuler').checked = S.ruler; $('cDirect').checked = S.direct;
+  $('btnExplain').classList.toggle('on', S.explain);
+}
+
+function updateExplain(c){
+  const box = $('explain');
+  box.style.display = S.explain ? 'block' : 'none';
+  if (!S.explain) return;
+  const fs = (c.f > 0 ? '+' : '−') + fmt(Math.abs(c.f));
+  let h = `<div class="t">① 成像公式求像的位置</div>`;
+  h += `<span class="m">1/p + 1/q = 1/f</span>　p = ${fmt(c.p)}，f = ${fs}<br>`;
+  if (c.parallel){
+    h += `p = f，光經透鏡後平行射出（像在無窮遠）。<br>`;
+    if (!S.screen){ h += `<span style="color:#8b95a5">開啟「光屏」後，才能計算照光面積。</span>`; box.innerHTML = h; return; }
+    h += `<div class="t">② 照光半徑</div>平行光不擴散也不收斂：<span class="b">r</span> = <span class="r">R</span> = ${fmt(S.R)}<br>`;
+  } else {
+    h += `→ q = pf/(p−f) = <b>${sgn(c.q)}</b>　（${c.real ? '實像，在透鏡另一側' : '虛像，與點光源同側'}）<br>`;
+    if (!S.screen){
+      h += `<span style="color:#8b95a5">開啟「光屏」後，才能以相似三角形計算照光面積。</span>`;
+      box.innerHTML = h; return;
+    }
+    h += `<div class="t">② 相似三角形：<span class="r">紅△</span> ∼ <span class="b">藍△</span>（頂點都在像）</div>`;
+    let num, expl;
+    if (c.real && c.d < c.q){ num = `${fmt(c.q)} − ${fmt(c.d)}`; expl = '光屏在實像前方'; }
+    else if (c.real && c.d > c.q){ num = `${fmt(c.d)} − ${fmt(c.q)}`; expl = '光屏在實像後方'; }
+    else if (c.real){ num = '0'; expl = '光屏恰在實像處'; }
+    else { num = `${fmt(Math.abs(c.q))} + ${fmt(c.d)}`; expl = '虛像在透鏡另一側，距離相加'; }
+    h += `<span class="m"><span class="b">r</span> / <span class="r">R</span></span> = （像到光屏距離）/（像到透鏡距離）<br>`;
+    h += `= (${num}) / ${fmt(Math.abs(c.q))} = ${fmt(Math.abs(c.ratio), 3)}　<span style="color:#8b95a5">（${expl}）</span><br>`;
+    h += `<span class="b">r</span> = ${fmt(S.R)} × ${fmt(Math.abs(c.ratio), 3)} = <b>${fmt(c.r)}</b><br>`;
+  }
+  h += `<div class="t">③ 照光面積</div><span class="m">A = πr²</span> = π × ${fmt(c.r)}² = <b style="color:#ffd23f">${fmt(c.A)} cm²</b>`;
+  if (S.direct){
+    h += `<div class="t">④ 未經透鏡的光</div>透鏡陰影外半徑 R′ = R·(p+d)/p = ${fmt(c.Rsh)}；R′ 以外的光屏由點光源直接照亮。`;
+  }
+  box.innerHTML = h;
+}
+
+// ===================== 位置限制 =====================
+function setPos(which, v){
+  if (which === 'xs') S.xs = Math.min(Math.max(v, -90), S.xl - GAP);
+  if (which === 'xl') S.xl = Math.min(Math.max(v, -40, S.xs + GAP), 40, S.xp - GAP);
+  if (which === 'xp') S.xp = Math.min(Math.max(v, S.xl + GAP), 110);
+}
+
+// ===================== 視角 =====================
+let tween = null;
+function fitView(mode='3d'){
+  const c = compute();
+  let xmin = Math.min(S.xs, S.xl) - 6, xmax = (S.screen ? S.xp : rayEnd(c)) + 6;
+  if (!c.parallel && Math.abs(c.xI) < 160){ xmin = Math.min(xmin, c.xI - 6); xmax = Math.max(xmax, c.xI + 6); }
+  const cx = (xmin + xmax)/2, hw = (xmax - xmin)/2;
+  const xE = S.screen ? S.xp : rayEnd(c);
+  const rEnd = c.parallel ? S.R : Math.abs(S.R*(1 - (xE - S.xl)/c.q));
+  const hh = (S.screen ? Math.max(H, S.R) : Math.max(S.R, rEnd) + 4) + (S.explain ? 12 : 6);
+  const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  let dist = Math.max(hw/(vt*camera.aspect), hh/vt) * 1.08;
+  const dir = mode === 'side' ? new THREE.Vector3(0,0,1)
+            : mode === 'explain' ? new THREE.Vector3(-0.16, 0.08, 1)
+            : new THREE.Vector3(-0.5, 0.42, 1);
+  dir.normalize();
+  if (mode === '3d') dist *= 1.02;
+  const target = new THREE.Vector3(cx, mode === '3d' ? 0 : -2, 0);
+  tween = { t0:performance.now(), dur:700,
+    p0:camera.position.clone(), p1:target.clone().addScaledVector(dir, dist),
+    q0:controls.target.clone(), q1:target };
+}
+let viewMode = 'side', baseMode = 'side';
+
+// ===================== 拖曳物件 =====================
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let drag = null;
+function pickAt(e){
+  const rc = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left)/rc.width)*2 - 1, -((e.clientY - rc.top)/rc.height)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(S.screen ? [sourcePick, lensMesh, screenBox, litDisc, directBase, shadowDisc] : [sourcePick, lensMesh], false);
+  if (!hits.length) return null;
+  const o = hits[0].object;
+  return o === sourcePick ? 'xs' : o === lensMesh ? 'xl' : 'xp';
+}
+function axisX(e){
+  const rc = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left)/rc.width)*2 - 1, -((e.clientY - rc.top)/rc.height)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const pt = new THREE.Vector3();
+  return ray.ray.intersectPlane(drag.plane, pt) ? pt.x : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => {
+  const w = pickAt(e); if (!w) return;
+  controls.enabled = false;
+  const cd = new THREE.Vector3(); camera.getWorldDirection(cd);
+  const n = cd.clone().sub(new THREE.Vector3(cd.x,0,0));
+  if (n.lengthSq() < 1e-6) n.set(0,0,1);
+  drag = { which:w, plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n.normalize(), new THREE.Vector3()), id:e.pointerId };
+  drag.offset = S[w] - (axisX(e) ?? S[w]);
+  renderer.domElement.setPointerCapture(e.pointerId);
+  renderer.domElement.style.cursor = 'grabbing';
+}, { capture:true });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (drag){
+    const x = axisX(e); if (x === null) return;
+    setPos(drag.which, Math.round((x + drag.offset)*2)/2);
+    update(); return;
+  }
+  if (e.pointerType === 'mouse') renderer.domElement.style.cursor = pickAt(e) ? 'grab' : 'default';
+});
+const endDrag = () => { if (!drag) return; drag = null; controls.enabled = true; renderer.domElement.style.cursor = 'default'; };
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+
+// ===================== 介面事件 =====================
+$('tConvex').onclick = () => { S.type = 'convex'; update(); };
+$('tConcave').onclick = () => { S.type = 'concave'; update(); };
+$('sF').oninput = e => { S.f = +e.target.value; update(); };
+$('sR').oninput = e => { S.R = +e.target.value; update(); };
+$('sXs').oninput = e => { setPos('xs', +e.target.value); update(); };
+$('sXl').oninput = e => { setPos('xl', +e.target.value); update(); };
+$('sXp').oninput = e => { setPos('xp', +e.target.value); update(); };
+$('sL').oninput = e => { S.L = +e.target.value; update(); };
+$('cScreen').onchange = e => { S.screen = e.target.checked; update(); fitView(viewMode); };
+$('cCone').onchange = e => { S.cone = e.target.checked; update(); };
+$('cRays').onchange = e => { S.rays = e.target.checked; update(); };
+$('cFocus').onchange = e => { S.focus = e.target.checked; update(); };
+$('cRuler').onchange = e => { S.ruler = e.target.checked; update(); };
+$('cDirect').onchange = e => { S.direct = e.target.checked; update(); };
+$('btnExplain').onclick = () => {
+  S.explain = !S.explain; update();
+  viewMode = S.explain ? 'explain' : baseMode; fitView(viewMode);
+};
+$('btn3d').onclick = () => { viewMode = baseMode = '3d'; fitView('3d'); };
+$('btnSide').onclick = () => { viewMode = baseMode = 'side'; fitView('side'); };
+$('btnFit').onclick = () => fitView(viewMode);
+
+const PRESETS = {
+  1:{ type:'convex', f:10, R:5, xs:-15, xl:0, xp:18, direct:false },
+  2:{ type:'convex', f:10, R:5, xs:-15, xl:0, xp:45, direct:false },
+  3:{ type:'convex', f:15, R:5, xs:-10, xl:0, xp:20, direct:false },
+  4:{ type:'concave', f:15, R:5, xs:-30, xl:0, xp:15, direct:false },
+  5:{ type:'convex', f:10, R:5, xs:-15, xl:0, xp:18, direct:true },
+};
+document.querySelectorAll('.presets button').forEach(b => b.onclick = () => {
+  Object.assign(S, PRESETS[b.dataset.p], { screen:true }); update(); fitView(viewMode);
+});
+
+// ===================== 尺寸與迴圈 =====================
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+  M.red.resolution.set(w, h); M.blue.resolution.set(w, h);
+}
+new ResizeObserver(resize).observe(stage);
+// 手機版：說明框移到畫布下方（面板最上方），避免遮住畫布
+const mq = matchMedia('(max-width:768px)');
+function placeExplain(){
+  const box = $('explain');
+  if (mq.matches) $('panel').prepend(box); else stage.appendChild(box);
+}
+mq.addEventListener('change', placeExplain); placeExplain();
+resize();
+update();
+fitView('side');
+if (tween){ camera.position.copy(tween.p1); controls.target.copy(tween.q1); tween = null; }
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if (tween){
+    const k = Math.min((now - tween.t0)/tween.dur, 1), e = 1 - Math.pow(1 - k, 3);
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.q0, tween.q1, e);
+    if (k >= 1) tween = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
