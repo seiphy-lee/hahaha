@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>水滴成像模擬</title>
+<style>
+  :root{
+    --panel-bg: rgba(16, 24, 32, 0.82);
+    --panel-border: rgba(255,255,255,0.12);
+    --text: #eef3f7;
+    --muted: #9fb3c2;
+    --accent: #6cc6ff;
+    --accent2: #ffd34d;
+  }
+  *{ box-sizing: border-box; }
+  html, body{ margin:0; height:100%; overflow:hidden; background:#9cc8ea;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; color: var(--text); }
+  #c{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  #title{ position:fixed; top:14px; left:16px; padding:10px 14px; border-radius:10px;
+    background: var(--panel-bg); border:1px solid var(--panel-border); backdrop-filter: blur(6px);
+    pointer-events:none; }
+  #title h1{ margin:0; font-size:19px; letter-spacing:1px; }
+  #title p{ margin:4px 0 0; font-size:12.5px; color: var(--muted); }
+
+  #panel{ position:fixed; top:14px; right:14px; width:270px; max-height:calc(100% - 28px); overflow:auto;
+    padding:14px; border-radius:12px; background: var(--panel-bg); border:1px solid var(--panel-border);
+    backdrop-filter: blur(6px); font-size:14px; }
+  #panel h2{ font-size:13px; color: var(--muted); font-weight:600; margin:14px 0 8px; letter-spacing:1px; }
+  #panel h2:first-of-type{ margin-top:0; }
+  .row{ display:flex; gap:8px; }
+  button{ flex:1; padding:8px 6px; border-radius:8px; border:1px solid var(--panel-border);
+    background: rgba(255,255,255,0.08); color: var(--text); font-size:14px; cursor:pointer; font-family:inherit; }
+  button:hover{ background: rgba(255,255,255,0.16); }
+  button.on{ background: var(--accent); color:#06202f; border-color: var(--accent); font-weight:700; }
+  button:disabled{ opacity:.4; cursor:default; }
+  input[type=range]{ width:100%; accent-color: var(--accent); }
+  .lbl{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:2px; }
+  .lbl b{ color: var(--accent2); font-variant-numeric: tabular-nums; }
+  label.tg{ display:flex; align-items:center; gap:8px; padding:5px 0; cursor:pointer; font-size:14px; }
+  label.tg input{ width:17px; height:17px; accent-color: var(--accent); }
+  #info{ font-size:13px; line-height:1.7; background: rgba(0,0,0,0.25); border-radius:8px; padding:8px 10px; }
+  #info .eq{ color: var(--accent2); }
+  .hint{ font-size:12px; color: var(--muted); margin-top:6px; line-height:1.5; }
+  #credit{ margin-top:14px; font-size:12px; color: var(--muted); text-align:right; }
+
+  #diagramWrap{ position:fixed; left:14px; bottom:14px; padding:8px; border-radius:12px;
+    background: rgba(250,250,245,0.94); border:1px solid rgba(0,0,0,0.15); display:none; }
+  #diagram{ display:block; width:380px; height:230px; }
+
+  #toggleBtn{ display:none; }
+
+  /* ---------- 手機版（桌面版不受影響） ---------- */
+  @media (max-width: 720px){
+    #title{ top:8px; left:8px; right:8px; padding:7px 10px; }
+    #title h1{ font-size:15px; }
+    #title p{ font-size:11px; }
+    #panel{ top:auto; bottom:0; right:0; left:0; width:auto; max-height:46%; border-radius:14px 14px 0 0;
+      padding:10px 12px 14px; font-size:13px; transition: transform .25s ease; }
+    #panel.collapsed{ transform: translateY(calc(100% - 44px)); }
+    #toggleBtn{ display:block; width:100%; margin-bottom:8px; padding:6px; }
+    #diagramWrap{ left:8px; right:8px; bottom:auto; top:64px; padding:5px; }
+    #diagram{ width:100%; height:auto; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="title">
+  <h1>💧 一水滴，一世界</h1>
+  <p>球形水滴成像模擬：n<sub>水</sub> = 1.3333，n<sub>空氣</sub> = 1</p>
+</div>
+
+<div id="panel">
+  <button id="toggleBtn">▼ 控制面板</button>
+
+  <h2>水滴</h2>
+  <div class="row">
+    <button id="addBtn">＋ 新增水滴</button>
+    <button id="delBtn">刪除選取</button>
+  </div>
+  <div style="margin-top:10px">
+    <div class="lbl"><span>選取水滴半徑 R</span><b id="rVal">0.40</b></div>
+    <input id="rSlider" type="range" min="0.15" max="1.0" step="0.01" value="0.40">
+  </div>
+  <div class="hint">點選水滴即可選取；按住水滴拖曳可移動位置。</div>
+
+  <h2>視角</h2>
+  <div class="row">
+    <button id="freeBtn" class="on">自由視角</button>
+    <button id="macroBtn">微距相機</button>
+  </div>
+  <div style="margin-top:10px">
+    <div class="lbl"><span>自由視角的視野角（垂直）</span></div>
+    <select id="fovSel" style="width:100%; padding:6px; border-radius:8px; border:1px solid var(--panel-border); background:#1c2a36; color:var(--text); font-size:14px; font-family:inherit;">
+      <option value="20" selected>20°（邊緣變形最小）</option>
+      <option value="30">30°</option>
+      <option value="40">40°</option>
+      <option value="50">50°（廣角，邊緣變形明顯）</option>
+    </select>
+  </div>
+  <div class="hint">自由視角：拖曳旋轉、滾輪／雙指縮放、右鍵／雙指拖曳平移。<br>微距相機：對準目前選取的水滴。<br>切換視野角時相機會同步前後移動，水滴大小不變，只有邊緣變形程度改變。</div>
+
+  <h2>教學輔助</h2>
+  <label class="tg"><input type="checkbox" id="tgScreen"> 實像屏幕（焦平面上）</label>
+  <label class="tg"><input type="checkbox" id="tgDiagram"> 近軸光路圖</label>
+  <label class="tg"><input type="checkbox" id="tgFocus"> 焦點標示</label>
+
+  <h2>成像數據</h2>
+  <div id="info"></div>
+
+  <div id="credit">臺中二中 阿發老師 設計</div>
+</div>
+
+<div id="diagramWrap"><canvas id="diagram" width="760" height="460"></canvas></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ======================= 物理常數 =======================
+const N_WATER = 1.3333;
+const N_AIR = 1.0;
+const nRel = N_WATER / N_AIR;
+// 球透鏡焦距（自球心量起）f = nR / [2(n-1)]
+const focalFactor = nRel / (2 * (nRel - 1));   // ≈ 2.000
+
+const isMobile = Math.min(window.innerWidth, window.innerHeight) < 720;
+
+// ======================= 基本場景 =======================
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const SKY_TOP = new THREE.Color('#3d7fd1');
+const SKY_HORIZON = new THREE.Color('#cfe6f7');
+scene.fog = new THREE.Fog(SKY_HORIZON, 70, 280);
+
+// 自由視角：以 50° 時距離 8 為基準，換視野角時按 tan(fov/2) 反比調整距離，維持取景大小
+const FREE_TARGET = new THREE.Vector3(0, 2, 0);
+const FREE_DIR = new THREE.Vector3(0, 0.4, 8).normalize();
+const freeDist = fov => 8 * Math.tan(THREE.MathUtils.degToRad(25)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+const freePos = fov => FREE_TARGET.clone().addScaledVector(FREE_DIR, freeDist(fov));
+let freeFov = 20;
+
+const camera = new THREE.PerspectiveCamera(freeFov, window.innerWidth / window.innerHeight, 0.02, 2000);
+camera.position.copy(freePos(freeFov));
+
+// 亂數（固定種子，每次森林都一樣）
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(20261009);
+const rr = (a, b) => a + (b - a) * rand();
+
+// ======================= 天空 =======================
+{
+  const skyGeo = new THREE.SphereGeometry(600, 48, 24);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: SKY_TOP }, horizon: { value: SKY_HORIZON } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; varying vec3 vDir;
+      void main(){ float h = clamp(vDir.y, 0.0, 1.0); vec3 c = mix(horizon, top, pow(h, 0.55));
+        if (vDir.y < 0.0) c = horizon * 0.9;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
+  sky.renderOrder = -1;
+  scene.add(sky);
+}
+
+// 太陽（右上方，作為左右顛倒的地標）
+const sunDir = new THREE.Vector3(0.45, 0.42, -0.79).normalize();
+{
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16),
+    new THREE.MeshBasicMaterial({ color: '#fff4b8', fog: false }));
+  sun.position.copy(sunDir).multiplyScalar(320);
+  scene.add(sun);
+}
+
+// 燈光
+scene.add(new THREE.HemisphereLight('#dff0ff', '#4a6b2a', 1.1));
+const dirLight = new THREE.DirectionalLight('#fff3dc', 2.0);
+dirLight.position.copy(sunDir).multiplyScalar(100);
+scene.add(dirLight);
+
+// ======================= 地面 =======================
+{
+  // 地面需細分網格：大三角形在立方體相機中會造成霧效深度插值錯誤
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800, 80, 80),
+    new THREE.MeshLambertMaterial({ color: '#6b9a3e' }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // 通往小屋的小路（左後方）
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 34),
+    new THREE.MeshLambertMaterial({ color: '#c8a874' }));
+  path.rotation.x = -Math.PI / 2;
+  path.rotation.z = Math.atan2(-14, 30);  // 朝向小屋
+  path.position.set(-7, 0.02, -13);
+  scene.add(path);
+}
+
+// ======================= 森林 =======================
+const HOUSE_POS = new THREE.Vector3(-14, 0, -30);
+const RED_TREE_POS = new THREE.Vector3(13, 0, -24);
+
+{
+  const conifers = [], broads = [];
+  const COUNT = isMobile ? 260 : 380;
+  let guard = 0;
+  while (conifers.length + broads.length < COUNT && guard++ < 5000) {
+    const ang = rand() * Math.PI * 2;
+    // 後方 (−z) 較密，四周環繞
+    const backBias = Math.cos(ang - (-Math.PI / 2)) * 0.5 + 0.5;
+    if (rand() > 0.35 + 0.65 * backBias) continue;
+    const r = 15 + Math.pow(rand(), 0.8) * 75;
+    const x = Math.cos(ang) * r, z = Math.sin(ang) * r;
+    if (Math.hypot(x - HOUSE_POS.x, z - HOUSE_POS.z) < 7) continue;
+    if (Math.hypot(x - RED_TREE_POS.x, z - RED_TREE_POS.z) < 5) continue;
+    // 小路走廊保留（點到線段距離）
+    {
+      const ax = 0, az = 2, bx = HOUSE_POS.x, bz = HOUSE_POS.z;
+      const tt = THREE.MathUtils.clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1);
+      if (Math.hypot(x - (ax + tt * (bx - ax)), z - (az + tt * (bz - az))) < 3) continue;
+    }
+    const t = { x, z, s: rr(0.75, 1.35), rot: rand() * Math.PI * 2 };
+    (rand() < 0.55 ? conifers : broads).push(t);
+  }
+
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const col = new THREE.Color();
+
+  // ---- 針葉樹：樹幹＋三層圓錐 ----
+  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1, 7).translate(0, 0.5, 0);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a2e' });
+  const coneGeo = new THREE.ConeGeometry(1, 1, 9).translate(0, 0.5, 0);
+  const coneMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+
+  const cTrunk = new THREE.InstancedMesh(trunkGeo, trunkMat, conifers.length);
+  const cCone = new THREE.InstancedMesh(coneGeo, coneMat, conifers.length * 3);
+  conifers.forEach((t, i) => {
+    const H = 8 * t.s;
+    q.setFromAxisAngle(up, t.rot);
+    m.compose(p.set(t.x, 0, t.z), q, s.set(t.s, H * 0.35, t.s)); cTrunk.setMatrixAt(i, m);
+    col.setHSL(rr(0.27, 0.36), rr(0.45, 0.6), rr(0.18, 0.28));
+    for (let k = 0; k < 3; k++) {
+      const w = (2.4 - k * 0.6) * t.s, h = (3.6 - k * 0.6) * t.s;
+      m.compose(p.set(t.x, H * 0.22 + k * 1.75 * t.s, t.z), q, s.set(w, h, w));
+      cCone.setMatrixAt(i * 3 + k, m);
+      cCone.setColorAt(i * 3 + k, col);
+    }
+  });
+  scene.add(cTrunk, cCone);
+
+  // ---- 闊葉樹：樹幹＋三團球狀樹冠 ----
+  const blobGeo = new THREE.IcosahedronGeometry(1, 1);
+  const blobMat = new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true });
+  const bTrunk = new THREE.InstancedMesh(trunkGeo, trunkMat, broads.length + 1);
+  const bBlob = new THREE.InstancedMesh(blobGeo, blobMat, (broads.length + 1) * 3);
+  const addBroad = (i, t, color, scaleMul = 1) => {
+    const S = t.s * scaleMul;
+    q.setFromAxisAngle(up, t.rot);
+    m.compose(p.set(t.x, 0, t.z), q, s.set(S * 1.1, 3.4 * S, S * 1.1)); bTrunk.setMatrixAt(i, m);
+    const offs = [[0, 4.6, 0, 2.2], [1.2, 3.9, 0.5, 1.6], [-1.0, 4.0, -0.6, 1.7]];
+    offs.forEach((o, k) => {
+      const ox = o[0] * Math.cos(t.rot) - o[2] * Math.sin(t.rot);
+      const oz = o[0] * Math.sin(t.rot) + o[2] * Math.cos(t.rot);
+      m.compose(p.set(t.x + ox * S, o[1] * S, t.z + oz * S), q, s.setScalar(o[3] * S));
+      bBlob.setMatrixAt(i * 3 + k, m);
+      bBlob.setColorAt(i * 3 + k, color);
+    });
+  };
+  broads.forEach((t, i) => {
+    col.setHSL(rr(0.20, 0.30), rr(0.45, 0.65), rr(0.25, 0.36));
+    addBroad(i, t, col);
+  });
+  // 地標：右後方的大紅葉樹
+  addBroad(broads.length, { x: RED_TREE_POS.x, z: RED_TREE_POS.z, s: 1, rot: 0.3 },
+    new THREE.Color('#d8361f'), 1.9);
+  scene.add(bTrunk, bBlob);
+}
+
+// 地標：左後方的小屋（紅屋頂、白牆）
+{
+  const g = new THREE.Group();
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 3.6, 5), new THREE.MeshLambertMaterial({ color: '#f3efe4' }));
+  wall.position.y = 1.8;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 3, 4), new THREE.MeshLambertMaterial({ color: '#c0392b' }));
+  roof.position.y = 5.1; roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.85);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.1, 0.1), new THREE.MeshLambertMaterial({ color: '#5a3a22' }));
+  door.position.set(0, 1.05, 2.52);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.1), new THREE.MeshLambertMaterial({ color: '#7fc4ef' }));
+  win.position.set(1.9, 2.2, 2.52);
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2, 0.7), new THREE.MeshLambertMaterial({ color: '#8a4b36' }));
+  chimney.position.set(-1.5, 5.6, -0.6);
+  g.add(wall, roof, door, win, chimney);
+  g.position.copy(HOUSE_POS);
+  g.lookAt(0, 0, 0);
+  scene.add(g);
+}
+
+// 白雲
+{
+  const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', fog: false, emissive: '#bfc8d0' });
+  const blob = new THREE.IcosahedronGeometry(1, 2);
+  const spots = [[-40, 36, -90], [10, 44, -110], [55, 30, -70], [-80, 40, -30], [70, 48, 20], [-20, 50, 90]];
+  spots.forEach(([x, y, z]) => {
+    const g = new THREE.Group();
+    for (let k = 0; k < 6; k++) {
+      const b = new THREE.Mesh(blob, cloudMat);
+      b.position.set(rr(-9, 9), rr(-1.5, 2), rr(-3, 3));
+      b.scale.setScalar(rr(3.5, 6.5));
+      g.add(b);
+    }
+    g.position.set(x, y, z);
+    scene.add(g);
+  });
+}
+
+// ======================= 環境貼圖（共用） =======================
+// 從水滴群中央拍攝一次 360° 立方體貼圖；森林距離遠大於水滴，故各水滴共用即可
+const ENV_POS = new THREE.Vector3(0, 2, 0);
+const cubeRT = new THREE.WebGLCubeRenderTarget(isMobile ? 512 : 1024, {
+  generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter
+});
+const cubeCam = new THREE.CubeCamera(0.1, 2000, cubeRT);
+cubeCam.position.copy(ENV_POS);
+scene.add(cubeCam);
+
+// ======================= 水滴 =======================
+const dropVS = `
+  varying vec3 vWorld;
+  void main(){
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+
+// 逐像素光線追跡：入射面折射 → 球內直線 → 出射面折射 → 取樣環境
+const dropFS = `
+  uniform samplerCube envMap;
+  uniform vec3 uCenter;
+  uniform float uR;
+  uniform float uN;
+  uniform vec3 uSunDir;
+  varying vec3 vWorld;
+
+  // 所有水滴資料（xyz = 球心，w = 半徑），供光線追跡其他水滴
+  #define MAXD 10
+  #define MAX_PASS 3            // 離開本水滴後，最多再穿過 3 顆水滴
+  uniform vec4 uDrops[MAXD];
+  uniform int uCount;
+  uniform int uSelf;
+
+  vec3 env(vec3 d){ return textureCube(envMap, d).rgb; }
+
+  // 找光線最先打到的水滴（略過 skip），回傳編號，無則回傳 -1
+  int nearestDrop(vec3 o, vec3 d, int skip, out float tHit, out vec3 C, out float R){
+    tHit = 1e9; int id = -1;
+    for (int i = 0; i < MAXD; i++){
+      if (i >= uCount) break;
+      if (i == skip) continue;
+      vec3 Ci = uDrops[i].xyz; float Ri = uDrops[i].w;
+      vec3 oc = o - Ci;
+      float b = dot(oc, d);
+      float c = dot(oc, oc) - Ri * Ri;
+      float h = b * b - c;
+      if (h < 0.0) continue;
+      float t = -b - sqrt(h);
+      if (t > 1e-4 && t < tHit){ tHit = t; id = i; C = Ci; R = Ri; }
+    }
+    return id;
+  }
+
+  // 光線穿過一顆水滴：入射折射 → 球內直線 → 出射折射（同主程式的 Snell 計算）
+  void passDrop(inout vec3 o, inout vec3 d, float t, vec3 C, float R){
+    vec3 p  = o + d * t;
+    vec3 N  = normalize(p - C);
+    vec3 d1 = refract(d, N, 1.0 / uN);
+    float t2 = -2.0 * dot(d1, p - C);
+    vec3 q  = p + d1 * t2;
+    vec3 d2 = refract(d1, -normalize(q - C), uN);
+    if (dot(d2, d2) < 1e-6) d2 = reflect(d1, -normalize(q - C));
+    o = q; d = normalize(d2);
+  }
+
+  // 從 o 沿 d 追跡：依序穿過途中的其他水滴，最後取樣森林環境
+  vec3 traceScene(vec3 o, vec3 d, int from){
+    int last = from;
+    vec3 tint = vec3(1.0);
+    for (int k = 0; k < MAX_PASS; k++){
+      float t; vec3 C; float R;
+      int id = nearestDrop(o, d, last, t, C, R);
+      if (id < 0) break;
+      passDrop(o, d, t, C, R);
+      tint *= vec3(0.96, 0.985, 1.0);
+      last = id;
+    }
+    return env(d) * tint;
+  }
+
+  void main(){
+    vec3 ro = cameraPosition;
+    vec3 rd = normalize(vWorld - ro);
+
+    // 與真實球面的解析交點（避免網格多邊形誤差）
+    vec3 oc = ro - uCenter;
+    float b = dot(oc, rd);
+    float c = dot(oc, oc) - uR * uR;
+    float h = b * b - c;
+    if (h < 0.0) discard;
+    float t = -b - sqrt(h);
+    if (t < 0.0) discard;
+
+    vec3 p  = ro + rd * t;               // 入射點
+    vec3 N  = normalize(p - uCenter);    // 外法線
+
+    // 第一次折射：空氣 → 水   (Snell: sinθ1 = n sinθ2)
+    vec3 d1 = refract(rd, N, 1.0 / uN);
+
+    // 球內直線傳播到另一側
+    float t2 = -2.0 * dot(d1, p - uCenter);
+    vec3 q  = p + d1 * t2;               // 出射點
+    vec3 Nq = normalize(q - uCenter);
+
+    // 第二次折射：水 → 空氣（球對稱，不會全反射）
+    vec3 d2 = refract(d1, -Nq, uN);
+    if (dot(d2, d2) < 1e-6) d2 = reflect(d1, -Nq);
+
+    // 出射光若途經其他水滴（後方水滴），繼續追跡
+    vec3 trans = traceScene(q, normalize(d2), uSelf);
+
+    // 菲涅耳反射（表面微弱倒影）
+    float cosi = clamp(-dot(rd, N), 0.0, 1.0);
+    float F0 = pow((uN - 1.0) / (uN + 1.0), 2.0);
+    float F  = F0 + (1.0 - F0) * pow(1.0 - cosi, 5.0);
+    // 表面反射光若打到其他水滴（前方水滴），同樣追跡
+    vec3 refl = traceScene(p, reflect(rd, N), uSelf);
+
+    vec3 col = mix(trans * vec3(0.96, 0.985, 1.0), refl, F);
+
+    // 太陽鏡面高光
+    float spec = pow(max(dot(reflect(rd, N), uSunDir), 0.0), 600.0);
+    col += vec3(1.0, 0.97, 0.9) * spec * 1.5;
+
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+const dropGeo = new THREE.SphereGeometry(1, 64, 48);
+const drops = [];
+const MAX_DROPS = 10;
+let selected = null;
+// 所有水滴共用的位置／半徑陣列（每幀更新）
+const sharedDrops = { value: Array.from({ length: MAX_DROPS }, () => new THREE.Vector4()) };
+const sharedCount = { value: 0 };
+
+function makeDrop(pos, R) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      envMap: { value: cubeRT.texture },
+      uCenter: { value: new THREE.Vector3() },
+      uR: { value: R },
+      uN: { value: nRel },
+      uSunDir: { value: sunDir },
+      uDrops: sharedDrops,
+      uCount: sharedCount,
+      uSelf: { value: 0 },
+    },
+    vertexShader: dropVS, fragmentShader: dropFS
+  });
+  const mesh = new THREE.Mesh(dropGeo, mat);
+  mesh.position.copy(pos);
+  mesh.scale.setScalar(R);
+  const d = { mesh, R };
+  mesh.userData.drop = d;
+  scene.add(mesh);
+  drops.push(d);
+  return d;
+}
+
+// 選取指示環
+const selRing = new THREE.Mesh(new THREE.RingGeometry(1.06, 1.11, 72),
+  new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: 0.85, depthTest: false, fog: false }));
+selRing.renderOrder = 10;
+scene.add(selRing);
+
+// ======================= 教學輔助 =======================
+const AXIS = new THREE.Vector3(0, 0, 1);  // 光軸：森林(−z) → 水滴 → 觀察者(+z)
+
+// (a) 實像屏幕：位於焦平面（球心前方 f = 2R）
+//     屏上每一點 S 收到的是「通過球心、方向為 (C − S)」的遠方景物光線 → 自然呈倒立
+const screenMat = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  uniforms: { envMap: { value: cubeRT.texture }, uCenter: { value: new THREE.Vector3() }, uAxis: { value: AXIS } },
+  vertexShader: dropVS,
+  fragmentShader: `
+    uniform samplerCube envMap; uniform vec3 uCenter; uniform vec3 uAxis; varying vec3 vWorld;
+    void main(){
+      vec3 dir = normalize(uCenter - vWorld);
+      float cosT = max(dot(dir, -uAxis), 0.0);
+      vec3 col = textureCube(envMap, dir).rgb * pow(cosT, 4.0) * 0.95;
+      col = mix(vec3(0.93), col, 0.92);  // 半透明白屏的底色
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
+const screenGroup = new THREE.Group();
+{
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), screenMat);
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.06, 2.06)),
+    new THREE.LineBasicMaterial({ color: '#333333' }));
+  screenGroup.add(plane, frame);
+  screenGroup.add(makeLabel('實像屏幕（焦平面）', '#ffffff', 'rgba(0,0,0,0.55)', 2.4, 0.4));
+  screenGroup.children[2].position.set(0, 1.3, 0);
+}
+screenGroup.visible = false;
+scene.add(screenGroup);
+
+// (c) 焦點標示：光軸虛線 + 兩側 F（距球心 2R）
+const focusGroup = new THREE.Group();
+{
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -5), new THREE.Vector3(0, 0, 5)]);
+  const axisLine = new THREE.Line(lineGeo, new THREE.LineDashedMaterial({ color: '#ffffff', dashSize: 0.12, gapSize: 0.08 }));
+  axisLine.computeLineDistances();
+  focusGroup.add(axisLine);
+  const fGeo = new THREE.SphereGeometry(0.06, 16, 12);
+  const fMat = new THREE.MeshBasicMaterial({ color: '#ffd34d', fog: false });
+  [-1, 1].forEach(sgn => {
+    const f = new THREE.Mesh(fGeo, fMat);
+    f.position.set(0, 0, sgn * focalFactor);
+    focusGroup.add(f);
+    const lab = makeLabel('F', '#ffd34d', 'rgba(0,0,0,0)', 0.45, 0.45);
+    lab.position.set(0, 0.28, sgn * focalFactor);
+    focusGroup.add(lab);
+  });
+}
+focusGroup.visible = false;
+scene.add(focusGroup);
+
+function makeLabel(text, color, bg, w, h) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = Math.round(512 * h / w);
+  const g = cv.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = color;
+  let fs = Math.round(cv.height * 0.6);
+  const fam = '"Noto Sans TC","Microsoft JhengHei",sans-serif';
+  g.font = `bold ${fs}px ${fam}`;
+  const tw = g.measureText(text).width;
+  if (tw > cv.width * 0.92) { fs = Math.floor(fs * cv.width * 0.92 / tw); g.font = `bold ${fs}px ${fam}`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, cv.width / 2, cv.height / 2);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, fog: false }));
+  sp.scale.set(w, h, 1);
+  sp.renderOrder = 11;
+  return sp;
+}
+
+// 輔助物件跟隨選取的水滴
+function updateHelpers() {
+  if (!selected) { screenGroup.visible = focusGroup.visible = false; selRing.visible = false; return; }
+  const C = selected.mesh.position, R = selected.R;
+  screenGroup.visible = tgScreen.checked;
+  focusGroup.visible = tgFocus.checked;
+  screenGroup.position.copy(C).addScaledVector(AXIS, focalFactor * R);
+  screenGroup.scale.setScalar(0.9 * R);
+  screenMat.uniforms.uCenter.value.copy(C);
+  focusGroup.position.copy(C);
+  focusGroup.scale.setScalar(R);
+  // F 標籤維持固定的世界尺寸（不隨 R 縮放）
+  focusGroup.children.forEach(o => { if (o.isSprite) o.scale.set(0.3 / R, 0.3 / R, 1); });
+}
+
+// ======================= 相機控制 =======================
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const dragPlane = new THREE.Plane();
+const dragOffset = new THREE.Vector3();
+const tmpV = new THREE.Vector3();
+let dragging = null;
+
+function setNdc(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+}
+
+// 注意：此監聽必須在 OrbitControls 建立之前註冊，才能搶先停用旋轉
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  setNdc(e);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(drops.map(d => d.mesh), false);
+  if (!hits.length) return;
+  const d = hits[0].object.userData.drop;
+  select(d);
+  dragging = d;
+  canvas.style.cursor = 'grabbing';   // 抓住時改為握拳
+  controls.enabled = false;
+  camera.getWorldDirection(tmpV);
+  dragPlane.setFromNormalAndCoplanarPoint(tmpV, d.mesh.position);
+  const hp = new THREE.Vector3();
+  raycaster.ray.intersectPlane(dragPlane, hp);
+  dragOffset.copy(d.mesh.position).sub(hp);
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) {
+    // 滑鼠移到水滴上：游標改為手掌（可抓取）
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      setNdc(e);
+      raycaster.setFromCamera(ndc, camera);
+      canvas.style.cursor = raycaster.intersectObjects(drops.map(d => d.mesh), false).length ? 'grab' : '';
+    }
+    return;
+  }
+  setNdc(e);
+  raycaster.setFromCamera(ndc, camera);
+  const hp = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(dragPlane, hp)) return;
+  hp.add(dragOffset);
+  hp.x = THREE.MathUtils.clamp(hp.x, -8, 8);
+  hp.z = THREE.MathUtils.clamp(hp.z, -8, 8);
+  hp.y = THREE.MathUtils.clamp(hp.y, dragging.R + 0.05, 8);
+  // 阻止重疊：若與其他水滴相交，沿球心連線推到剛好相切（留 0.02 間隙）
+  const GAP = 0.02;
+  for (let iter = 0; iter < 4; iter++) {
+    let pushed = false;
+    for (const o of drops) {
+      if (o === dragging) continue;
+      const minD = o.R + dragging.R + GAP;
+      const v = hp.clone().sub(o.mesh.position);
+      const dist = v.length();
+      if (dist < minD) {
+        if (dist < 1e-6) v.set(1, 0, 0); else v.divideScalar(dist);
+        hp.copy(o.mesh.position).addScaledVector(v, minD);
+        pushed = true;
+      }
+    }
+    hp.y = Math.max(hp.y, dragging.R + 0.05);
+    if (!pushed) break;
+  }
+  // 夾在多顆水滴之間推不開時，維持原位置
+  const stillOverlap = drops.some(o => o !== dragging &&
+    hp.distanceTo(o.mesh.position) < o.R + dragging.R + GAP * 0.5);
+  if (!stillOverlap) dragging.mesh.position.copy(hp);
+});
+const endDrag = () => { if (dragging) { dragging = null; controls.enabled = true; canvas.style.cursor = 'grab'; } };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.3;
+controls.maxDistance = 160;  // 20° 時需拉遠，避免推拉變焦被截斷
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.update();
+
+// 視角預設與平滑轉場
+let mode = 'free';
+let tween = null;
+function flyTo(pos, target, fov) {
+  tween = { t: 0, p0: camera.position.clone(), p1: pos, q0: controls.target.clone(), q1: target, f0: camera.fov, f1: fov };
+}
+function goFree() {
+  mode = 'free';
+  freeBtn.classList.add('on'); macroBtn.classList.remove('on');
+  flyTo(freePos(freeFov), FREE_TARGET.clone(), freeFov);
+}
+function goMacro() {
+  if (!selected) return;
+  mode = 'macro';
+  macroBtn.classList.add('on'); freeBtn.classList.remove('on');
+  const C = selected.mesh.position.clone();
+  // 長焦微距：垂直視角 20°；水滴直徑約占畫面「較短邊」的 57%（橫向約 10R，手機直立時自動拉遠）
+  const halfT = Math.tan(THREE.MathUtils.degToRad(10)) * Math.min(1, camera.aspect);
+  const D = selected.R / (0.57 * halfT);
+  flyTo(C.clone().add(new THREE.Vector3(0, 0.015 * D, D)), C, 20);
+}
+
+// ======================= UI =======================
+const $ = id => document.getElementById(id);
+const addBtn = $('addBtn'), delBtn = $('delBtn'), rSlider = $('rSlider'), rVal = $('rVal');
+const freeBtn = $('freeBtn'), macroBtn = $('macroBtn');
+const tgScreen = $('tgScreen'), tgDiagram = $('tgDiagram'), tgFocus = $('tgFocus');
+const info = $('info');
+
+function select(d) {
+  selected = d;
+  if (d) { rSlider.value = d.R; rVal.textContent = d.R.toFixed(2); }
+  refreshUI();
+}
+function refreshUI() {
+  addBtn.disabled = drops.length >= MAX_DROPS;
+  delBtn.disabled = !selected;
+  rSlider.disabled = !selected;
+  macroBtn.disabled = !selected;
+  const R = selected ? selected.R : 0;
+  info.innerHTML = `
+    水滴數量：${drops.length} / ${MAX_DROPS}<br>
+    焦距 <span class="eq">f = nR / 2(n−1) = ${focalFactor.toFixed(3)} R</span><br>
+    ${selected ? `選取水滴：R = ${R.toFixed(2)}，f = ${(focalFactor * R).toFixed(2)}<br>
+    實像位置：球心前方 ${(focalFactor * R).toFixed(2)}（後表面外 ${((focalFactor - 1) * R).toFixed(2)}）<br>` : '（未選取水滴）<br>'}
+    像的性質：<span class="eq">倒立（旋轉 180°）、縮小、實像</span><br>
+    邊緣最大偏折角：${maxDeviationDeg().toFixed(1)}°`;
+}
+function maxDeviationDeg() {
+  // 掠射光 i = 90°：總偏折 2(i − r)
+  const r = Math.asin(1 / nRel);
+  return 2 * (Math.PI / 2 - r) * 180 / Math.PI;
+}
+
+addBtn.onclick = () => {
+  if (drops.length >= MAX_DROPS) return;
+  const R = 0.4;
+  // 盡量避免與既有水滴重疊
+  let pos;
+  for (let k = 0; k < 40; k++) {
+    pos = new THREE.Vector3(rr(-3, 3), rr(1.2, 3.2), rr(-1.2, 1.2));
+    if (drops.every(d => d.mesh.position.distanceTo(pos) > d.R + R + 0.3)) break;
+  }
+  select(makeDrop(pos, R));
+};
+delBtn.onclick = () => {
+  if (!selected) return;
+  scene.remove(selected.mesh);
+  selected.mesh.material.dispose();
+  drops.splice(drops.indexOf(selected), 1);
+  select(drops[drops.length - 1] || null);
+  if (!selected && mode === 'macro') goFree();
+};
+rSlider.oninput = () => {
+  if (!selected) return;
+  selected.R = parseFloat(rSlider.value);
+  selected.mesh.scale.setScalar(selected.R);
+  selected.mesh.position.y = Math.max(selected.mesh.position.y, selected.R + 0.05);
+  rVal.textContent = selected.R.toFixed(2);
+  refreshUI();
+  drawDiagram();
+};
+freeBtn.onclick = goFree;
+$('fovSel').onchange = e => {
+  const newFov = parseFloat(e.target.value);
+  if (mode !== 'free') { freeFov = newFov; goFree(); return; }
+  // 推拉變焦：保持目前的觀察方向與目標，距離按 tan(fov/2) 反比縮放
+  const dir = camera.position.clone().sub(controls.target);
+  const k = Math.tan(THREE.MathUtils.degToRad(freeFov / 2)) / Math.tan(THREE.MathUtils.degToRad(newFov / 2));
+  freeFov = newFov;
+  flyTo(controls.target.clone().add(dir.multiplyScalar(k)), controls.target.clone(), newFov);
+};
+macroBtn.onclick = goMacro;
+tgScreen.onchange = updateHelpers;
+tgFocus.onchange = updateHelpers;
+tgDiagram.onchange = () => { $('diagramWrap').style.display = tgDiagram.checked ? 'block' : 'none'; drawDiagram(); };
+
+const panel = $('panel');
+// 手機版預設收合面板，避免遮住水滴
+if (window.matchMedia('(max-width: 720px)').matches) {
+  panel.classList.add('collapsed');
+  $('toggleBtn').textContent = '▲ 控制面板';
+}
+$('toggleBtn').onclick = () => {
+  panel.classList.toggle('collapsed');
+  $('toggleBtn').textContent = panel.classList.contains('collapsed') ? '▲ 控制面板' : '▼ 控制面板';
+};
+
+// ======================= (b) 近軸光路圖（2D，精確追跡） =======================
+function drawDiagram() {
+  if (!tgDiagram.checked) return;
+  const cv = $('diagram'), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  const S = 100;                      // 1R = 100 px
+  const cx = W * 0.36, cy = H * 0.50;
+  const X = x => cx + x * S, Y = y => cy - y * S;
+
+  g.font = 'bold 28px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  g.fillStyle = '#333'; g.textAlign = 'left';
+  g.fillText('球形水滴光路（逐條 Snell 定律追跡）', 16, 38);
+
+  // 光軸
+  g.strokeStyle = '#888'; g.setLineDash([6, 5]); g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
+
+  // 水滴
+  g.fillStyle = 'rgba(120,190,255,0.25)'; g.strokeStyle = '#3a8ad8'; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(cx, cy, S, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#3a8ad8'; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
+
+  // 精確追跡一條平行入射光（方向 dir），回傳折線點
+  const refr = (d, Nn, eta) => {
+    const c = -(d[0] * Nn[0] + d[1] * Nn[1]);
+    const k = 1 - eta * eta * (1 - c * c);
+    if (k < 0) return null;
+    const a = eta * c - Math.sqrt(k);
+    return [eta * d[0] + a * Nn[0], eta * d[1] + a * Nn[1]];
+  };
+  function trace(dir, h, xEnd) {
+    // 垂直於 dir、距球心 h 的平行光
+    const perp = [-dir[1], dir[0]];
+    const o = [perp[0] * h - dir[0] * 6, perp[1] * h - dir[1] * 6];
+    const b = o[0] * dir[0] + o[1] * dir[1];
+    const c = o[0] * o[0] + o[1] * o[1] - 1;
+    const disc = b * b - c;
+    if (disc < 0) return null;
+    const t = -b - Math.sqrt(disc);
+    const p = [o[0] + dir[0] * t, o[1] + dir[1] * t];
+    const d1 = refr(dir, p, 1 / nRel);
+    const t2 = -2 * (d1[0] * p[0] + d1[1] * p[1]);
+    const q = [p[0] + d1[0] * t2, p[1] + d1[1] * t2];
+    const d2 = refr(d1, [-q[0], -q[1]], nRel);
+    const te = (xEnd - q[0]) / d2[0];
+    return [[(-cx / S) , o[1] + dir[1] * ((-cx / S) - o[0]) / dir[0]], p, q, [xEnd, q[1] + d2[1] * te]];
+  }
+  function drawRay(pts, color, w) {
+    g.strokeStyle = color; g.lineWidth = w;
+    g.beginPath(); g.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    g.stroke();
+  }
+  const xEnd = (W - cx) / S - 0.1;
+
+  // 近軸平行光（遠處物體軸上點）
+  [-0.35, -0.2, 0.2, 0.35].forEach(h => { const pts = trace([1, 0], h, xEnd); if (pts) drawRay(pts, 'rgba(230,170,0,0.95)', 2); });
+
+  // 來自「樹頂」的斜向平行光（自左上往右下，偏 9°）
+  const a = -9 * Math.PI / 180;
+  const dirT = [Math.cos(a), Math.sin(a)];
+  [-0.3, -0.15, 0, 0.15, 0.3].forEach(h => { const pts = trace(dirT, h, xEnd); if (pts) drawRay(pts, 'rgba(40,150,60,0.95)', 2); });
+
+  // 焦點 F（距球心 2R）
+  [-1, 1].forEach(sg => {
+    g.fillStyle = '#d33'; g.beginPath(); g.arc(X(sg * focalFactor), cy, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d33'; g.textAlign = 'center'; g.font = 'bold 28px sans-serif';
+    g.fillText('F', X(sg * focalFactor) + (sg > 0 ? -16 : 0), cy - 14);
+  });
+
+  // 物（左側直立箭頭，示意遠處的樹）與 像（焦平面上倒立箭頭）
+  const arrow = (x, y0, y1, color) => {
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+    const dir = Math.sign(y1 - y0);
+    g.beginPath(); g.moveTo(x, y1 + dir * 4); g.lineTo(x - 8, y1 - dir * 10); g.lineTo(x + 8, y1 - dir * 10); g.closePath(); g.fill();
+  };
+  arrow(30, cy, cy - 120, '#2a8a3a');
+  g.fillStyle = '#2a8a3a'; g.font = 'bold 26px "Noto Sans TC",sans-serif'; g.textAlign = 'left';
+  g.fillText('遠處的樹', 46, cy - 100);
+  const imgY = Y(-focalFactor * Math.tan(-a));          // 近軸：像高 = f·tanα
+  arrow(X(focalFactor), cy, imgY, '#c0392b');
+  g.fillStyle = '#c0392b'; g.textAlign = 'left';
+  g.fillText('倒立實像', X(focalFactor) + 14, imgY + 34);
+
+  g.fillStyle = '#444'; g.font = '24px "Noto Sans TC",sans-serif'; g.textAlign = 'left';
+  g.fillText(`n = ${nRel.toFixed(4)}　f = nR/2(n−1) = ${focalFactor.toFixed(2)}R（後表面外 ${(focalFactor - 1).toFixed(2)}R）`, 16, H - 50);
+  g.fillText('外圈光線交點較靠近水滴 → 球面像差', 16, H - 18);
+  g.textAlign = 'right';
+  g.fillText('觀察者 →', W - 10, cy - 16);
+}
+
+// ======================= 初始化 =======================
+function buildEnv() {
+  drops.forEach(d => d.mesh.visible = false);
+  selRing.visible = screenGroup.visible = focusGroup.visible = false;
+  cubeCam.update(renderer, scene);
+}
+buildEnv();
+
+// WebGL 繪圖環境被瀏覽器重置（休眠、背景分頁、顯示卡重置）後，GPU 資料清空，
+// 只拍一次的環境貼圖會變全黑 → 標記下一幀重拍
+let envDirty = false;
+canvas.addEventListener('webglcontextrestored', () => { envDirty = true; });
+
+makeDrop(new THREE.Vector3(-1.6, 2.2, 0), 0.45);
+makeDrop(new THREE.Vector3(0.0, 1.8, 0.3), 0.55);
+select(makeDrop(new THREE.Vector3(1.7, 2.4, -0.2), 0.40));
+select(drops[1]);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ======================= 動畫迴圈 =======================
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (tween) {
+    tween.t = Math.min(tween.t + dt / 0.9, 1);
+    const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - Math.pow(-2 * tween.t + 2, 3) / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, k);
+    controls.target.lerpVectors(tween.q0, tween.q1, k);
+    camera.fov = THREE.MathUtils.lerp(tween.f0, tween.f1, k);
+    camera.updateProjectionMatrix();
+    if (tween.t >= 1) tween = null;
+  }
+  controls.update();
+
+  // 繪圖環境恢復後重拍環境貼圖（選取環與輔助物件的顯示由下方程式每幀恢復）
+  if (envDirty) {
+    envDirty = false;
+    buildEnv();
+    drops.forEach(d => d.mesh.visible = true);
+  }
+
+  drops.forEach((d, i) => {
+    d.mesh.material.uniforms.uCenter.value.copy(d.mesh.position);
+    d.mesh.material.uniforms.uR.value = d.R;
+    d.mesh.material.uniforms.uSelf.value = i;
+    sharedDrops.value[i].set(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, d.R);
+  });
+  sharedCount.value = drops.length;
+
+  if (selected) {
+    selRing.visible = mode === 'free';
+    selRing.position.copy(selected.mesh.position);
+    selRing.quaternion.copy(camera.quaternion);
+    selRing.scale.setScalar(selected.R);
+  }
+  updateHelpers();
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
