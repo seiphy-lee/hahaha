@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熱功當量實驗</title>
+<meta name="claude:search" content="焦耳熱功當量實驗的 3D 互動模擬動畫：兩個重錘經定滑輪下降，帶動絕熱容器中的旋轉葉片攪拌定量的水，溫度計顯示水溫上升。可調整重錘質量、下降高度、水量與次數，自動或手動拖曳曲柄捲回重錘，即時計算功、熱量與熱功當量 J。深色背景的高中物理教具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0c11;--pn:#131821;--ln:#252c38;--ink:#e8ecf2;--mut:#9aa4b2;--red:#ff5a4e;--cy:#4cc3ff;--gold:#f0c060}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:12px 18px;border-bottom:1px solid var(--ln)}
+h1{margin:0;font-size:24px;line-height:1.1}
+header small{color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:calc(100vh - 54px);min-height:560px}
+#view{position:relative;overflow:hidden}
+#view canvas{display:block;touch-action:none}
+#status{position:absolute;left:12px;top:12px;right:12px;max-width:560px;background:rgba(12,16,24,.82);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;font-size:14px}
+#status b{color:var(--gold)}
+#pinTag{position:absolute;left:12px;bottom:12px;background:rgba(12,16,24,.82);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;font-size:13px}
+aside{background:var(--pn);border-left:1px solid var(--ln);overflow-y:auto;padding:14px 16px 24px}
+aside h2{font-size:15px;margin:14px 0 8px;color:var(--mut);font-weight:500}
+aside h2:first-child{margin-top:0}
+.sl{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.6em;align-items:center;gap:8px;margin:6px 0}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+input:disabled{opacity:.4}
+.seg{display:flex;gap:0;border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin:4px 0}
+.seg button{flex:1;background:transparent;color:var(--mut);border:0;padding:8px 6px;min-height:40px;cursor:pointer}
+.seg button.on{background:#2a3242;color:var(--ink)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btns button,#hold{min-height:44px;border-radius:8px;border:1px solid var(--ln);background:#1d2430;color:var(--ink);cursor:pointer;padding:6px}
+.btns button.pri{background:var(--gold);color:#1a1405;border-color:var(--gold);font-weight:700}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+#hold{width:100%;margin-top:8px;background:#3a1d1b;border-color:var(--red)}
+.thermo{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:stretch}
+#tc{width:110px;height:240px;background:#0c1017;border:1px solid var(--ln);border-radius:8px}
+.lcd{background:#0b1a12;border:1px solid #23412f;border-radius:8px;padding:10px;font-variant-numeric:tabular-nums}
+.lcd .big{font-size:34px;font-weight:700;color:#7dffb0;line-height:1.1}
+.lcd .sm{color:#9fd8b6;font-size:14px}
+.note{color:var(--mut);font-size:13px}
+.data div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.data div span:first-child{color:var(--mut)}
+.data .eq{display:block;color:var(--ink);font-size:13px;padding:2px 0 8px;border-bottom:1px solid var(--ln)}
+.data .J{font-size:20px;font-weight:700;color:var(--gold)}
+footer{color:var(--mut);font-size:13px;margin-top:16px;text-align:right}
+label.ck{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+@media(max-width:860px){main{grid-template-columns:1fr;height:auto}#view{height:58vh;min-height:360px}aside{border-left:0;border-top:1px solid var(--ln)}}
+</style>
+<header><h1>熱功當量實驗</h1><small>焦耳（Joule）實驗：重錘下降作功 → 葉片攪水 → 水溫上升</small></header>
+<main>
+<div id="view"><div id="status">載入中…</div><div id="pinTag"></div></div>
+<aside>
+<h2>實驗參數</h2>
+<div class="sl"><span>重錘質量 M</span><input type="range" id="sM" min="1" max="10" step="0.5" value="5"><output id="oM">5.0 kg</output></div>
+<div class="sl"><span>下降高度 h</span><input type="range" id="sH" min="0.5" max="2" step="0.1" value="1.5"><output id="oH">1.50 m</output></div>
+<div class="sl"><span>水的質量 m</span><input type="range" id="sm" min="200" max="1000" step="50" value="500"><output id="om">500 g</output></div>
+<div class="sl"><span>連續次數 n</span><input type="range" id="sN" min="1" max="50" step="1" value="20"><output id="oN">20 次</output></div>
+<div class="note">兩個重錘質量皆為 M；水的質量在第一次釋放後鎖定（按「重置」可再調整）。</div>
+
+<h2>捲回重錘方式</h2>
+<div class="seg" id="mode"><button data-v="auto" class="on">自動</button><button data-v="manual">手動（拖曳曲柄）</button></div>
+<h2>動畫速度</h2>
+<div class="seg" id="spd"><button data-v="1" class="on">×1</button><button data-v="2">×2</button><button data-v="5">×5</button></div>
+
+<div class="btns">
+<button class="pri" id="bOne">釋放一次</button>
+<button class="pri" id="bN">連續做 n 次</button>
+<button id="bPause">暫停</button>
+<button id="bReset">重置</button>
+</div>
+<button id="hold" hidden>按住：捲回重錘</button>
+<label class="ck"><input type="checkbox" id="cLab" checked> 顯示標籤</label>
+
+<h2>溫度計</h2>
+<div class="thermo">
+<canvas id="tc"></canvas>
+<div>
+<div class="lcd"><div class="sm">數位讀數</div><div class="big" id="lcdT">20.00 °C</div><div class="sm" id="lcdD">ΔT = 0.00 °C</div></div>
+<p class="note">左圖為液柱頂端放大（最小刻度 0.1 °C），3D 場景中為整支溫度計。</p>
+</div>
+</div>
+
+<h2>數據與計算</h2>
+<div class="data">
+<div><span>已完成次數</span><span id="dCnt">0 次</span></div>
+<div><span>每次的功 W₁</span><span id="dW1"></span></div>
+<span class="eq" id="eW1"></span>
+<div><span>累積的功 W</span><span id="dW"></span></div>
+<div><span>水溫上升 ΔT</span><span id="dDT"></span></div>
+<div><span>水吸收熱量 Q</span><span id="dQ"></span></div>
+<span class="eq" id="eQ"></span>
+<div><span>熱功當量 J = W / Q</span><span class="J" id="dJ">—</span></div>
+</div>
+<p class="note">假設：重錘緩慢等速下降（落地動能忽略）、容器絕熱且其熱容量不計；水的比熱 c = 1 cal/(g·°C)，g = 9.8 m/s²。J 由溫度計讀數（0.01 °C）計算，次數越多，讀數誤差的影響越小。捲回重錘時轉軸脫開，葉片不轉，這段的功不計入。</p>
+<footer>臺中二中 阿發老師 設計</footer>
+</aside>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=id=>document.getElementById(id);
+const g=9.8, JT=4.186, T0=20;
+const P={M:5,h:1.5,m:500,n:20};
+let state='top', s=0, count=0, Wtot=0, remaining=0, paused=false, speed=1, mode='auto', tmr=0, pin=1, holding=false;
+let upAng=0, lowAng=0, lowVel=0, waterW=0;
+const rS=0.12, rP=0.45, yc=3.85, yP=yc-rP, vFall=0.5, vRew=1.0;
+const W0=2.80, B0=W0-.5; // 重錘頂端起始高度；B0 = 底面起始高度（測量尺 0 刻度）
+
+// ---------- three 基本 ----------
+const wrap=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+wrap.prepend(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0a0c11);
+const camera=new THREE.PerspectiveCamera(38,1,0.1,100);
+camera.position.set(4.8,3.7,6.8);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2.0,0); controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.495;
+controls.minDistance=2; controls.maxDistance=16; controls.update();
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x1a1e28,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.7); sun.position.set(4,8,5); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-1}); scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9fb8ff,0.5); fill.position.set(-5,3,-2); scene.add(fill);
+
+const Mt=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.1,...o});
+function add(geo,mat,parent=scene,pos,rot){const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;if(pos)m.position.set(...pos);if(rot)m.rotation.set(...rot);parent.add(m);return m;}
+const wood=Mt(0xe0b778,{roughness:.75}), dwood=Mt(0x8a5a2b,{roughness:.8}), brass=Mt(0xc9a86a,{metalness:.6,roughness:.35});
+
+// 地板
+add(new THREE.PlaneGeometry(14,14),Mt(0x12151c,{roughness:.95}),scene,[0,0,0],[-Math.PI/2,0,0]);
+const grid=new THREE.GridHelper(14,28,0x283040,0x1a1f2a); grid.position.y=0.003; scene.add(grid);
+
+// 底座
+add(new THREE.BoxGeometry(2.2,0.1,1.8),Mt(0xe9e4d4),scene,[0,0.35,0]);
+add(new THREE.BoxGeometry(1.9,0.02,1.5),Mt(0xd98b3a,{roughness:.9}),scene,[0,0.41,0]);
+for(const [x,z] of [[-1,-.8],[1,-.8],[-1,.8],[1,.8]]) add(new THREE.BoxGeometry(.14,.3,.14),Mt(0xe9e4d4),scene,[x,.15,z]);
+
+// 絕熱容器（切掉朝向鏡頭的四分之一）
+const R=0.66, Hc=1.15, yb=0.42;
+const shellM=Mt(0xd4d9de,{metalness:.35,roughness:.35,side:THREE.DoubleSide});
+add(new THREE.CylinderGeometry(R,R,Hc,64,1,true,Math.PI/2,Math.PI*1.5),shellM,scene,[0,yb+Hc/2,0]);
+add(new THREE.CylinderGeometry(R-.04,R-.04,Hc,64,1,true,Math.PI/2,Math.PI*1.5),Mt(0xeef1f3,{side:THREE.BackSide}),scene,[0,yb+Hc/2,0]);
+for(const th of [0,Math.PI/2]){const p=add(new THREE.PlaneGeometry(.04,Hc),Mt(0xb7bec6,{side:THREE.DoubleSide}),scene,[(R-.02)*Math.sin(th),yb+Hc/2,(R-.02)*Math.cos(th)]);p.rotation.y=th-Math.PI/2;}
+add(new THREE.CylinderGeometry(R,R,.04,64),shellM,scene,[0,yb+.02,0]);
+
+// 固定擋板（貼在器壁）
+const vaneM=Mt(0x9aa3ab,{metalness:.4});
+for(let i=0;i<4;i++)for(let k=0;k<4;k++){const th=k*Math.PI/2,r=.51;const v=add(new THREE.BoxGeometry(.15,.07,.018),vaneM,scene,[r*Math.sin(th),.64+i*.18,r*Math.cos(th)]);v.rotation.y=th-Math.PI/2;}
+
+// 水
+const water=add(new THREE.CylinderGeometry(R-.06,R-.06,.95,64),new THREE.MeshStandardMaterial({color:0x7fd3c8,transparent:true,opacity:.28,depthWrite:false,roughness:.1}),scene,[0,yb+.04+.475,0]);
+water.castShadow=false; water.renderOrder=2;
+const wTop=yb+.04+.95;
+
+// 下段轉軸＋旋轉葉片
+const lowG=new THREE.Group(); scene.add(lowG);
+add(new THREE.CylinderGeometry(.03,.03,2.0,16),brass,lowG,[0,.47+1.0,0]);
+add(new THREE.CylinderGeometry(.075,.06,.32,24),wood,lowG,[0,2.56,0]);
+for(let i=0;i<5;i++){const y=.55+i*.18;add(new THREE.CylinderGeometry(.05,.05,.1,16),brass,lowG,[0,y,0]);
+ for(let k=0;k<4;k++){const th=k*Math.PI/2+i*.2;const a=add(new THREE.BoxGeometry(.33,.08,.018),brass,lowG,[.22*Math.sin(th),y,.22*Math.cos(th)]);a.rotation.y=th-Math.PI/2;}}
+const pinM=add(new THREE.CylinderGeometry(.014,.014,.26,10),Mt(0xff6b5e,{metalness:.5}),lowG,[0,2.75,0],[0,0,Math.PI/2]);
+
+// 上段轉軸：繞線軸、曲柄
+const upG=new THREE.Group(); scene.add(upG);
+add(new THREE.CylinderGeometry(.03,.03,1.6,16),brass,upG,[0,2.78+.8,0]);
+add(new THREE.CylinderGeometry(.06,.075,.3,24),wood,upG,[0,2.94,0]);
+const stc=document.createElement('canvas');stc.width=64;stc.height=256;{const c=stc.getContext('2d');for(let i=0;i<32;i++){c.fillStyle=i%2?'#a77a43':'#d9b27a';c.fillRect(0,i*8,64,8);}}
+const stex=new THREE.CanvasTexture(stc);stex.colorSpace=THREE.SRGBColorSpace;
+add(new THREE.CylinderGeometry(rS,rS,.5,32),new THREE.MeshStandardMaterial({map:stex,roughness:.8}),upG,[0,yc,0]);
+add(new THREE.CylinderGeometry(.17,.17,.03,32),dwood,upG,[0,yc-.26,0]);
+add(new THREE.CylinderGeometry(.17,.17,.03,32),dwood,upG,[0,yc+.26,0]);
+add(new THREE.BoxGeometry(.32,.03,.05),Mt(0x9aa3ab,{metalness:.6}),upG,[.15,4.35,0]);
+add(new THREE.CylinderGeometry(.035,.035,.18,16),wood,upG,[.3,4.45,0]);
+const hit=new THREE.Mesh(new THREE.SphereGeometry(.38,12,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(.1,4.3,0);upG.add(hit);
+
+// 紅色旋轉箭頭（捲回方向）
+const arrowG=new THREE.Group();arrowG.position.set(0,4.35,0);scene.add(arrowG);
+const redM=new THREE.MeshBasicMaterial({color:0xff4a3d,transparent:true});
+const arc=new THREE.Mesh(new THREE.TorusGeometry(.42,.014,8,64,Math.PI*1.5),redM);arc.rotation.x=-Math.PI/2;arrowG.add(arc);
+const cone=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,16),redM);cone.position.set(.42,0,.04);cone.rotation.x=Math.PI/2;arrowG.add(cone);
+arrowG.visible=false;
+
+// 滑輪、重錘、繩、測量尺
+const cordM=Mt(0xd9c7a0,{roughness:.9});
+const _v=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+function seg(){const m=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1,6),cordM);scene.add(m);return m;}
+function setSeg(m,a,b){_v.subVectors(b,a);const L=_v.length();m.position.copy(a).addScaledVector(_v,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(_up,_v.normalize());}
+function rulerTex(){const c=document.createElement('canvas');c.width=160;c.height=2200;const x=c.getContext('2d');
+ x.fillStyle='#d8ecf4';x.fillRect(0,0,160,2200);x.fillStyle='#10202a';x.font='bold 30px sans-serif';x.textBaseline='middle';
+ for(let k=0;k<=220;k++){const y=Math.min(k*10,2199);const L=k%10==0?56:k%5==0?36:20;x.fillRect(160-L,y-1.5,L,3);if(k%10==0)x.fillText((k/100).toFixed(1),12,Math.min(Math.max(y,16),2184));}
+ x.font='bold 26px sans-serif';x.fillText('m',70,18);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const rtex=rulerTex();
+const sides=[1,-1].map(sg=>{
+ const zp=sg*rS, px=sg*2.0, wx=sg*(2.0+rP);
+ const pul=new THREE.Group();pul.position.set(px,yP,zp);scene.add(pul);
+ add(new THREE.CylinderGeometry(rP,rP,.1,48),wood,pul,[0,0,0],[Math.PI/2,0,0]);
+ add(new THREE.TorusGeometry(rP*.62,.02,8,40),Mt(0xc99a5a),pul,[0,0,.052]);
+ add(new THREE.CylinderGeometry(.08,.08,.24,20),dwood,pul,[0,0,.16],[Math.PI/2,0,0]);
+ add(new THREE.BoxGeometry(.16,.025,.025),Mt(0x9aa3ab,{metalness:.6}),pul,[.08,0,.29]);
+ // 支架
+ add(new THREE.BoxGeometry(.08,yP,.08),Mt(0x3a404c,{metalness:.4}),scene,[px,yP/2,zp-.2]);
+ add(new THREE.CylinderGeometry(.025,.025,.2,12),Mt(0x9aa3ab,{metalness:.6}),scene,[px,yP,zp-.1],[Math.PI/2,0,0]);
+ add(new THREE.BoxGeometry(.4,.04,.4),Mt(0x3a404c),scene,[px,.02,zp-.2]);
+ // 繩：水平段（固定）、滑輪弧（固定）、垂直段（變動）
+ setSeg(seg(),new THREE.Vector3(0,yc,zp),new THREE.Vector3(px,yc,zp));
+ const pts=[];for(let i=0;i<=16;i++){const a=i/16*Math.PI/2;pts.push(new THREE.Vector3(px+sg*(rP+.008)*Math.sin(a),yP+(rP+.008)*Math.cos(a),zp));}
+ scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.008,6),cordM));
+ const vc=seg();
+ // 重錘
+ const wg=new THREE.Group();scene.add(wg);
+ add(new THREE.CylinderGeometry(.28,.28,.5,40),Mt(0xb9bcc0,{metalness:.65,roughness:.35}),wg,[0,0,0]);
+ add(new THREE.TorusGeometry(.04,.01,8,16),Mt(0x9aa3ab,{metalness:.6}),wg,[0,.27,0]);
+ const ar=new THREE.ArrowHelper(new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,.3),.62,0x4cc3ff,.12,.07);wg.add(ar);
+ // 擋台（決定 h）
+ const stop=new THREE.Group();scene.add(stop);
+ add(new THREE.BoxGeometry(.7,.08,.7),Mt(0x4a5160),stop,[0,-.04,0]);
+ const leg=add(new THREE.BoxGeometry(.08,1,.08),Mt(0x3a404c),stop,[0,-.5,0]);
+ // 測量尺
+ const rx=sg*2.0, rz=zp+.42;
+ add(new THREE.PlaneGeometry(.22,2.2),new THREE.MeshStandardMaterial({map:rtex,roughness:.7}),scene,[rx,B0-1.1,rz]);
+ const mk=add(new THREE.BoxGeometry(.34,.014,.02),new THREE.MeshBasicMaterial({color:0xffd34d}),scene,[rx,B0,rz+.012]);
+ return {sg,zp,wx,pul,vc,wg,stop,leg,mk};
+});
+
+// 溫度計
+const thG=new THREE.Group();thG.position.set(.36,0,.36);thG.rotation.y=Math.PI/4;scene.add(thG);
+const TY=t=>.85+(t-10)*.05; // 10 °C → 0.85，50 °C → 2.85
+add(new THREE.CylinderGeometry(.03,.03,2.5,16),new THREE.MeshStandardMaterial({color:0xddeeff,transparent:true,opacity:.35,roughness:.05}),thG,[0,.62+1.25,0]);
+add(new THREE.SphereGeometry(.045,16,12),Mt(0xe0332a,{roughness:.3}),thG,[0,.62,0]);
+const colGeo=new THREE.CylinderGeometry(.015,.015,1,12);colGeo.translate(0,.5,0);
+const col=add(colGeo,Mt(0xff3b30,{roughness:.3,emissive:0x400000}),thG,[0,.62,0]);
+{const c=document.createElement('canvas');c.width=96;c.height=1280;const x=c.getContext('2d');
+ x.fillStyle='#eef6fa';x.fillRect(0,0,96,1280);x.fillStyle='#10202a';x.font='bold 28px sans-serif';x.textBaseline='middle';
+ for(let t=10;t<=50;t++){const y=1280-((t-10)/40)*1200-40;const L=t%10==0?40:t%5==0?28:16;x.fillRect(0,y-1.5,L,3);if(t%10==0)x.fillText(t,46,y);}
+ x.font='bold 22px sans-serif';x.fillText('°C',48,22);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+ // 600 px = 1 單位（= 20 °C），t=50 在 40px 處
+ const hgt=1280/600,yTop=TY(50)+40/600;
+ add(new THREE.PlaneGeometry(.12,hgt),new THREE.MeshStandardMaterial({map:tx,roughness:.7}),thG,[.1,yTop-hgt/2,-.01]);}
+
+// 水流粒子
+const NP=240,pr=new Float32Array(NP),pt=new Float32Array(NP),py=new Float32Array(NP),pos=new Float32Array(NP*3);
+for(let i=0;i<NP;i++){pr[i]=.06+Math.random()*.52;pt[i]=Math.random()*Math.PI*2;py[i]=yb+.08+Math.random()*.86;}
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xeafcff,size:.022,transparent:true,opacity:.55,depthWrite:false}));scene.add(pts);
+
+// 標籤
+function label(text,color='#ffffff'){const c=document.createElement('canvas'),x=c.getContext('2d');const f='600 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+ x.font=f;const w=Math.ceil(x.measureText(text).width)+36;c.width=w;c.height=64;x.font=f;x.fillStyle='rgba(10,14,22,.78)';
+ if(x.roundRect){x.beginPath();x.roundRect(0,0,w,64,14);x.fill();}else x.fillRect(0,0,w,64);
+ x.fillStyle=color;x.textBaseline='middle';x.fillText(text,18,34);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.renderOrder=10;sp.scale.set(.2*w/64,.2,1);return sp;}
+const labs=[];
+function L(text,p,parent=scene,color){const s=label(text,color);s.position.set(...p);parent.add(s);labs.push(s);return s;}
+L('定滑輪',[2.0,yc+.32,.12]);L('定滑輪',[-2.0,yc+.32,-.12]);
+L('重錘',[.62,0,0],sides[0].wg);L('Mg',[.22,-.5,.32],sides[0].wg,'#4cc3ff');L('Mg',[.22,-.5,.32],sides[1].wg,'#4cc3ff');
+L('測量尺',[-2.0,2.53,-.12+.42]);L('溫度計',[.55,3.25,.55]);L('絕熱容器',[-1.05,1.25,.35]);
+L('旋轉葉片',[1.0,.95,.75]);L('定量的水',[.7,.55,1.0]);L('連接銷',[.42,2.75,.25],scene,'#ff8a80');L('曲柄',[.45,4.6,0]);
+
+// ---------- UI ----------
+const sM=$('sM'),sH=$('sH'),sm=$('sm'),sN=$('sN');
+function readP(){P.M=+sM.value;P.h=+sH.value;P.m=+sm.value;P.n=+sN.value;
+ $('oM').textContent=P.M.toFixed(1)+' kg';$('oH').textContent=P.h.toFixed(2)+' m';$('om').textContent=P.m+' g';$('oN').textContent=P.n+' 次';
+ for(const S of sides){S.stop.position.set(S.wx,B0-P.h,S.zp);S.leg.scale.y=B0-P.h-.08;S.leg.position.y=-.08-(B0-P.h-.08)/2;}}
+for(const el of [sM,sH,sm,sN])el.addEventListener('input',readP);
+function seg2(id,fn){const box=$(id);box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of box.children)x.classList.toggle('on',x===b);fn(b.dataset.v);});}
+seg2('mode',v=>{mode=v;$('hold').hidden=v!=='manual';if(v==='auto'&&state==='waitManual')state='rewind';});
+seg2('spd',v=>speed=+v);
+function startFall(){state='fall';}
+$('bOne').onclick=()=>{if(state==='top'&&!remaining)startFall();};
+$('bN').onclick=()=>{if(state==='top'&&!remaining){remaining=P.n-1;startFall();}};
+$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'繼續':'暫停';};
+$('bReset').onclick=()=>{state='top';s=0;count=0;Wtot=0;remaining=0;pin=1;upAng=0;lowAng=0;paused=false;$('bPause').textContent='暫停';};
+$('cLab').onchange=e=>{for(const l of labs)l.visible=e.target.checked;};
+const hold=$('hold');
+const hOn=e=>{e.preventDefault();holding=true;},hOff=()=>holding=false;
+hold.addEventListener('pointerdown',hOn);for(const ev of ['pointerup','pointerleave','pointercancel'])hold.addEventListener(ev,hOff);
+
+// 手動拖曳曲柄
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-4.35),hp=new THREE.Vector3();
+let drag=false,lastPhi=0;
+function setNdc(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);}
+function phiAt(){return ray.ray.intersectPlane(plane,hp)?Math.atan2(-hp.z,hp.x):null;}
+renderer.domElement.addEventListener('pointerdown',e=>{if(state!=='waitManual')return;setNdc(e);if(ray.intersectObject(hit).length){const p=phiAt();if(p!==null){drag=true;lastPhi=p;controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);}}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;setNdc(e);const p=phiAt();if(p===null)return;let d=p-lastPhi;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;lastPhi=p;
+ if(d<0&&state==='waitManual'){const ds=Math.min(-d*rS,s);s-=ds;upAng-=ds/rS;}});
+const endDrag=()=>{if(drag){drag=false;controls.enabled=true;}};
+renderer.domElement.addEventListener('pointerup',endDrag);renderer.domElement.addEventListener('pointercancel',endDrag);
+
+// ---------- 2D 溫度計（液柱放大） ----------
+const tc=$('tc'),tx=tc.getContext('2d');
+function drawThermo(T){const dpr=Math.min(devicePixelRatio,2),w=tc.clientWidth,h=tc.clientHeight;
+ if(tc.width!==Math.round(w*dpr)){tc.width=Math.round(w*dpr);tc.height=Math.round(h*dpr);}
+ tx.setTransform(dpr,0,0,dpr,0,0);tx.clearRect(0,0,w,h);
+ const span=3,ppd=h/span,cx=34,yOf=t=>h/2-(t-T)*ppd;
+ tx.fillStyle='rgba(220,238,255,.12)';tx.fillRect(cx-9,0,18,h);
+ tx.fillStyle='#ff3b30';tx.fillRect(cx-5,h/2,10,h/2);
+ tx.fillStyle='#e8ecf2';tx.strokeStyle='#e8ecf2';tx.font='13px sans-serif';tx.textBaseline='middle';
+ for(let k=Math.floor((T-span/2-.2)*10);k<=Math.ceil((T+span/2+.2)*10);k++){const t=k/10,y=yOf(t);
+  const L=k%10==0?22:k%5==0?15:8;tx.fillRect(cx+11,y-.5,L,1);if(k%10==0)tx.fillText(t.toFixed(0),cx+38,y);}
+ tx.fillStyle='#ffd34d';tx.beginPath();tx.moveTo(cx-20,h/2-5);tx.lineTo(cx-12,h/2);tx.lineTo(cx-20,h/2+5);tx.fill();}
+
+// ---------- 更新 ----------
+const st={top:()=>count?'重錘已回到頂端，連接銷插回：可再次釋放':'準備就緒：按「釋放一次」讓兩個重錘下降',
+ fall:()=>'<b>重錘下降中</b>：重力對重錘作功 → 繩帶動轉軸 → 葉片攪動水 → 水溫上升',
+ pinOut:()=>'拔出連接銷：轉軸上、下段脫開',
+ rewind:()=>'<b>自動捲回重錘</b>：葉片不轉，這段的功不計入',
+ waitManual:()=>'<b>手動捲回</b>：拖曳轉軸頂端的曲柄（沿紅色箭頭方向），或按住右側「捲回」按鈕',
+ pinIn:()=>'插回連接銷：準備下一次釋放'};
+function step(dt){
+ const prevLow=lowAng;
+ if(state==='fall'){const ds=Math.min(vFall*dt,P.h-s);s+=ds;upAng+=ds/rS;lowAng+=ds/rS;
+  if(s>=P.h-1e-9){s=P.h;count++;Wtot+=2*P.M*g*P.h;state='pinOut';tmr=0;}}
+ else if(state==='pinOut'){tmr+=dt;pin=Math.max(0,1-tmr/.5);if(tmr>=.5){pin=0;state=mode==='auto'?'rewind':'waitManual';}}
+ else if(state==='rewind'||(state==='waitManual'&&holding)){const ds=Math.min(vRew*dt,s);s-=ds;upAng-=ds/rS;}
+ else if(state==='pinIn'){tmr+=dt;pin=Math.min(1,tmr/.5);if(tmr>=.5){pin=1;state='top';if(remaining>0){remaining--;startFall();}}}
+ if((state==='rewind'||state==='waitManual')&&s<=1e-9){s=0;state='pinIn';tmr=0;}
+ lowVel=dt>0?(lowAng-prevLow)/dt:0;
+}
+function render(){
+ const fallingW=state==='fall'?2*P.M*g*s:0, W=Wtot+fallingW, T=T0+W/(JT*P.m);
+ for(const S of sides){S.wg.position.set(S.wx,W0-.25-s,S.zp);setSeg(S.vc,new THREE.Vector3(S.wx,yP,S.zp),new THREE.Vector3(S.wx,W0-s,S.zp));
+  S.pul.rotation.z=-S.sg*(upAng*rS)/rP;S.mk.position.y=B0-s;}
+ upG.rotation.y=upAng;lowG.rotation.y=lowAng;pinM.position.x=(1-pin)*.3;
+ col.scale.y=Math.max(.01,TY(Math.min(Math.max(T,10),50))-.62);
+ arrowG.visible=state==='rewind'||state==='waitManual';redM.opacity=state==='waitManual'?.55+.45*Math.sin(performance.now()/250):.9;
+ // UI
+ const Tr=Math.round(T*100)/100,dT=Math.round((Tr-T0)*100)/100,Q=P.m*dT;
+ $('lcdT').textContent=Tr.toFixed(2)+' °C';$('lcdD').textContent='ΔT = '+dT.toFixed(2)+' °C';
+ const W1=2*P.M*g*P.h;
+ $('dCnt').textContent=count+' 次'+(remaining?`（剩 ${remaining} 次）`:'');
+ $('dW1').textContent=W1.toFixed(1)+' J';
+ $('eW1').textContent=`W₁ = 2Mgh = 2 × ${P.M.toFixed(1)} × 9.8 × ${P.h.toFixed(2)} = ${W1.toFixed(1)} J`;
+ $('dW').textContent=W.toFixed(1)+' J';
+ $('dDT').textContent=dT.toFixed(2)+' °C';
+ $('dQ').textContent=Q.toFixed(1)+' cal';
+ $('eQ').textContent=`Q = m·c·ΔT = ${P.m} × 1 × ${dT.toFixed(2)} = ${Q.toFixed(1)} cal`;
+ $('dJ').textContent=Q>0?(W/Q).toFixed(3)+' J/cal':'—';
+ $('status').innerHTML=st[state]();
+ $('pinTag').innerHTML=pin>.99?'轉軸：<b style="color:#7dffb0">連接</b>（葉片隨轉軸轉動）':'轉軸：<b style="color:#ff8a80">脫開</b>（葉片不轉）';
+ const idle=state==='top'&&!remaining;
+ $('bOne').disabled=$('bN').disabled=!idle;sM.disabled=sH.disabled=sN.disabled=!idle;sm.disabled=!idle||count>0;
+ hold.disabled=state!=='waitManual';
+ drawThermo(T);
+}
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;
+ camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(wrap);
+readP();resize();
+let last=performance.now();
+function loop(now){const raw=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused)step(raw*speed); else lowVel=0;
+ // 水流：跟隨葉片角速度，帶阻尼
+ waterW+=(lowVel*speed*.35-waterW)*Math.min(1,raw*1.5);
+ for(let i=0;i<NP;i++){pt[i]+=waterW*raw*(paused?0:1)*(.6+.4*(.58-pr[i])/.52);
+  pos[i*3]=pr[i]*Math.sin(pt[i]);pos[i*3+1]=py[i]+.01*Math.sin(pt[i]*3+i);pos[i*3+2]=pr[i]*Math.cos(pt[i]);}
+ pg.attributes.position.needsUpdate=true;
+ controls.update();render();renderer.render(scene,camera);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
