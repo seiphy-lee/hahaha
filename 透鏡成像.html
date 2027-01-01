@@ -685,6 +685,15 @@
     draw();
   }
 
+  // Switching lens type changes the whole construction (different focal-point
+  // rules), so any rays already drawn no longer match — turn them all off
+  // rather than leave a stale/misleading path on screen.
+  function turnOffAllRays(){
+    state.rayOn = {1:false, 2:false, 3:false};
+    state.rayReveal = {1:0, 2:0, 3:0};
+    [btnRay1, btnRay2, btnRay3].forEach(b => b.classList.remove('active'));
+  }
+
   // ---------- UI wiring ----------
   const btnConvex = document.getElementById('btnConvex');
   const btnConcave = document.getElementById('btnConcave');
@@ -700,12 +709,14 @@
     state.lensType='convex';
     btnConvex.classList.add('active');
     btnConcave.classList.remove('active');
+    turnOffAllRays();
     draw();
   });
   btnConcave.addEventListener('click', ()=>{
     state.lensType='concave';
     btnConcave.classList.add('active');
     btnConvex.classList.remove('active');
+    turnOffAllRays();
     draw();
   });
   fSlider.addEventListener('input', ()=>{
