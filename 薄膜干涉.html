@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>薄膜干涉 ─ 生活中光的干涉與繞射</title>
+<style>
+:root{--bg:#000;--panel:#0d0f14;--panel2:#151922;--line:#262c38;--text:#e6e8ee;--muted:#9aa3b2;--accent:#5cc8ff;--warn:#ff8a7a;--ok:#7dffb0;}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:var(--text);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+header{padding:10px 16px 0;border-bottom:1px solid var(--line);background:#050608}
+h1{font-size:20px;margin:0 0 8px;font-weight:700;letter-spacing:1px}
+h1 small{font-size:13px;color:var(--muted);font-weight:400;margin-left:8px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:8px 14px;background:#0f1218;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;color:var(--muted);cursor:pointer;font-size:14px;user-select:none}
+.tab.active{background:#1a2030;color:#fff;border-color:#3a4558}
+.lightbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 16px;background:#0a0c10;border-bottom:1px solid var(--line);font-size:14px}
+.lb-title{font-weight:700;color:#fff}
+.lb-note{color:#667085;font-size:12px}
+.seg{display:inline-flex;border:1px solid #3a4558;border-radius:8px;overflow:hidden}
+.seg button{background:#10141c;color:var(--muted);border:none;padding:6px 14px;cursor:pointer;font-size:14px;font-family:inherit}
+.seg button.on{background:#2b5d8a;color:#fff}
+.monoctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;transition:opacity .2s}
+.monoctl.dis{opacity:.4}
+.monoctl input[type=range]{width:160px}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.pre{background:#141923;color:#cfd6e2;border:1px solid #2f3747;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;font-family:inherit}
+.pre:hover{border-color:#5c6b85}
+main{flex:1;min-height:0;position:relative}
+.page{display:none;height:100%}
+.page.active{display:flex}
+.stage{flex:1;position:relative;min-width:0;min-height:0;background:#000;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.side{width:350px;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px 14px 20px}
+.grp{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.gt{font-weight:700;font-size:14px;margin-bottom:8px;color:#fff}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px;color:var(--muted);margin:8px 0}
+.sl b{color:#fff;font-weight:600}
+.sl input{grid-column:1/3;width:100%}
+.ck{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:6px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:#1b2333;color:#e6e8ee;border:1px solid #33405a;border-radius:7px;padding:6px 12px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.on{background:#2b5d8a;border-color:#4b86bd}
+.info{font-size:13px;line-height:1.75;color:#cfd6e2}
+.info .k{color:var(--muted)}
+.info .hl{color:#ffd76a;font-weight:700}
+.note{font-size:13px;line-height:1.7;color:#b9c2d0}
+.note p{margin:0 0 6px}
+.chart{width:100%;height:170px;display:block;border-radius:6px}
+.swatch{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-top:8px}
+.swatch span{display:inline-block;width:56px;height:26px;border-radius:6px;border:1px solid #444}
+.overlay{position:absolute;left:10px;top:10px;z-index:2;background:rgba(0,0,0,.55);border:1px solid #222a36;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.6;color:#d6dbe4;pointer-events:none;max-width:70%}
+.popmsg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;z-index:3;pointer-events:none;text-shadow:0 0 12px #5cc8ff}
+table.tb{width:100%;border-collapse:collapse;font-size:12.5px;color:#cfd6e2}
+table.tb td,table.tb th{border-bottom:1px solid #263042;padding:4px 4px;text-align:center}
+table.tb th{color:var(--muted);font-weight:500}
+footer{text-align:right;padding:4px 12px;color:#6b7383;font-size:12px;border-top:1px solid #111;background:#030405}
+@media (max-width:900px){
+  body{height:auto;overflow:auto}
+  .page.active{flex-direction:column}
+  .stage{flex:none;height:62vh}
+  .side{width:100%;border-left:none;border-top:1px solid var(--line)}
+  .monoctl input[type=range]{width:120px}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <h1>薄膜干涉 <small>生活中光的干涉與繞射｜講義第162頁 圖4-19</small></h1>
+  <div class="tabs">
+    <div class="tab active" data-tab="bubble">① 肥皂泡（3D）</div>
+    <div class="tab" data-tab="film">② 直立肥皂膜</div>
+    <div class="tab" data-tab="path">③ 光程差原理</div>
+    <div class="tab" data-tab="cd">④ 光碟（光柵繞射）</div>
+  </div>
+</header>
+<div class="lightbar">
+  <span class="lb-title">光源</span>
+  <div class="seg"><button id="lmWhite" class="on">白光</button><button id="lmMono">單色光</button></div>
+  <div id="monoCtl" class="monoctl dis">
+    <span class="dot" id="monoDot"></span>
+    <input type="range" id="lamSlider" min="400" max="700" step="1" value="589">
+    <b id="lamVal">589 nm</b>
+    <button class="pre" data-l="450">藍光 450</button>
+    <button class="pre" data-l="532">綠光雷射 532</button>
+    <button class="pre" data-l="589">鈉黃光 589</button>
+    <button class="pre" data-l="633">氦氖雷射 633</button>
+  </div>
+  <span class="lb-note">（四個分頁共用）</span>
+</div>
+
+<main>
+<!-- ===== ① 肥皂泡 ===== -->
+<section class="page active" id="page-bubble">
+  <div class="stage" id="stage-bubble">
+    <div class="overlay" id="ovBubble"></div>
+    <div class="popmsg" id="popBubble">泡泡破了！</div>
+  </div>
+  <aside class="side">
+    <div class="grp"><div class="gt">顯示模式</div>
+      <div class="btnrow"><button class="btn on" id="bModeReal">真實外觀（透明薄膜）</button><button class="btn" id="bModeTeach">教學放大</button></div>
+    </div>
+    <div class="grp"><div class="gt">播放控制</div>
+      <div class="btnrow"><button class="btn" id="bPlay">⏸ 暫停</button><button class="btn" id="bReset">↻ 重新吹泡泡</button></div>
+      <label class="sl"><span>時間加速</span><b id="bSpeedV">1×</b><input type="range" id="bSpeed" min="1" max="30" step="1" value="1"></label>
+      <label class="sl"><span>表面渦流擾動</span><b id="bAmpV">0.15</b><input type="range" id="bAmp" min="0" max="0.4" step="0.01" value="0.15"></label>
+      <label class="sl"><span id="bGainL">反射亮度倍率（1 = 真實）</span><b id="bGainV">1.00</b><input type="range" id="bGain" min="0.15" max="3" step="0.05" value="1"></label>
+      <label class="sl" id="bBlurRow"><span>背景失焦（模擬相機景深，0 = 清晰）</span><b id="bBlurV">0.20</b><input type="range" id="bBlur" min="0" max="0.5" step="0.01" value="0.2"></label>
+      <label class="ck"><input type="checkbox" id="bRot" checked> 自動旋轉視角（可用滑鼠/手指拖曳、縮放）</label>
+    </div>
+    <div class="grp"><div class="gt">即時數據</div><div class="info" id="bInfo"></div></div>
+    <div class="grp"><div class="gt">物理說明</div><div class="note">
+      <p>① 上表面反射（空氣→膜，n 變大）有<b>相位反轉 π</b>；下表面反射（膜→空氣，n 變小）無相位反轉。</p>
+      <p>② 光程差 2nd cosθ₂ 再加半波長：<br>2nd cosθ₂ = (m+½)λ → 加強；2nd cosθ₂ = mλ → 減弱。</p>
+      <p>③ 重力使液體往下流（排液），泡泡<b>上薄下厚</b>，形成水平色帶並隨時間下移。</p>
+      <p>④ 頂端膜厚遠小於 λ 時，兩道反射光幾乎反相抵消 → <b>黑膜</b>，泡泡即將破裂。</p>
+      <p>⑤ 邊緣處為斜看，cosθ₂ 變小、光程差變小，所以顏色會隨觀看角度改變。</p>
+      <p>⑥ <b>真實外觀</b>：反射率依菲涅耳公式隨入射角變化，正面僅約 2%～8%、邊緣斜看可達約 35%，所以泡泡大致透明、邊緣較亮；彩色只在反射到明亮天空處明顯。背景越暗、被反射的景物越亮（亮度比約 20 倍以上），反射影像就越清楚；開頁時面向背光的志清樓，即為此條件。上半部正立縮小的影像來自前表面（凸面鏡），下半部倒立的影像來自後表面內側（凹面鏡）。</p>
+      <p class="k" style="color:#7d8696">※ 膜厚模型 d = √(Kz/t)（垂直液膜排液），參數已調整以利觀察；剛吹出時底部約 3 μm。顏色由反射光譜經 CIE 配色函數計算而得。「教學放大」模式為黑底、亮度放大、不含透明與環境反射。</p>
+    </div></div>
+  </aside>
+</section>
+
+<!-- ===== ② 直立肥皂膜 ===== -->
+<section class="page" id="page-film">
+  <div class="stage" id="stage-film">
+    <canvas id="cvFilm"></canvas>
+    <div class="overlay" id="ovFilm"></div>
+  </div>
+  <aside class="side">
+    <div class="grp"><div class="gt">顯示模式</div>
+      <div class="btnrow"><button class="btn on" id="fModeReal">真實外觀（透明薄膜）</button><button class="btn" id="fModeTeach">教學放大</button></div>
+    </div>
+    <div class="grp"><div class="gt">播放控制</div>
+      <div class="btnrow"><button class="btn" id="fPlay">⏸ 暫停</button><button class="btn" id="fReset">↻ 重新拉膜</button></div>
+      <label class="sl"><span>時間加速</span><b id="fSpeedV">5×</b><input type="range" id="fSpeed" min="1" max="30" step="1" value="5"></label>
+      <label class="sl"><span>表面渦流擾動</span><b id="fAmpV">0.15</b><input type="range" id="fAmp" min="0" max="0.4" step="0.01" value="0.15"></label>
+      <label class="sl"><span id="fGainL">反射亮度倍率（1 = 真實）</span><b id="fGainV">1.00</b><input type="range" id="fGain" min="0.3" max="3" step="0.05" value="1"></label>
+    </div>
+    <div class="grp"><div class="gt" id="fProbeT">探測點（點一下膜面；拖曳畫面可轉動視角）</div>
+      <div class="info" id="fInfo"></div>
+      <canvas class="chart" id="cvFSpec"></canvas>
+    </div>
+    <div class="grp"><div class="gt">膜厚分布 d（由上到下）</div>
+      <canvas class="chart" id="cvFProf" style="height:200px"></canvas>
+    </div>
+    <div class="grp"><div class="gt">觀察重點</div><div class="note">
+      <p>• 色帶呈水平分布：同一高度膜厚相同 → 等厚干涉條紋。</p>
+      <p>• 隨時間液膜變薄，色帶往下移動，頂部出現黑膜後破裂。</p>
+      <p>• 切換<b>單色光</b>：只剩明暗相間條紋；越往下膜越厚、條紋越密。</p>
+      <p>• 白光下膜太厚（下方）時，多個波長同時加強，顏色變淡趨近白色。</p>
+      <p>• <b>真實外觀</b>：平面膜像一面平面鏡，看到的是身後景物的鏡像。反射到窗外天光或日光燈時彩色最鮮明；透過膜看到的背景（如黑板）越暗越明顯。頂部膜很薄時反射極弱，看起來近乎透明。</p>
+    </div></div>
+  </aside>
+</section>
+
+<!-- ===== ③ 光程差原理 ===== -->
+<section class="page" id="page-path">
+  <div class="stage" id="stage-path">
+    <canvas id="cvPath"></canvas>
+  </div>
+  <aside class="side">
+    <div class="grp"><div class="gt">情境</div>
+      <div class="btnrow"><button class="btn on" id="caseSoap">空氣中的肥皂膜</button><button class="btn" id="caseOil">水面上的油膜</button></div>
+      <label class="sl"><span>膜厚 d</span><b id="pDV">300 nm</b><input type="range" id="pD" min="0" max="1500" step="5" value="300"></label>
+      <label class="sl"><span>入射角 θ₁</span><b id="pThV">30°</b><input type="range" id="pTh" min="0" max="75" step="1" value="30"></label>
+      <label class="sl" id="pLamRow"><span>分析波長 λ（白光時）</span><b id="pLamV">550 nm</b><input type="range" id="pLam" min="400" max="700" step="1" value="550"></label>
+      <div class="note" id="pLamMono" style="display:none"></div>
+    </div>
+    <div class="grp"><div class="gt">計算結果</div><div class="info" id="pInfo"></div></div>
+    <div class="grp"><div class="gt">反射率光譜 R(λ)</div>
+      <canvas class="chart" id="cvPSpec"></canvas>
+      <div class="swatch"><span id="pSwatch"></span><div id="pSwTxt">白光下看到的反射色（亮度放大）</div></div>
+    </div>
+  </aside>
+</section>
+
+<!-- ===== ④ 光碟 ===== -->
+<section class="page" id="page-cd">
+  <div class="stage" id="stage-cd">
+    <div class="overlay" id="ovCd"></div>
+  </div>
+  <aside class="side">
+    <div class="grp"><div class="gt">注意：這不是薄膜干涉</div><div class="note">
+      <p>光碟表面有一圈圈間距 <b>a</b> 的螺旋軌道，相當於<b>反射式繞射光柵</b>。不同波長在不同角度加強：</p>
+      <p style="text-align:center;font-size:15px;color:#fff">a sinθ = mλ　（m = ±1, ±2, …）</p>
+    </div></div>
+    <div class="grp"><div class="gt">設定</div>
+      <div class="btnrow"><button class="btn on" data-pitch="1600">CD 1.6 μm</button><button class="btn" data-pitch="740">DVD 0.74 μm</button><button class="btn" data-pitch="320">藍光 0.32 μm</button></div>
+      <label class="sl"><span>光源仰角</span><b id="cElV">55°</b><input type="range" id="cEl" min="10" max="89" step="1" value="55"></label>
+      <label class="sl"><span>光源方位角</span><b id="cAzV">180°</b><input type="range" id="cAz" min="0" max="359" step="1" value="180"></label>
+    </div>
+    <div class="grp"><div class="gt">光柵方程式示意（垂直入射）</div>
+      <canvas class="chart" id="cvGrat" style="height:230px"></canvas>
+      <div id="cTable" style="margin-top:8px"></div>
+    </div>
+  </aside>
+</section>
+</main>
+<footer>臺中二中 阿發老師 設計</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const PI = Math.PI;
+const $ = id => document.getElementById(id);
+
+/* ================= 色彩科學 ================= */
+const LMIN = 380, LMAX = 780, LSTEP = 5;
+const LAMS = []; for (let l = LMIN; l <= LMAX; l += LSTEP) LAMS.push(l);
+function gpw(x, mu, s1, s2) { const s = x < mu ? s1 : s2; const t = (x - mu) / s; return Math.exp(-0.5 * t * t); }
+// CIE 1931 2° 配色函數解析近似（Wyman, Sloan & Shirley 2013）
+function cmf(l) {
+  const x = 1.056 * gpw(l, 599.8, 37.9, 31.0) + 0.362 * gpw(l, 442.0, 16.0, 26.7) - 0.065 * gpw(l, 501.1, 20.4, 26.2);
+  const y = 0.821 * gpw(l, 568.8, 46.9, 40.5) + 0.286 * gpw(l, 530.9, 16.3, 31.1);
+  const z = 1.217 * gpw(l, 437.0, 11.8, 36.0) + 0.681 * gpw(l, 459.0, 26.0, 13.8);
+  return [x, y, z];
+}
+function xyz2lin(X, Y, Z) {
+  return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z];
+}
+const CMF = LAMS.map(cmf);
+let sX = 0, sY = 0, sZ = 0; CMF.forEach(c => { sX += c[0]; sY += c[1]; sZ += c[2]; });
+const WB = xyz2lin(sX, sY, sZ);           // 等能白光 → 白平衡基準
+function spectrumToLin(R) {               // R 與 LAMS 對齊；R≡1 → (1,1,1)
+  let X = 0, Y = 0, Z = 0;
+  for (let i = 0; i < LAMS.length; i++) { X += R[i] * CMF[i][0]; Y += R[i] * CMF[i][1]; Z += R[i] * CMF[i][2]; }
+  const c = xyz2lin(X, Y, Z); return [c[0] / WB[0], c[1] / WB[1], c[2] / WB[2]];
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function lamLinJS(l) {                    // 單一波長的顯示色（線性 RGB）
+  const [X, Y, Z] = cmf(l); let c = xyz2lin(X, Y, Z); c = [c[0] / WB[0], c[1] / WB[1], c[2] / WB[2]];
+  const mn = Math.min(...c); if (mn < 0) c = c.map(v => v - mn);
+  const mx = Math.max(...c, 1e-9); const f = smooth(380, 420, l) * (1 - smooth(680, 780, l));
+  return c.map(v => v / mx * f);
+}
+const lin2srgb = v => { v = Math.min(1, Math.max(0, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
+const LAMRGB = []; for (let l = 380; l <= 780; l++) LAMRGB.push(lamLinJS(l).map(v => Math.round(255 * lin2srgb(v))));
+function lamCSS(l, a = 1) { const c = LAMRGB[Math.max(0, Math.min(400, Math.round(l) - 380))]; return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+function linCSS(c) { return `rgb(${c.map(v => Math.round(255 * lin2srgb(v))).join(',')})`; }
+
+/* ================= 薄膜光學 ================= */
+function airyR(r12, r23, delta) {          // 薄膜反射率（含多重反射）
+  const c = Math.cos(delta);
+  return (r12 * r12 + r23 * r23 + 2 * r12 * r23 * c) / (1 + r12 * r12 * r23 * r23 + 2 * r12 * r23 * c);
+}
+function fresnel(n1, n2, cos1) {
+  const sin1 = Math.sqrt(Math.max(0, 1 - cos1 * cos1)); const sin2 = n1 * sin1 / n2;
+  if (sin2 >= 1) return null; const cos2 = Math.sqrt(1 - sin2 * sin2);
+  return { rs: (n1 * cos1 - n2 * cos2) / (n1 * cos1 + n2 * cos2), rp: (n2 * cos1 - n1 * cos2) / (n2 * cos1 + n1 * cos2), cos2 };
+}
+function filmR(c, th1, lam, d) {           // s、p 偏振平均
+  const f12 = fresnel(c.n1, c.n2, Math.cos(th1)); const f23 = fresnel(c.n2, c.n3, f12.cos2);
+  const delta = 4 * PI * c.n2 * d * f12.cos2 / lam;
+  return 0.5 * (airyR(f12.rs, f23.rs, delta) + airyR(f12.rp, f23.rp, delta));
+}
+
+/* ================= 光源狀態 ================= */
+const light = { mode: 'white', lambda: 589 };
+const lightCSS = () => light.mode === 'white' ? '#ffffff' : lamCSS(light.lambda);
+
+/* ================= 肥皂膜顏色查表（依光程差 OPD） ================= */
+const N_SOAP = 1.33;
+const R12 = (1 - N_SOAP) / (1 + N_SOAP), R23 = (N_SOAP - 1) / (N_SOAP + 1);
+const RMAX = 4 * R12 * R12 / Math.pow(1 + R12 * R12, 2);
+const OPD_MAX = 8000, LUTN = 4096;
+const lutData = new Float32Array(LUTN * 4);
+const lut8 = new Uint8ClampedArray(LUTN * 3);
+const lutTex = new THREE.DataTexture(lutData, LUTN, 1, THREE.RGBAFormat, THREE.FloatType);
+lutTex.minFilter = lutTex.magFilter = THREE.NearestFilter;
+function buildLUT() {
+  const R = new Float64Array(LAMS.length);
+  const mc = lamLinJS(light.lambda);
+  for (let i = 0; i < LUTN; i++) {
+    const opd = i / (LUTN - 1) * OPD_MAX; let rgb;
+    if (light.mode === 'white') {
+      for (let j = 0; j < LAMS.length; j++) R[j] = airyR(R12, R23, 2 * PI * opd / LAMS[j]) / RMAX;
+      rgb = spectrumToLin(R);
+    } else {
+      const rr = airyR(R12, R23, 2 * PI * opd / light.lambda) / RMAX; rgb = mc.map(v => v * rr);
+    }
+    lutData[i * 4] = Math.max(0, rgb[0]); lutData[i * 4 + 1] = Math.max(0, rgb[1]); lutData[i * 4 + 2] = Math.max(0, rgb[2]); lutData[i * 4 + 3] = 1;
+  }
+  lutTex.needsUpdate = true;
+}
+function buildLut8(gain) {
+  for (let i = 0; i < LUTN; i++) for (let k = 0; k < 3; k++) lut8[i * 3 + k] = Math.round(255 * lin2srgb(lutData[i * 4 + k] * gain));
+}
+const opdIndex = opd => Math.min(LUTN - 1, Math.max(0, Math.round(opd / OPD_MAX * (LUTN - 1))));
+
+/* ================= 排液模型 ================= */
+const K_DRAIN = 1.125e7;     // nm²/s，d = √(K z / t)，z：由頂端往下 0~1
+const T_START = 5, T_BREAK = 900;
+const drainD = (z, t) => Math.sqrt(K_DRAIN * Math.max(z, 0) / t);
+
+/* ================= 分頁 ================= */
+let active = 'bubble';
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  active = t.dataset.tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + active));
+  requestAnimationFrame(resizeAll);
+}));
+
+function fitCanvas(cv) {
+  const r = cv.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: r.width, h: r.height };
+}
+
+/* ================= 共用：光譜圖 ================= */
+function drawSpectrum(cv, fn, ymax, marker) {
+  const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#06080b'; ctx.fillRect(0, 0, w, h);
+  const L = 40, Rr = 10, T = 10, B = 24, pw = w - L - Rr, ph = h - T - B;
+  const X = l => L + (l - 380) / 400 * pw, Y = v => T + ph * (1 - Math.min(v / ymax, 1.04));
+  for (let l = 380; l < 780; l += 2) {
+    const y = Y(fn(l + 1)); ctx.fillStyle = lamCSS(l + 1, 0.85); ctx.fillRect(X(l), y, X(l + 2) - X(l) + 0.6, T + ph - y);
+  }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath();
+  for (let l = 380; l <= 780; l += 2) { const x = X(l), y = Y(fn(l)); l === 380 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+  ctx.strokeStyle = '#556'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + ph); ctx.lineTo(L + pw, T + ph); ctx.stroke();
+  ctx.fillStyle = '#9aa3b2'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  for (let l = 400; l <= 700; l += 100) { ctx.fillText(l, X(l), T + ph + 14); }
+  ctx.fillText('λ (nm)', L + pw - 18, T + ph + 14);
+  ctx.textAlign = 'right'; ctx.fillText('0', L - 4, T + ph + 3); ctx.fillText((ymax * 100).toFixed(1) + '%', L - 2, T + 9);
+  if (marker) {
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = '#ffd76a'; ctx.beginPath(); ctx.moveTo(X(marker), T); ctx.lineTo(X(marker), T + ph); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+/* ================= ① 肥皂泡 3D ================= */
+const T_START_BUB = 1.25;   // ① 專用：剛吹出時底部膜厚 √(K/1.25) ≈ 3000 nm
+const bub = { t: T_START_BUB, speed: 1, amp: 0.15, gain: 1.0, gainReal: 1.0, gainTeach: 0.45, mode: 'real', paused: false, pop: 0 };
+const stB = $('stage-bubble');
+const rendB = new THREE.WebGLRenderer({ antialias: true });
+rendB.setPixelRatio(Math.min(2, window.devicePixelRatio)); stB.appendChild(rendB.domElement);
+const sceneB = new THREE.Scene(); sceneB.background = new THREE.Color(0x000000);
+const camB = new THREE.PerspectiveCamera(40, 1, 0.1, 100); camB.position.set(0, 0.35, -3.8);   // 朝南看：背後為背光的志清樓北面
+const ctrlB = new OrbitControls(camB, rendB.domElement); ctrlB.enableDamping = true; ctrlB.autoRotate = true; ctrlB.autoRotateSpeed = 0.6;
+ctrlB.minDistance = 1.8; ctrlB.maxDistance = 8;
+
+const NOISE_GLSL = `
+float hash(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vnoise(vec3 x){vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.0,a=0.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p*=2.03;a*=0.5;}return s;}
+`;
+const SRGB_GLSL = `vec3 srgb(vec3 c){c=clamp(c,0.0,1.0);return mix(c*12.92,1.055*pow(c,vec3(1.0/2.4))-0.055,step(0.0031308,c));}`;
+const VERT = `varying vec3 vW; varying vec3 vN;
+void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+
+const bubbleMat = new THREE.ShaderMaterial({
+  uniforms: { uLUT: { value: lutTex }, uT: { value: T_START_BUB }, uK: { value: K_DRAIN }, uN: { value: N_SOAP }, uAmp: { value: 0.15 },
+    uGain: { value: 0.45 }, uW: { value: 0 }, uOpdMax: { value: OPD_MAX }, uR: { value: 1.0 } },
+  vertexShader: VERT,
+  fragmentShader: `uniform sampler2D uLUT; uniform float uT,uK,uN,uAmp,uGain,uW,uOpdMax,uR;
+varying vec3 vW; varying vec3 vN;
+${NOISE_GLSL}
+${SRGB_GLSL}
+void main(){
+  vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vN);
+  float ci=abs(dot(N,V)); float s2=(1.0-ci*ci)/(uN*uN); float ct=sqrt(max(0.0,1.0-s2));
+  float z=clamp((1.0-vW.y/uR)*0.5,0.0,1.0);
+  vec3 q=vW*1.7;
+  vec3 off=vec3(fbm(q+vec3(0.0,uW*0.07,0.0)),fbm(q+vec3(5.2,1.3+uW*0.05,2.8)),fbm(q+vec3(1.7,9.2,uW*0.06)));
+  float nz=fbm(q+2.0*off)-0.5;
+  float d=sqrt(uK*z/uT)*(1.0+uAmp*2.0*nz);
+  d=max(d,3.0);
+  float opd=2.0*uN*d*ct;
+  vec3 col=texture2D(uLUT,vec2(clamp(opd/uOpdMax,0.0,1.0),0.5)).rgb*uGain;
+  if(!gl_FrontFacing) col*=0.45;   // 背面（泡泡內側遠端）的反射光經過前膜，較暗
+  gl_FragColor=vec4(srgb(col),1.0);
+}`,
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+});
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 120), bubbleMat);
+sceneB.add(bubble);
+
+/* ---- ① 真實外觀：透明薄膜 + 環境反射 + 菲涅耳（隨角度）---- */
+// 24 個光譜取樣（390–735 nm，每 15 nm 一段），每段權重由 CIE 配色函數積分，Σw = (1,1,1)
+const NB = 24, BLAM = [], BW = [];
+{
+  const raw = [];
+  for (let i = 0; i < NB; i++) {
+    const c = 390 + 15 * i; BLAM.push(c);
+    let X = 0, Y = 0, Z = 0; for (let l = c - 7; l <= c + 7; l++) { const m = cmf(l); X += m[0]; Y += m[1]; Z += m[2]; }
+    raw.push(xyz2lin(X, Y, Z));
+  }
+  const sum = [0, 0, 0]; raw.forEach(r => { sum[0] += r[0]; sum[1] += r[1]; sum[2] += r[2]; });
+  raw.forEach(r => BW.push(new THREE.Vector3(r[0] / sum[0], r[1] / sum[1], r[2] / sum[2])));
+}
+/* ---- ① 環場背景：臺中二中 3D 校園（取自 campus-3d.html，僅保留場景建構部分）----
+   在「照片1」位置（x=−6, z=−6, 眼高 1.6 m）以 CubeCamera 拍一次 360° 環場貼圖，
+   作為泡泡反射的環境與背景；時間固定為照片拍攝時刻 2026/11/5 15:35。 */
+function buildCampusEnvironment(R) {
+  const FH = 4;                       // 每層樓高 (m)
+  const EYE = 1.6;                    // 第一人稱眼睛高度 (m)
+  const DEG = Math.PI / 180;
+  const LAT = 24.15 * DEG, LON = 120.68;   // 台中二中約略經緯度
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+
+  // ---------- 固定亂數（每次開啟長相一致） ----------
+  let seed = 20261105;
+  function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+
+  // ---------- 場景基本設定 ----------
+  const renderer = R;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+
+  const campus = new THREE.Group();
+  scene.add(campus);
+  const pickables = [];
+
+  // ---------- 程序化材質貼圖 ----------
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  function makeTex(w, h, draw, { repeat = true } = {}) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); draw(g, w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, maxAniso);
+    return t;
+  }
+  function noise(g, w, h, amp, n = 2500, s = 2) {
+    for (let i = 0; i < n; i++) {
+      const a = (rand() - 0.5) * amp;
+      g.fillStyle = a > 0 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${-a})`;
+      g.fillRect(rand() * w, rand() * h, s, s);
+    }
+  }
+  const plainTex = (base, amp = 0.06) => makeTex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); noise(g, w, h, amp); });
+  const tileTex = (base, grout, n) => makeTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h); noise(g, w, h, 0.05, 1500);
+    g.strokeStyle = grout; g.lineWidth = 2; const s = w / n;
+    for (let i = 0; i <= n; i++) {
+      g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke();
+      g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke();
+    }
+  });
+  const grooveTex = (base, line) => makeTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h); noise(g, w, h, 0.06, 1800);
+    g.fillStyle = line; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 3);
+  });
+  const metalTex = (base) => makeTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 8, 0, 3, h); }
+    noise(g, w, h, 0.05, 800);
+  });
+  // 教室走廊內牆（含窗戶）；em = true 時產生夜間發光貼圖
+  function winTex(nWin, em) {
+    return makeTex(512, 256, (g, w, h) => {
+      g.fillStyle = em ? '#000' : '#d6ccb4'; g.fillRect(0, 0, w, h);
+      if (!em) noise(g, w, h, 0.05, 1500);
+      const sill = h * (1 - 0.9 / 3.65), top = h * (1 - 2.8 / 3.65);
+      const margin = w * 0.07, gap = w * 0.05;
+      const ww = (w - 2 * margin - (nWin - 1) * gap) / nWin;
+      for (let i = 0; i < nWin; i++) {
+        const x = margin + i * (ww + gap);
+        if (em) { g.fillStyle = '#ffd9a2'; g.fillRect(x + 5, top + 5, ww - 10, sill - top - 10); continue; }
+        g.fillStyle = '#ecebe6'; g.fillRect(x, top, ww, sill - top);
+        const grd = g.createLinearGradient(0, top, 0, sill);
+        grd.addColorStop(0, '#6a7884'); grd.addColorStop(1, '#2c343c');
+        g.fillStyle = grd; g.fillRect(x + 5, top + 5, ww - 10, sill - top - 10);
+        g.fillStyle = '#ecebe6';
+        const k = nWin === 1 ? 4 : 3;
+        for (let j = 1; j < k; j++) g.fillRect(x + j * ww / k - 2, top, 4, sill - top);
+        g.fillRect(x, top + (sill - top) * 0.32, ww, 4);
+      }
+    }, { repeat: false });
+  }
+  const railTex = makeTex(128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = '#ecece6';
+    g.fillRect(0, 0, w, 12); g.fillRect(0, h - 8, w, 8);
+    for (let x = 4; x < w; x += 16) g.fillRect(x, 0, 5, h);
+  });
+  const hedgeTex = makeTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#3d6a31'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) {
+      const v = rand(); g.fillStyle = v > 0.5 ? 'rgba(120,170,80,0.35)' : 'rgba(10,40,10,0.35)';
+      g.beginPath(); g.arc(rand() * w, rand() * h, 2 + rand() * 4, 0, Math.PI * 2); g.fill();
+    }
+  });
+
+  // ---------- 材質表（tile = 貼圖對應的實際公尺數；null 表示每片 0~1） ----------
+  function std(o) { return new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o)); }
+  const MAT = {
+    body:      { m: std({ map: plainTex('#e4d9c1') }), tile: 2 },
+    cyBody:    { m: std({ map: plainTex('#ddd6cb') }), tile: 2 },
+    tileWhite: { m: std({ map: tileTex('#f2f0ea', '#d3d0c6', 4), roughness: 0.6 }), tile: 1 },
+    tileCream: { m: std({ map: tileTex('#e7dbc0', '#cbbd9d', 4), roughness: 0.7 }), tile: 1 },
+    planter:   { m: std({ map: grooveTex('#e6d7b5', 'rgba(150,125,85,0.45)') }), tile: 1 },
+    cyPlanter: { m: std({ map: grooveTex('#ddd5c8', 'rgba(130,120,105,0.45)') }), tile: 1 },
+    slab:      { m: std({ color: 0xddd3be }), tile: null },
+    win8:      { m: std({ map: winTex(3, false), emissiveMap: winTex(3, true), emissive: 0xffffff, emissiveIntensity: 0 }), tile: null },
+    win4:      { m: std({ map: winTex(1, false), emissiveMap: winTex(1, true), emissive: 0xffffff, emissiveIntensity: 0 }), tile: null },
+    rail:      { m: std({ map: railTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5 }), tile: 1.1 },
+    shedWall:  { m: std({ color: 0x7f858c, roughness: 0.6, metalness: 0.3 }), tile: null },
+    roofWhite: { m: std({ map: metalTex('#e6e8e8'), roughness: 0.5, metalness: 0.25 }), tile: 2 },
+    roofBlue:  { m: std({ map: metalTex('#a6c8d0'), roughness: 0.5, metalness: 0.25 }), tile: 2 },
+    yellow:    { m: std({ map: plainTex('#e6dfa6') }), tile: 2 },
+    glassDark: { m: std({ color: 0x2b3640, roughness: 0.25, metalness: 0.4, emissive: 0xffd9a2, emissiveIntensity: 0 }), tile: null },
+    glassGreen:{ m: std({ color: 0x3f8079, roughness: 0.2, metalness: 0.5, emissive: 0xa8e0c8, emissiveIntensity: 0 }), tile: null },
+    dark:      { m: std({ color: 0x2c2a28 }), tile: null },
+    hedge:     { m: std({ map: hedgeTex, roughness: 1 }), tile: 1 },
+    mass:      { m: std({ map: plainTex('#cbc5b7') }), tile: 2 },
+    massRoof:  { m: std({ map: metalTex('#7fb4c9'), roughness: 0.5 }), tile: 2 },
+    pole:      { m: std({ color: 0xd0d0d0, roughness: 0.4, metalness: 0.6 }), tile: null },
+    step:      { m: std({ map: plainTex('#b9b2a4') }), tile: 1 },
+  };
+  const GLOW_MATS = [MAT.win8.m, MAT.win4.m, MAT.glassDark.m, MAT.glassGreen.m];
+
+  // ---------- 幾何工具 ----------
+  function boxGeo(w, h, d, tile) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (tile) {
+      const uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+      for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+        const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile);
+      }
+    }
+    return g;
+  }
+  function planeGeo(w, h, tile) {
+    const g = new THREE.PlaneGeometry(w, h);
+    if (tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile); }
+    return g;
+  }
+  // U 形外框（弧形陽台用）：開口朝建築物（y = 0），向外（+y）突出 d
+  function uOutline(w, d, r, seg = 10) {
+    const hw = w / 2; r = Math.max(0.05, Math.min(r, d - 0.05, hw - 0.05));
+    const p = [new THREE.Vector2(-hw, 0)];
+    for (let i = 0; i <= seg; i++) { const a = Math.PI - i / seg * Math.PI / 2; p.push(new THREE.Vector2(-hw + r + r * Math.cos(a), d - r + r * Math.sin(a))); }
+    for (let i = 0; i <= seg; i++) { const a = Math.PI / 2 - i / seg * Math.PI / 2; p.push(new THREE.Vector2(hw - r + r * Math.cos(a), d - r + r * Math.sin(a))); }
+    p.push(new THREE.Vector2(hw, 0));
+    return p;
+  }
+
+  // 合併同材質幾何，減少繪製次數
+  class Builder {
+    constructor(name) { this.name = name; this.parts = {}; }
+    add(geo, key, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      (this.parts[key] ||= []).push(g);
+    }
+    box(key, w, h, d, x, y, z, ry = 0) { this.add(boxGeo(w, h, d, MAT[key].tile), key, x, y, z, 0, ry, 0); }
+    plane(key, w, h, x, y, z, ry = 0) { this.add(planeGeo(w, h, MAT[key].tile), key, x, y, z, 0, ry, 0); }
+    build(parent, pick = true) {
+      const grp = new THREE.Group();
+      for (const [key, arr] of Object.entries(this.parts)) {
+        const mesh = new THREE.Mesh(mergeGeometries(arr, false), MAT[key].m);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.userData.building = pick ? this.name : null;
+        grp.add(mesh); if (pick) pickables.push(mesh);
+      }
+      parent.add(grp); return grp;
+    }
+  }
+
+  // 弧形陽台：樓板 + U 形女兒牆（yb = 該層地板高度）
+  function roundBalcony(b, uc, yb, w, d, key, h = 1.1, t = 0.2) {
+    const r = Math.min(d * 0.95, w / 2);
+    const outer = uOutline(w, d, r);
+    b.add(new THREE.ExtrudeGeometry(new THREE.Shape(outer), { depth: 0.3, bevelEnabled: false }), 'slab', uc, yb, 0, Math.PI / 2, 0, 0);
+    const inner = uOutline(w - 2 * t, d - t, r - t).reverse();
+    b.add(new THREE.ExtrudeGeometry(new THREE.Shape(outer.concat(inner)), { depth: h, bevelEnabled: false }), key, uc, yb + h, 0, Math.PI / 2, 0, 0);
+  }
+  // 圓拱面板：寬 2a、高 hp，底部挖半圓
+  function archPanelGeo(a, hp, t, seg = 18) {
+    const p = [new THREE.Vector2(-a, 0), new THREE.Vector2(-a, hp), new THREE.Vector2(a, hp), new THREE.Vector2(a, 0)];
+    for (let i = 1; i < seg; i++) { const ang = i / seg * Math.PI; p.push(new THREE.Vector2(a * Math.cos(ang), a * Math.sin(ang))); }
+    return new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: t, bevelEnabled: false });
+  }
+  // 屋頂加蓋：內縮的鐵皮牆 + 雙斜鐵皮屋頂
+  function rooftopShed(b, L, D, y0, zc, roofKey) {
+    const wallH = 2.6, rise = 1.3;
+    b.box('shedWall', L, wallH, D, 0, y0 + wallH / 2, zc);
+    const half = D / 2 + 0.5, sl = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+    b.add(boxGeo(L + 1, 0.12, sl, 2), roofKey, 0, y0 + wallH + rise / 2, zc + half / 2, ang, 0, 0);
+    b.add(boxGeo(L + 1, 0.12, sl, 2), roofKey, 0, y0 + wallH + rise / 2, zc - half / 2, -ang, 0, 0);
+  }
+
+  // 走廊式立面（區段 u0~u1）：壁柱、內牆窗、樓板、花台或欄杆、（可選）頂樓圓拱
+  function corridorRun(b, u0, u1, n, o) {
+    const { bay = 4.3, corr = 3, pil = 'tileWhite', pilW = 0.6, pilD = 0.5, parapet = 'planter',
+            win = 'win4', rail = false, arches = false, archKey = 'body', skip = () => false } = o;
+    const H = n * FH, L = u1 - u0, nb = Math.max(1, Math.round(L / bay)), bw = L / nb;
+    for (let i = 0; i <= nb; i++) b.box(pil, pilW, H + 1.6, corr + pilD, u0 + i * bw, (H + 1.6) / 2, (pilD - corr) / 2);
+    for (let i = 0; i < nb; i++) {
+      const uc = u0 + (i + 0.5) * bw, inner = bw - pilW;
+      for (let f = 0; f < n; f++) {
+        const y0 = f * FH;
+        b.plane(win, bw, FH - 0.35, uc, y0 + (FH - 0.35) / 2, -corr + 0.02);
+        if (f > 0 && !skip(i, f)) {
+          if (rail) { b.box('slab', inner, 0.35, 0.25, uc, y0 + 0.175, 0.05); b.plane('rail', inner, 0.8, uc, y0 + 0.75, 0.05); }
+          else b.box(parapet, inner, 1.1, 0.45, uc, y0 + 0.55, 0.05);
+        }
+      }
+      if (arches) {
+        const spring = (n - 1) * FH + 1.9;
+        b.add(archPanelGeo(inner / 2, H - spring, 0.3), archKey, uc, spring, -0.1);
+      }
+    }
+    for (let f = 1; f <= n; f++) b.box('slab', L, 0.35, corr + 0.15, (u0 + u1) / 2, f * FH - 0.175, -corr / 2 + 0.075);
+  }
+
+  // ---------- 招牌文字 ----------
+  const charCache = {};
+  function charTex(ch, color) {
+    const k = ch + color; if (charCache[k]) return charCache[k];
+    return charCache[k] = makeTex(256, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.fillStyle = color;
+      g.font = 'bold 205px "DFKai-SB","BiauKai","Kaiti TC","標楷體","KaiTi","STKaiti","Noto Serif TC","Noto Serif CJK TC",serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, w / 2, h / 2 + 8);
+    }, { repeat: false });
+  }
+  function addChars(group, name, chars, us, y, z, size, color) {
+    chars.forEach((ch, i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size),
+        new THREE.MeshStandardMaterial({ map: charTex(ch, color), transparent: true, alphaTest: 0.3, roughness: 0.6, metalness: 0.2 }));
+      m.position.set(us[i], y, z); m.userData.building = name; group.add(m); pickables.push(m);
+    });
+  }
+
+  // ================= 忠孝樓（北側，面朝南） =================
+  // 衛星圖量測：x −61.8 ~ 50.8 m、正面 z = −39 m、深 18.5 m
+  function buildZhongxiao() {
+    const b = new Builder('zhongxiao');
+    const L = 112, D = 18.5, n = 5, H = n * FH, corr = 3;
+    b.box('body', L, H, D - corr, 0, H / 2, -corr - (D - corr) / 2);
+    // 立面：8 m 一跨，共 14 跨；入口雨遮在第 6~8 跨（u −8 ~ 16）
+    const skip = (i, f) => ((i === 6 || i === 7) && f >= 2) || (i === 9 && f === 1);
+    corridorRun(b, -L / 2, L / 2, n, { bay: 8, corr, pil: 'tileWhite', pilW: 0.9, pilD: 0.6, parapet: 'planter', win: 'win8', skip });
+    for (const uc of [-4, 4]) for (let f = 2; f < n; f++) roundBalcony(b, uc, f * FH, 6.6, 1.6, 'planter');
+    b.box('tileWhite', 24, 2.2, 4.4, 4, 4.9, 1.6);          // 入口雨遮（忠孝樓招牌）
+    b.box('tileWhite', 7.1, 6, 0.5, 20, 3, 0.1);            // 雨遮右側白磁磚牆
+    b.box('tileCream', L + 0.4, 1.6, 1.0, 0, H + 0.8, 0.1); // 頂部女兒牆（忠孝大樓字樣）
+    b.box('slab', L, 0.4, D, 0, H + 0.2, -D / 2);
+    rooftopShed(b, L - 2, D - 2.5, H + 0.4, -D / 2 - 0.5, 'roofWhite');
+    // 入口台階
+    for (let s = 0; s < 3; s++) b.box('step', 8 - s * 0.6, 0.15 * (s + 1), 1.2 + (2 - s) * 0.4, 2, 0.075 * (s + 1), 0.9 + (2 - s) * 0.2);
+    const g = b.build(campus); g.position.set(-5.5, 0, -39);
+    addChars(g, 'zhongxiao', ['樓', '孝', '忠'], [-2, 4, 10], 4.9, 3.82, 1.5, '#3b2f22');
+    addChars(g, 'zhongxiao', ['樓', '大', '孝', '忠'], [-33, -11, 11, 33], H + 0.8, 0.62, 1.3, '#3b2f22');
+  }
+
+  // ================= 志清樓（南側，面朝北） =================
+  // 衛星圖量測：x −66 ~ 58 m、正面 z = 30 m、深 19 m；局部座標 u = −(x + 4)
+  function buildZhiqing() {
+    const b = new Builder('zhiqing');
+    const L = 124, D = 19, n = 5, H = n * FH, corr = 3;
+    b.box('body', L, H, D - corr, 0, H / 2, -corr - (D - corr) / 2);
+    const run = { bay: 4.4, corr, pil: 'tileCream', pilW: 0.7, pilD: 0.5, rail: true, win: 'win4', arches: true, archKey: 'body' };
+    corridorRun(b, -62, -26, n, run);   // 東段圓拱（x 22 ~ 58）
+    corridorRun(b, -3, 62, n, run);     // 西段圓拱（x −66 ~ −1）
+    // 入口段（u −26 ~ −8，x 4 ~ 22）：弧形水平帶狀陽台
+    const ec = -17, ew = 18;
+    for (let f = 0; f < n; f++) {
+      for (let k = 0; k < 4; k++) b.plane('win4', ew / 4, FH - 0.35, ec - ew / 2 + (k + 0.5) * ew / 4, f * FH + (FH - 0.35) / 2, -corr + 0.02);
+      if (f > 0) { b.box('slab', ew, 0.35, corr, ec, f * FH - 0.175, -corr / 2); roundBalcony(b, ec, f * FH, ew, 1.6, 'tileCream', 1.2, 0.25); }
+    }
+    b.box('slab', ew, 0.35, corr, ec, H - 0.175, -corr / 2);
+    b.box('tileCream', ew + 0.6, 2.8, 1.2, ec, H + 1.4, 0.2);   // 入口段較高的頂部
+    for (const u of [-26, -8]) b.box('tileCream', 0.9, H, corr + 0.6, u, H / 2, -corr / 2 + 0.3);
+    for (let s = 0; s < 3; s++) b.box('step', 10, 0.15 * (s + 1), 0.4 * (3 - s) + 0.2, ec, 0.075 * (s + 1), 0.2 * (3 - s) + 0.1);
+    // 淡黃色樓梯塔（u −8 ~ −3，x −1 ~ 4）
+    b.box('yellow', 5, H + 2.5, 8, -5.5, (H + 2.5) / 2, -2);
+    for (let f = 0; f < n; f++) {
+      b.box('glassDark', 1.0, 1.0, 0.1, -5.5, f * FH + 2.3, 2.02);
+      b.box('glassDark', 0.1, 1.0, 1.0, -8.02, f * FH + 2.3, 0.6);
+      b.box('glassDark', 0.1, 1.0, 1.0, -2.98, f * FH + 2.3, 0.6);
+    }
+    b.box('tileCream', L + 0.4, 1.4, 1.0, 0, H + 0.7, 0.0);
+    b.box('slab', L, 0.4, D, 0, H + 0.2, -D / 2);
+    rooftopShed(b, L - 2, D - 2.5, H + 0.4, -D / 2 - 0.5, 'roofBlue');
+    const g = b.build(campus); g.position.set(-4, 0, 30); g.rotation.y = Math.PI;
+    addChars(g, 'zhiqing', ['樓', '清', '志'], [-22, -17, -12], FH + 0.6, 1.62, 0.95, '#5a4020');
+  }
+
+  // ================= 萃英樓（西側，面朝東） =================
+  // 衛星圖量測：正面 x = −54 m、z −39 ~ 30 m、深約 36 m；局部座標 u = −(z + 4.5)
+  function buildCuiying() {
+    const b = new Builder('cuiying');
+    const L = 69, D = 36, n = 8, H = n * FH, corr = 2.6;
+    b.box('cyBody', L, H, D - corr, 0, H / 2, -corr - (D - corr) / 2);
+    const base = { bay: 4.1, corr, pil: 'cyBody', pilW: 0.7, pilD: 0.5, parapet: 'cyPlanter', win: 'win4' };
+    corridorRun(b, -34.5, -22.5, n, base);    // 南翼
+    corridorRun(b, 22.5, 34.5, n, base);      // 北翼
+    corridorRun(b, -16.5, 16.5, n, Object.assign({}, base, { skip: (i, f) => (i === 3 || i === 4) && f >= 1 }));
+    for (let f = 1; f < n; f++) roundBalcony(b, 0, f * FH, 7.6, 1.5, 'cyPlanter');
+    // 兩側樓梯塔（綠色玻璃）
+    for (const [tc, sgn] of [[-19.5, 1], [19.5, -1]]) {
+      b.box('cyBody', 6, H + 3.5, 8.5, tc, (H + 3.5) / 2, -2.75);
+      b.box('glassGreen', 1.4, H + 1.5, 0.08, tc + sgn * 2.1, (H + 1.5) / 2 + 0.5, 1.54);
+      b.box('glassGreen', 0.08, H + 1.5, 1.2, tc + sgn * 3.02, (H + 1.5) / 2 + 0.5, 0.8);
+      for (let f = 0; f < n; f++) for (const du of [-0.3, -1.9]) b.box('glassDark', 1.0, 1.4, 0.08, tc + sgn * du, f * FH + 2.2, 1.54);
+    }
+    b.box('cyBody', L, 1.4, 0.8, 0, H + 0.7, 0.1);
+    b.box('slab', L, 0.4, D, 0, H + 0.2, -D / 2);
+    b.box('shedWall', 8, 3, 6, 6, H + 1.9, -18); b.box('shedWall', 5, 2.2, 5, -12, H + 1.5, -24);
+    b.box('cyBody', 14, 1.0, 1.0, 0, 3.1, 0.5);                // 正門招牌（萃英樓）
+    for (let s = 0; s < 3; s++) b.box('step', 9, 0.15 * (s + 1), 0.4 * (3 - s) + 0.2, 0, 0.075 * (s + 1), 0.2 * (3 - s) + 0.1);
+    for (const u of [-3, 0, 3]) b.add(new THREE.CylinderGeometry(0.06, 0.09, 9, 8), 'pole', u, H + 4.9, -4);
+    const g = b.build(campus); g.position.set(-54, 0, -4.5); g.rotation.y = Math.PI / 2;
+    addChars(g, 'cuiying', ['樓', '英', '萃'], [-4, 0, 4], 3.1, 1.02, 0.85, '#3a2e20');
+    addChars(g, 'cuiying', ['樓', '大', '英', '萃'], [-11, -4, 4, 11], H + 0.7, 0.52, 1.2, '#3a2e20');
+    // 國旗（中間旗桿）
+    const flagTex = makeTex(300, 200, (c, w, h) => {
+      c.fillStyle = '#fe0000'; c.fillRect(0, 0, w, h); c.fillStyle = '#000095'; c.fillRect(0, 0, w / 2, h / 2);
+      const cx = w / 4, cy = h / 4; c.fillStyle = '#fff'; c.beginPath();
+      for (let i = 0; i < 24; i++) { const r = i % 2 ? 19 : 37, a = i * Math.PI / 12 - Math.PI / 2; c.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+      c.fill(); c.fillStyle = '#000095'; c.beginPath(); c.arc(cx, cy, 20, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, 17, 0, Math.PI * 2); c.fill();
+    }, { repeat: false });
+    const fgeo = new THREE.PlaneGeometry(2.4, 1.6, 12, 1); fgeo.translate(1.2, 0, 0);
+    flag = new THREE.Mesh(fgeo, std({ map: flagTex, side: THREE.DoubleSide, roughness: 0.9 }));
+    flag.position.set(0.05, H + 8.4, -4); flag.castShadow = true; g.add(flag);
+    flagBase = Float32Array.from(fgeo.attributes.position.array);
+  }
+  let flag = null, flagBase = null;
+
+  // ================= 周邊示意量體（東側，僅示意） =================
+  function buildSurroundings() {
+    const b = new Builder('site');
+    b.box('mass', 31, 16, 48, 74.5, 8, -53); b.box('massRoof', 32, 0.6, 49, 74.5, 16.3, -53);   // 東北大型建築
+    b.box('mass', 31, 10, 14, 74.5, 5, -21);                                                    // 圖書館
+    b.box('mass', 31, 20, 17, 75.5, 10, 39.5);                                                  // 東南建築
+    // 樹籬
+    b.box('hedge', 41, 1.2, 1.2, -32.5, 0.6, -37.3); b.box('hedge', 47, 1.2, 1.2, 27, 0.6, -37.3);
+    b.box('hedge', 1.2, 1.0, 26, -52.5, 0.5, -24); b.box('hedge', 1.2, 1.0, 26, -52.5, 0.5, 15);
+    b.build(campus, false);
+  }
+
+  // ================= 地面與停車格 =================
+  const stalls = [];
+  function buildGround() {
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), std({ map: plainTex('#77776f', 0.08) }));
+    base.material.map.repeat.set(150, 150);
+    base.rotation.x = -Math.PI / 2; base.receiveShadow = true; scene.add(base);
+    const walk = new THREE.Mesh(planeGeo(111, 69, 2), std({ map: tileTex('#c3b394', '#a89878', 4) }));
+    walk.rotation.x = -Math.PI / 2; walk.position.set(1.5, 0.03, -4.5); walk.receiveShadow = true; scene.add(walk);
+
+    // 中庭綠色鋪面：x −47 ~ 48、z −28.5 ~ 28.5，每公尺 20 像素
+    const PX = 20, X = x => (x + 47) * PX, Y = z => (z + 28.5) * PX;
+    const lines = [];
+    function rowX(x0, x1, zb, zf) {
+      const nS = Math.floor((x1 - x0) / 2.5);
+      lines.push([x0, zb, x0 + nS * 2.5, zb]);
+      for (let i = 0; i <= nS; i++) lines.push([x0 + i * 2.5, zb, x0 + i * 2.5, zf]);
+      for (let i = 0; i < nS; i++) stalls.push({ x: x0 + (i + 0.5) * 2.5, z: (zb + zf) / 2, ry: zf > zb ? Math.PI : 0 });
+    }
+    function rowZ(z0, z1, xb, xf) {
+      const nS = Math.floor((z1 - z0) / 2.5);
+      lines.push([xb, z0, xb, z0 + nS * 2.5]);
+      for (let i = 0; i <= nS; i++) lines.push([xb, z0 + i * 2.5, xf, z0 + i * 2.5]);
+      for (let i = 0; i < nS; i++) stalls.push({ x: (xb + xf) / 2, z: z0 + (i + 0.5) * 2.5, ry: -Math.PI / 2 });
+    }
+    rowX(-41, 47, -28.2, -23.2);                       // 忠孝樓前一排
+    rowX(-37.5, -5, 5.45, 0.7); rowX(-37.5, -5, 5.45, 10.2);   // 中段雙排（西）
+    rowX(2.5, 43, 5.45, 0.7);   rowX(2.5, 43, 5.45, 10.2);     // 中段雙排（東）
+    rowX(-41, 47, 21.2, 15.6);                         // 志清樓側一排
+    rowZ(-20, 13, -46.5, -41.5);                       // 萃英樓前一排
+    const tex = makeTex(95 * PX, 57 * PX, (g, w, h) => {
+      g.fillStyle = '#5b8b74'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) {
+        g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)';
+        g.beginPath(); g.arc(rand() * w, rand() * h, 20 + rand() * 120, 0, Math.PI * 2); g.fill();
+      }
+      noise(g, w, h, 0.08, 30000, 2);
+      g.strokeStyle = '#e9efe9'; g.lineWidth = 0.13 * PX; g.lineCap = 'square';
+      for (const [x0, z0, x1, z1] of lines) { g.beginPath(); g.moveTo(X(x0), Y(z0)); g.lineTo(X(x1), Y(z1)); g.stroke(); }
+    }, { repeat: false });
+    const court = new THREE.Mesh(new THREE.PlaneGeometry(95, 57), std({ map: tex, roughness: 0.9 }));
+    court.rotation.x = -Math.PI / 2; court.position.set(0.5, 0.06, 0); court.receiveShadow = true; scene.add(court);
+  }
+
+  // ================= 汽車（簡化方塊車，不含車牌） =================
+  function buildCars() {
+    const body = mergeGeometries([new THREE.BoxGeometry(1.8, 0.62, 4.4).translate(0, 0.65, 0),
+                                  new THREE.BoxGeometry(1.6, 0.08, 2.0).translate(0, 1.48, -0.25)]);
+    const glass = new THREE.BoxGeometry(1.58, 0.52, 2.3).translate(0, 1.2, -0.2);
+    const wheels = mergeGeometries([[0.82, 1.4], [-0.82, 1.4], [0.82, -1.4], [-0.82, -1.4]]
+      .map(([x, z]) => new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2).translate(x, 0.34, z)));
+    const cars = stalls.filter(() => rand() < 0.62);
+    const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, cars.length); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
+    const mb = mk(body, std({ roughness: 0.35, metalness: 0.15 }));
+    const mg = mk(glass, std({ color: 0x1e262e, roughness: 0.15, metalness: 0.6 }));
+    const mw = mk(wheels, std({ color: 0x1a1a1a, roughness: 0.9 }));
+    const palette = [0xf4f4f2, 0xf4f4f2, 0xf4f4f2, 0xbfc3c7, 0xbfc3c7, 0x1d1f22, 0x5d6166, 0xd7262b, 0x23395e, 0x2f6fb8];
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    cars.forEach((s, i) => {
+      q.setFromEuler(new THREE.Euler(0, s.ry + (rand() - 0.5) * 0.06, 0));
+      m4.compose(new THREE.Vector3(s.x + (rand() - 0.5) * 0.2, 0.06, s.z + (rand() - 0.5) * 0.3), q, new THREE.Vector3(1, 1, 1));
+      mb.setMatrixAt(i, m4); mg.setMatrixAt(i, m4); mw.setMatrixAt(i, m4);
+      mb.setColorAt(i, c.setHex(palette[Math.floor(rand() * palette.length)]));
+    });
+  }
+
+  // ================= 樹木 =================
+  function buildTrees() {
+    // 闊葉樹
+    const trees = [];
+    for (const x of [-44, -34, -24, 8, 17, 26, 35, 44]) trees.push([x, -33, 14 + rand() * 4]);
+    for (const x of [-32, -20, 28, 38, 48]) trees.push([x, 28.7, 9 + rand() * 2]);
+    trees.push([-50, -34, 12], [-50, 25, 11]);
+    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1, 7).translate(0, 0.5, 0);
+    const crownGeo = mergeGeometries([[2.6, 0, 0, 0], [2.0, 1.8, -0.4, 0.6], [2.1, -1.7, -0.3, -0.5], [1.9, 0.4, 0.9, -1.6], [1.8, -0.5, 0.6, 1.7], [1.7, 0.2, 1.6, 0.2]]
+      .map(([r, x, y, z]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
+    const trunk = new THREE.InstancedMesh(trunkGeo, std({ color: 0x5b4a3a, roughness: 1 }), trees.length);
+    const crown = new THREE.InstancedMesh(crownGeo, std({ color: 0xffffff, roughness: 0.95, flatShading: true }), trees.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+    trees.forEach(([x, z, h], i) => {
+      const th = h * 0.55, s = h / 14;
+      m4.compose(new THREE.Vector3(x, 0, z), q.identity(), new THREE.Vector3(s, th, s)); trunk.setMatrixAt(i, m4);
+      q.setFromEuler(new THREE.Euler(0, rand() * 6.28, 0));
+      m4.compose(new THREE.Vector3(x, th + 2.2 * s, z), q, new THREE.Vector3(s * 1.15, s, s * 1.15)); crown.setMatrixAt(i, m4);
+      crown.setColorAt(i, c.setHSL(0.27 + rand() * 0.04, 0.38, 0.27 + rand() * 0.06));
+    });
+    for (const m of [trunk, crown]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+
+    // 棕櫚樹（萃英樓前）
+    const palms = [[-50, -16.5, 15], [-50.5, -10.5, 16.5], [-50.5, 1.5, 16], [-50, 7.5, 14.5]];
+    const leafTex = makeTex(256, 64, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.strokeStyle = '#5a8a3c'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+      for (let x = 6; x < w - 6; x += 7) {
+        const L = (h / 2 - 2) * Math.sin(Math.PI * (x / w) * 0.95 + 0.1);
+        g.strokeStyle = rand() > 0.5 ? '#4f7d34' : '#62943f'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 10, h / 2 - L); g.stroke();
+        g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 10, h / 2 + L); g.stroke();
+      }
+    }, { repeat: false });
+    const fronds = [];
+    for (let k = 0; k < 14; k++) {
+      const len = 4.2 + rand() * 0.8, f = new THREE.PlaneGeometry(len, 1.3, 10, 1);
+      f.rotateX(-Math.PI / 2); f.translate(len / 2, 0, 0);
+      const p = f.attributes.position, up = k >= 11 ? 1.6 : 0.5;
+      for (let i = 0; i < p.count; i++) { const t = p.getX(i) / len; p.setY(i, up * t - 2.4 * t * t); }
+      f.rotateY(k * 2 * Math.PI / 11 + rand() * 0.3); f.computeVertexNormals(); fronds.push(f);
+    }
+    const frondGeo = mergeGeometries(fronds);
+    const pTrunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 1, 8).translate(0, 0.5, 0);
+    const pt = new THREE.InstancedMesh(pTrunkGeo, std({ color: 0x8a8378, roughness: 1 }), palms.length);
+    const pf = new THREE.InstancedMesh(frondGeo, std({ map: leafTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }), palms.length);
+    palms.forEach(([x, z, h], i) => {
+      m4.compose(new THREE.Vector3(x, 0, z), q.identity(), new THREE.Vector3(1, h, 1)); pt.setMatrixAt(i, m4);
+      q.setFromEuler(new THREE.Euler(0, rand() * 6.28, 0));
+      m4.compose(new THREE.Vector3(x, h, z), q, new THREE.Vector3(1, 1, 1)); pf.setMatrixAt(i, m4);
+    });
+    for (const m of [pt, pf]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); }
+  }
+
+  // ================= 樓名標籤 =================
+  const labels = [];
+  function makeLabel(text, x, y, z) {
+    const t = makeTex(512, 160, (g, w, h) => {
+      g.fillStyle = 'rgba(12,15,20,0.8)'; g.strokeStyle = 'rgba(110,190,255,0.95)'; g.lineWidth = 5;
+      g.beginPath(); if (g.roundRect) g.roundRect(6, 6, w - 12, h - 12, 28); else g.rect(6, 6, w - 12, h - 12);
+      g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.font = 'bold 86px "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4);
+    }, { repeat: false });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+    s.scale.set(12, 3.75, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); labels.push(s);
+  }
+
+  // ---------- 建構場景 ----------
+  buildGround();
+  buildZhongxiao();
+  buildZhiqing();
+  buildCuiying();
+  buildSurroundings();
+  buildCars();
+  buildTrees();
+
+  // ================= 天空、太陽、星星 =================
+  const sky = new Sky(); sky.scale.setScalar(9000); scene.add(sky);
+  const su = sky.material.uniforms;
+  su.turbidity.value = 8; su.rayleigh.value = 2; su.mieCoefficient.value = 0.005; su.mieDirectionalG.value = 0.75;
+
+  const hemi = new THREE.HemisphereLight(0xbcd6f0, 0x5a5a48, 0.8); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  sun.castShadow = true;
+  const SM = isTouch ? 2048 : 4096;
+  sun.shadow.mapSize.set(SM, SM);
+  Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 1, far: 700 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
+  sun.target.position.set(0, 0, -5); scene.add(sun, sun.target);
+
+  const starGeo = new THREE.BufferGeometry(); const sp = [];
+  for (let i = 0; i < 1800; i++) {
+    const u = rand(), v = rand() * 0.95, th = 2 * Math.PI * u, ph = Math.acos(1 - v);
+    sp.push(5000 * Math.sin(ph) * Math.cos(th), 5000 * Math.cos(ph), 5000 * Math.sin(ph) * Math.sin(th));
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false }));
+  scene.add(stars);
+
+  // 太陽位置（含均時差與經度修正）
+  function sunPosition(dateStr, minutes) {
+    const d = new Date(dateStr + 'T00:00:00'); if (isNaN(d)) return null;
+    const N = Math.round((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+    const B = 2 * Math.PI * (N - 81) / 364;
+    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);   // 分鐘
+    const solar = minutes / 60 + (4 * (LON - 120) + eot) / 60;                      // 真太陽時
+    const H = (solar - 12) * 15 * DEG;
+    const dec = 23.44 * DEG * Math.sin(2 * Math.PI * (284 + N) / 365);
+    const h = Math.asin(Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H));
+    const A = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(LAT) - Math.tan(dec) * Math.cos(LAT)) + Math.PI; // 由北順時針
+    return { alt: h, az: A, dec };
+  }
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  const cLow = new THREE.Color(1.0, 0.62, 0.38), cHigh = new THREE.Color(1.0, 0.97, 0.92);
+  const skyDay = new THREE.Color(0xbcd6f0), skyNight = new THREE.Color(0x26324d);
+  let exposure = 0.6;
+  function updateSun(dateStr, minutes) {
+    const p = sunPosition(dateStr, minutes); if (!p) return;
+    const dir = new THREE.Vector3(Math.sin(p.az) * Math.cos(p.alt), Math.sin(p.alt), -Math.cos(p.az) * Math.cos(p.alt));
+    su.sunPosition.value.copy(dir);
+    sun.position.copy(sun.target.position).addScaledVector(dir, 300);
+    const altD = p.alt / DEG;
+    const strength = clamp01(Math.sin(p.alt) / 0.2);
+    sun.intensity = 3.0 * strength;
+    sun.color.copy(cLow).lerp(cHigh, clamp01(altD / 25));
+    const day = clamp01((altD + 4) / 14), night = clamp01((2 - altD) / 8);
+    hemi.intensity = 0.15 + 1.25 * day;
+    hemi.color.copy(skyNight).lerp(skyDay, day);
+    exposure = 0.6 + 0.2 * night;
+    stars.material.opacity = night;
+    for (const m of GLOW_MATS) m.emissiveIntensity = night * (m === MAT.glassGreen.m ? 0.35 : 1.1);
+  }
+  updateSun('2026-11-05', 935);
+  const cubeRT = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const cubeCam = new THREE.CubeCamera(0.1, 12000, cubeRT);
+  cubeCam.position.set(-6, EYE, -6); scene.add(cubeCam);
+  cubeCam.update(renderer, scene);
+  cubeRT.texture.needsPMREMUpdate = true;   // 供 scene.backgroundBlurriness 產生模糊背景
+  return { tex: cubeRT.texture, exposure };
+}
+const campusEnv = buildCampusEnvironment(rendB);
+const BG_BLACK = new THREE.Color(0x000000);
+
+const realUniforms = {
+  uT: { value: T_START_BUB }, uK: { value: K_DRAIN }, uN: { value: N_SOAP }, uAmp: { value: 0.15 }, uGain: { value: 1.0 },
+  uW: { value: 0 }, uR: { value: 1.0 }, uLam0: { value: 589 }, uLams: { value: BLAM }, uWts: { value: BW },
+  uMono: { value: 0 }, uEnv: { value: campusEnv.tex }
+};
+const realFrag = `uniform float uT,uK,uN,uAmp,uGain,uW,uR,uLam0,uFlip; uniform float uLams[${NB}]; uniform vec3 uWts[${NB}];
+varying vec3 vW; varying vec3 vN;
+${NOISE_GLSL}
+${SRGB_GLSL}
+uniform samplerCube uEnv; uniform float uMono;
+vec3 env(vec3 d){ return textureCube(uEnv,d).rgb; }   // 單色光的著色統一在輸出階段處理
+float airy(float a,float b,float dl){float c=cos(dl);return (a*a+b*b+2.0*a*b*c)/max(1.0+a*a*b*b+2.0*a*b*c,1e-6);}
+void main(){
+  // 背面網格（泡泡內側）用 uFlip 翻轉法線；three.js 對 BackSide 會反轉 gl_FrontFacing，故不可用它判斷
+  vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vN)*(uFlip>0.5?-1.0:1.0);
+  float ci=clamp(dot(N,V),1e-3,1.0);
+  float ct=sqrt(max(0.0,1.0-(1.0-ci*ci)/(uN*uN)));
+  float rs=(ci-uN*ct)/(ci+uN*ct);           // 空氣→膜（膜→空氣的係數為其負值）
+  float rp=(uN*ci-ct)/(uN*ci+ct);
+  float z=clamp((1.0-vW.y/uR)*0.5,0.0,1.0);
+  vec3 q=vW*1.7;
+  vec3 off=vec3(fbm(q+vec3(0.0,uW*0.07,0.0)),fbm(q+vec3(5.2,1.3+uW*0.05,2.8)),fbm(q+vec3(1.7,9.2,uW*0.06)));
+  float nz=fbm(q+2.0*off)-0.5;
+  float d=max(sqrt(uK*z/uT)*(1.0+uAmp*2.0*nz),3.0);
+  float opd=2.0*uN*d*ct;
+  vec3 Rrgb=vec3(0.0); float Ravg;
+  if(uMono>0.5){
+    float dl=6.2831853*opd/uLam0; Ravg=0.5*(airy(rs,-rs,dl)+airy(rp,-rp,dl)); Rrgb=vec3(Ravg);
+  } else {
+    for(int i=0;i<${NB};i++){ float dl=6.2831853*opd/uLams[i]; Rrgb+=0.5*(airy(rs,-rs,dl)+airy(rp,-rp,dl))*uWts[i]; }
+    Ravg=dot(Rrgb,vec3(0.2126,0.7152,0.0722));
+  }
+  vec3 col=env(reflect(-V,N))*max(Rrgb,0.0)*uGain;
+  // 預乘 alpha（線性空間）：畫面 = 反射光 + (1−R)×後方景物
+  gl_FragColor=vec4(col,clamp(Ravg,0.0,1.0));
+}`;
+function makeRealMat(side) {
+  return new THREE.ShaderMaterial({ uniforms: { ...realUniforms, uFlip: { value: side === THREE.BackSide ? 1 : 0 } }, vertexShader: VERT, fragmentShader: realFrag, side,
+    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+}
+const realBack = new THREE.Mesh(bubble.geometry, makeRealMat(THREE.BackSide)); realBack.renderOrder = 1;
+const realFront = new THREE.Mesh(bubble.geometry, makeRealMat(THREE.FrontSide)); realFront.renderOrder = 2;
+sceneB.add(realBack, realFront);
+function setBubbleVisible(v) { bubble.visible = v && bub.mode === 'teach'; realBack.visible = realFront.visible = v && bub.mode === 'real'; }
+function setBubbleMode(m) {
+  bub.mode = m;
+  $('bModeReal').classList.toggle('on', m === 'real'); $('bModeTeach').classList.toggle('on', m === 'teach');
+  sceneB.background = m === 'real' ? campusEnv.tex : BG_BLACK;
+  bub.gain = m === 'real' ? bub.gainReal : bub.gainTeach;
+  $('bGain').value = bub.gain; $('bGainV').textContent = bub.gain.toFixed(2);
+  $('bGainL').textContent = m === 'real' ? '反射亮度倍率（1 = 真實）' : '亮度放大';
+  bubbleMat.uniforms.uGain.value = realUniforms.uGain.value = bub.gain;
+  setBubbleVisible(bub.pop <= 0);
+}
+function setBubbleLight(mc) {   // 由共用光源列呼叫
+  const mono = light.mode === 'mono' ? 1 : 0;
+  realUniforms.uMono.value = postMat.uniforms.uMono.value = mono;
+  realUniforms.uLam0.value = light.lambda;
+  postMat.uniforms.uMonoCol.value.set(mc[0], mc[1], mc[2]);
+}
+// 真實模式：先在線性 HalfFloat 緩衝中正確混色，再轉成 sRGB 顯示
+const rtB = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// 輸出：（單色光時轉為該色）→ ACES 色調映射（與校園模型相同）→ sRGB
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tMap: { value: rtB.texture }, uExposure: { value: campusEnv.exposure }, uMono: { value: 0 }, uMonoCol: { value: new THREE.Vector3(1, 1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,
+  fragmentShader: `uniform sampler2D tMap; uniform float uExposure,uMono; uniform vec3 uMonoCol; varying vec2 vUv;
+${SRGB_GLSL}
+vec3 RRTAndODTFit(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}
+vec3 aces(vec3 c){
+  const mat3 IM=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
+  const mat3 OM=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
+  c*=uExposure/0.6; c=IM*c; c=RRTAndODTFit(c); c=OM*c; return clamp(c,0.0,1.0);
+}
+void main(){
+  vec3 c=texture2D(tMap,vUv).rgb;
+  if(uMono>0.5) c=dot(c,vec3(0.2126,0.7152,0.0722))*uMonoCol;
+  gl_FragColor=vec4(srgb(aces(c)),1.0);
+}`,
+  depthTest: false, depthWrite: false
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+const _sz = new THREE.Vector2();
+function renderBubbleScene() {
+  if (bub.mode !== 'real') { rendB.render(sceneB, camB); return; }
+  rendB.getDrawingBufferSize(_sz);
+  if (rtB.width !== _sz.x || rtB.height !== _sz.y) rtB.setSize(_sz.x, _sz.y);
+  rendB.setRenderTarget(rtB); rendB.render(sceneB, camB);
+  rendB.setRenderTarget(null); rendB.render(postScene, postCam);
+}
+$('bModeReal').onclick = () => setBubbleMode('real');
+$('bModeTeach').onclick = () => setBubbleMode('teach');
+setBubbleMode('real');
+
+$('bPlay').onclick = () => { bub.paused = !bub.paused; $('bPlay').textContent = bub.paused ? '▶ 播放' : '⏸ 暫停'; };
+$('bReset').onclick = () => { bub.t = T_START_BUB; bub.pop = 0; setBubbleVisible(true); $('popBubble').style.display = 'none'; };
+$('bSpeed').oninput = e => { bub.speed = +e.target.value; $('bSpeedV').textContent = bub.speed + '×'; };
+$('bAmp').oninput = e => { bub.amp = +e.target.value; $('bAmpV').textContent = bub.amp.toFixed(2); bubbleMat.uniforms.uAmp.value = realUniforms.uAmp.value = bub.amp; };
+$('bGain').oninput = e => {
+  bub.gain = +e.target.value; if (bub.mode === 'real') bub.gainReal = bub.gain; else bub.gainTeach = bub.gain;
+  $('bGainV').textContent = bub.gain.toFixed(2); bubbleMat.uniforms.uGain.value = realUniforms.uGain.value = bub.gain;
+};
+$('bRot').onchange = e => { ctrlB.autoRotate = e.target.checked; };
+sceneB.backgroundBlurriness = 0.2;
+$('bBlur').oninput = e => { sceneB.backgroundBlurriness = +e.target.value; $('bBlurV').textContent = (+e.target.value).toFixed(2); };
+
+function fmtD(d) { return d < 30 ? `${d.toFixed(0)} nm（黑膜）` : `${d.toFixed(0)} nm`; }
+function updateBubble(dt, wall) {
+  if (bub.pop > 0) {
+    bub.pop -= dt;
+    if (bub.pop <= 0) { bub.t = T_START_BUB; setBubbleVisible(true); $('popBubble').style.display = 'none'; }
+  } else if (!bub.paused) {
+    bub.t += dt * bub.speed;
+    if (bub.t >= T_BREAK) { bub.pop = 1.6; setBubbleVisible(false); $('popBubble').style.display = 'flex'; }
+  }
+  bubbleMat.uniforms.uT.value = realUniforms.uT.value = bub.t; bubbleMat.uniforms.uW.value = realUniforms.uW.value = wall;
+  ctrlB.update(); renderBubbleScene();
+}
+function infoBubble() {
+  const t = bub.t;
+  const html = `<span class="k">模擬時間 t：</span><span class="hl">${t.toFixed(0)} s</span>（${T_BREAK} s 時破裂）<br>` +
+    `<span class="k">頂端附近膜厚：</span>${fmtD(drainD(0.02, t))}<br>` +
+    `<span class="k">赤道處膜厚：</span>${fmtD(drainD(0.5, t))}<br>` +
+    `<span class="k">底部膜厚：</span>${fmtD(drainD(1, t))}<br>` +
+    `<span class="k">肥皂膜折射率 n：</span>${N_SOAP}`;
+  $('bInfo').innerHTML = html;
+  $('ovBubble').innerHTML = `肥皂泡薄膜干涉（${bub.mode === 'real' ? '真實外觀' : '教學放大'}）　t = ${t.toFixed(0)} s<br>${bub.mode === 'real' ? '<span style="color:#9aa3b2">背景：臺中二中中庭「照片1」位置（2026/11/5 15:35）</span><br>' : ''}<span style="color:#9aa3b2">光源：${light.mode === 'white' ? '白光' : '單色光 ' + light.lambda + ' nm'}</span>`;
+}
+
+/* ================= ② 直立肥皂膜 ================= */
+const film = { t: T_START, speed: 5, amp: 0.15, gain: 1.0, paused: false, pop: 0, probe: { x: 0.5, z: 0.35 }, lutDirty: true, rect: null };
+const cvFilm = $('cvFilm');
+const FW = 150, FH = 210;
+const offCv = document.createElement('canvas'); offCv.width = FW; offCv.height = FH;
+const offCtx = offCv.getContext('2d'); const img = offCtx.createImageData(FW, FH);
+function swirl(x, z, w) {
+  return 0.45 * Math.sin(6.3 * x + 2.1 * z + 0.8 * w + 1.7 * Math.sin(3.1 * z - 0.5 * w)) * Math.cos(4.7 * z - 3.3 * x - 0.6 * w)
+    + 0.30 * Math.sin(11.0 * x - 7.0 * z + 1.3 * w + 2.0 * Math.cos(5.0 * x + 0.4 * w))
+    + 0.25 * Math.sin(17.0 * z + 5.0 * x - 1.1 * w);
+}
+const filmD = (x, z, t, w) => Math.max(3, drainD(z, t) * (1 + film.amp * swirl(x, z, w)));
+function renderFilmImage(wall) {
+  const data = img.data, t = film.t, k = 2 * N_SOAP;
+  for (let j = 0; j < FH; j++) {
+    const z = (j + 0.5) / FH, base = drainD(z, t);
+    for (let i = 0; i < FW; i++) {
+      const x = (i + 0.5) / FW;
+      const d = Math.max(3, base * (1 + film.amp * swirl(x, z, wall)));
+      const idx = opdIndex(k * d) * 3, o = (j * FW + i) * 4;
+      data[o] = lut8[idx]; data[o + 1] = lut8[idx + 1]; data[o + 2] = lut8[idx + 2]; data[o + 3] = 255;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+}
+function arrow(ctx, x1, y1, x2, y2, col, lw = 2, head = 9) {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - head * Math.cos(a - 0.4), y2 - head * Math.sin(a - 0.4));
+  ctx.lineTo(x2 - head * Math.cos(a + 0.4), y2 - head * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+}
+function drawFilm(wall) {
+  if (film.lutDirty) { buildLut8(film.gain); film.lutDirty = false; }
+  if (film.pop <= 0) renderFilmImage(wall);
+  const { ctx, w, h } = fitCanvas(cvFilm);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  let fh = h * 0.78, fw = fh * FW / FH; if (fw > w * 0.6) { fw = w * 0.6; fh = fw * FH / FW; }
+  const x0 = (w - fw) / 2, y0 = (h - fh) / 2 - h * 0.04;
+  film.rect = { x0, y0, fw, fh };
+  if (film.pop <= 0) { ctx.imageSmoothingEnabled = true; ctx.drawImage(offCv, x0, y0, fw, fh); }
+  ctx.strokeStyle = '#b8bcc6'; ctx.lineWidth = 4; ctx.strokeRect(x0 - 2, y0 - 2, fw + 4, fh + 4);
+  ctx.beginPath(); ctx.moveTo(x0 + fw / 2, y0 + fh + 2); ctx.lineTo(x0 + fw / 2, Math.min(h - 6, y0 + fh + h * 0.09)); ctx.stroke();
+  ctx.fillStyle = '#9aa3b2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('上方（薄）', x0 - 12, y0 + 14); ctx.fillText('下方（厚）', x0 - 12, y0 + fh - 4);
+  const gx = x0 + fw + 34; arrow(ctx, gx, y0 + fh * 0.35, gx, y0 + fh * 0.6, '#8fd3ff', 2.5);
+  ctx.fillStyle = '#8fd3ff'; ctx.textAlign = 'left'; ctx.font = 'italic 16px serif'; ctx.fillText('g', gx + 8, y0 + fh * 0.5);
+  ctx.font = '12px sans-serif'; ctx.fillText('液體往下流', gx - 10, y0 + fh * 0.66);
+  if (film.pop > 0) {
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('肥皂膜破裂！', x0 + fw / 2, y0 + fh / 2);
+  } else {
+    const px = x0 + film.probe.x * fw, py = y0 + film.probe.z * fh;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 7, 0, 2 * PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px - 12, py); ctx.lineTo(px - 4, py); ctx.moveTo(px + 4, py); ctx.lineTo(px + 12, py);
+    ctx.moveTo(px, py - 12); ctx.lineTo(px, py - 4); ctx.moveTo(px, py + 4); ctx.lineTo(px, py + 12); ctx.stroke();
+  }
+}
+let fDrag = false;
+function setProbe(e) {
+  const r = cvFilm.getBoundingClientRect(), R = film.rect; if (!R) return;
+  const x = (e.clientX - r.left - R.x0) / R.fw, z = (e.clientY - r.top - R.y0) / R.fh;
+  if (x < 0 || x > 1 || z < 0 || z > 1) return;
+  film.probe.x = x; film.probe.z = Math.max(0.002, z);
+}
+cvFilm.addEventListener('pointerdown', e => { fDrag = true; cvFilm.setPointerCapture(e.pointerId); setProbe(e); });
+cvFilm.addEventListener('pointermove', e => { if (fDrag) setProbe(e); });
+cvFilm.addEventListener('pointerup', () => { fDrag = false; });
+$('fPlay').onclick = () => { film.paused = !film.paused; $('fPlay').textContent = film.paused ? '▶ 播放' : '⏸ 暫停'; };
+$('fReset').onclick = () => { film.t = T_START; film.pop = 0; };
+$('fSpeed').oninput = e => { film.speed = +e.target.value; $('fSpeedV').textContent = film.speed + '×'; };
+$('fAmp').oninput = e => { film.amp = +e.target.value; $('fAmpV').textContent = film.amp.toFixed(2); };
+$('fGain').oninput = e => {
+  const v = +e.target.value; $('fGainV').textContent = v.toFixed(2);
+  if (film.mode === 'real') { film.gainReal = v; filmUniforms.uGain.value = v; }
+  else { film.gain = v; film.lutDirty = true; }
+};
+function updateFilm(dt, wall) {
+  if (film.pop > 0) { film.pop -= dt; if (film.pop <= 0) film.t = T_START; }
+  else if (!film.paused) { film.t += dt * film.speed; if (film.t >= T_BREAK) film.pop = 1.6; }
+  if (film.mode === 'real') renderFilm3D(wall); else drawFilm(wall);
+}
+function constructiveList(opd, half) {   // half=true：一次半波損失
+  const out = [];
+  for (let m = half ? 0 : 1; m < 60; m++) { const l = opd / (m + (half ? 0.5 : 0)); if (l < 380) break; if (l <= 780) out.push({ m, l }); }
+  return out;
+}
+function infoFilm(wall) {
+  const p = film.probe, t = film.t, d = filmD(p.x, p.z, t, wall), opd = 2 * N_SOAP * d;
+  const cons = constructiveList(opd, true), des = constructiveList(opd, false);
+  $('fInfo').innerHTML =
+    `<span class="k">高度位置（由上往下）：</span>${(p.z * 100).toFixed(0)}%<br>` +
+    `<span class="k">膜厚 d：</span><span class="hl">${fmtD(d)}</span><br>` +
+    `<span class="k">光程差 2nd：</span>${opd.toFixed(0)} nm<br>` +
+    `<span class="k">加強 2nd=(m+½)λ：</span>${cons.length ? cons.map(c => `<span style="color:${lamCSS(c.l)}">${c.l.toFixed(0)}</span>`).join('、') + ' nm' : '可見光範圍內無'}<br>` +
+    `<span class="k">減弱 2nd=mλ：</span>${des.length ? des.map(c => `<span style="color:${lamCSS(c.l)}">${c.l.toFixed(0)}</span>`).join('、') + ' nm' : '可見光範圍內無'}`;
+  drawSpectrum($('cvFSpec'), l => airyR(R12, R23, 2 * PI * opd / l), RMAX * 1.05, light.mode === 'mono' ? light.lambda : null);
+  drawProfile();
+  $('ovFilm').innerHTML = `直立肥皂膜（${film.mode === 'real' ? '真實外觀・教室中央' : '教學放大'}）　t = ${t.toFixed(0)} s<br><span style="color:#9aa3b2">頂部 ${fmtD(drainD(0.02, t))}｜底部 ${fmtD(drainD(1, t))}</span>`;
+}
+function drawProfile() {
+  const cv = $('cvFProf'); const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#06080b'; ctx.fillRect(0, 0, w, h);
+  const L = 46, R = 12, T = 10, B = 24, pw = w - L - R, ph = h - T - B, dmax = 2000;
+  for (let j = 0; j < ph; j++) {
+    const z = (j + 0.5) / ph, idx = opdIndex(2 * N_SOAP * drainD(z, film.t)) * 3;
+    ctx.fillStyle = `rgb(${lut8[idx]},${lut8[idx + 1]},${lut8[idx + 2]})`; ctx.fillRect(L - 18, T + j, 12, 1.2);
+  }
+  ctx.strokeStyle = '#556'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + ph); ctx.lineTo(L + pw, T + ph); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (let j = 0; j <= 100; j++) { const z = j / 100, d = drainD(z, film.t); const x = L + Math.min(d, dmax) / dmax * pw, y = T + z * ph; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke();
+  ctx.fillStyle = '#9aa3b2'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  for (let d = 0; d <= dmax; d += 500) ctx.fillText(d, L + d / dmax * pw, T + ph + 14);
+  ctx.textAlign = 'right'; ctx.fillText('d (nm)', L + pw, T + ph - 4);
+  ctx.textAlign = 'left'; ctx.fillText('上', 4, T + 10); ctx.fillText('下', 4, T + ph);
+  const py = T + film.probe.z * ph; ctx.setLineDash([4, 3]); ctx.strokeStyle = '#ffd76a'; ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + pw, py); ctx.stroke(); ctx.setLineDash([]);
+}
+
+
+/* ================= ② 真實外觀：教室中央的透明直立肥皂膜 ================= */
+// 教室座標（m）：x −4（走廊側）~ +4（窗戶側），z −4.5（前方黑板）~ +4.5（後方），y 0 ~ 3.2
+const stF = $('stage-film');
+const rendF = new THREE.WebGLRenderer({ antialias: true });
+rendF.setPixelRatio(Math.min(2, window.devicePixelRatio));
+rendF.domElement.style.display = 'none'; stF.insertBefore(rendF.domElement, $('ovFilm'));
+const sceneF = new THREE.Scene();
+const FILM_W = 0.20, FILM_H = 0.28, FILM_C = new THREE.Vector3(0, 1.4, 0);
+// 膜面法線 n = (0.547, 0, 0.837)：開頁視線 v ≈ (0.148, 0, −0.989) 穿過膜看黑板，反射方向 r = v − 2(v·n)n ≈ (0.965, 0, 0.261) 照到窗戶
+const FILM_YAW = Math.atan2(0.547, 0.837);
+const camF = new THREE.PerspectiveCamera(40, 1, 0.02, 60);
+camF.position.set(FILM_C.x - 0.148 * 0.85, 1.42, FILM_C.z + 0.989 * 0.85);
+const ctrlF = new OrbitControls(camF, rendF.domElement);
+ctrlF.target.copy(FILM_C); ctrlF.enableDamping = true; ctrlF.minDistance = 0.3; ctrlF.maxDistance = 4; ctrlF.update();
+
+function buildClassroom(scene) {
+  const W = 8, D = 9, H = 3.2, x0 = -4, x1 = 4, z0 = -4.5, z1 = 4.5;
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o));
+  const box = (m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); scene.add(b); return b; };
+  const plane = (m, w, h, x, y, z, ry = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); return p; };
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+
+  // 地板、天花板、牆
+  const floorT = tex(256, 256, (g, w, h) => { g.fillStyle = '#b8b5ac'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3000; i++) { g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    g.strokeStyle = 'rgba(90,90,85,0.5)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); });
+  floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(8, 9);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat({ map: floorT, roughness: 0.6 })); floor.rotation.x = -PI / 2; scene.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat({ color: 0xf1f0ea })); ceil.rotation.x = PI / 2; ceil.position.y = H; scene.add(ceil);
+  const wallM = mat({ color: 0xece6d6 }), skirtM = mat({ color: 0x7d8a7a });
+  plane(wallM, W, H, 0, H / 2, z0);                     // 前牆
+  plane(wallM, W, H, 0, H / 2, z1, PI);                 // 後牆
+  for (const [z, s] of [[z0 + 0.01, 0], [z1 - 0.01, PI]]) plane(skirtM, W, 0.12, 0, 0.06, z, s);
+  // 走廊側牆（x = −4）：前後門＋上方氣窗
+  const corrM = mat({ color: 0xece6d6 }), doorM = mat({ color: 0x8a5a36, roughness: 0.6 });
+  plane(corrM, D, H, x0, H / 2, 0, PI / 2);
+  for (const z of [-3.6, 3.6]) { box(doorM, 0.06, 2.1, 0.95, x0 + 0.03, 1.05, z); box(mat({ color: 0x9fb4c2, roughness: 0.2 }), 0.07, 0.5, 0.35, x0 + 0.03, 1.55, z); }
+  const corrOut = tex(256, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#dfe6ea'); gr.addColorStop(1, '#a9b0aa'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(80,80,80,0.5)'; for (let x = 0; x < w; x += 8) g.fillRect(x, h * 0.55, 2, h); });
+  const corrWinM = new THREE.MeshBasicMaterial({ map: corrOut }); corrWinM.color.setScalar(0.9);
+  for (const z of [-2.2, -0.7, 0.8, 2.3]) {
+    plane(corrWinM, 1.3, 0.7, x0 + 0.02, 2.35, z, PI / 2);
+    box(mat({ color: 0xc9ccd0, metalness: 0.5, roughness: 0.4 }), 0.04, 0.78, 0.04, x0 + 0.03, 2.35, z - 0.67);
+  }
+  // 窗戶側牆（x = +4）：窗台 0.9 m、窗頂 2.7 m，四大面窗
+  const winZ = [[-3.4, -1.7], [-1.5, 0.2], [0.4, 2.1], [2.3, 4.0]];
+  box(wallM, 0.2, 0.9, D, x1 + 0.1, 0.45, 0);
+  box(wallM, 0.2, H - 2.7, D, x1 + 0.1, (H + 2.7) / 2, 0);
+  let zc = z0; for (const [a, b] of winZ) { box(wallM, 0.2, 1.8, a - zc, x1 + 0.1, 1.8, (a + zc) / 2); zc = b; } box(wallM, 0.2, 1.8, z1 - zc, x1 + 0.1, 1.8, (z1 + zc) / 2);
+  const outT = tex(512, 256, (g, w, h) => {            // 窗外：天空、白雲、樹、遠方建築
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7fb0e6'); gr.addColorStop(0.7, '#cfe2f3'); gr.addColorStop(1, '#e8eef2');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(rnd() * w, 30 + rnd() * 70, 30 + rnd() * 50, 10 + rnd() * 12, 0, 0, 2 * PI); g.fill(); }
+    g.fillStyle = '#b9b3a6'; g.fillRect(0, h * 0.62, w * 0.35, h); g.fillRect(w * 0.7, h * 0.55, w * 0.3, h);
+    for (let i = 0; i < 40; i++) { g.fillStyle = rnd() > 0.5 ? '#4f7a3a' : '#3e6530'; g.beginPath(); g.arc(rnd() * w, h * 0.78 + rnd() * 20, 18 + rnd() * 22, 0, 2 * PI); g.fill(); }
+  });
+  const outM = new THREE.MeshBasicMaterial({ map: outT }); outM.color.setScalar(3.5);   // 戶外天光亮度遠高於室內
+  const frameM = mat({ color: 0xc9ccd0, metalness: 0.6, roughness: 0.35 });
+  for (const [a, b] of winZ) {
+    plane(outM, b - a, 1.8, x1 + 0.6, 1.8, (a + b) / 2, -PI / 2);
+    for (const zz of [a, (a + b) / 2, b]) box(frameM, 0.06, 1.8, 0.05, x1 + 0.02, 1.8, zz);
+    for (const yy of [0.9, 1.75, 2.7]) box(frameM, 0.06, 0.05, b - a, x1 + 0.02, yy, (a + b) / 2);
+  }
+  // 黑板（前牆）＋粉筆字
+  const bbT = tex(1024, 256, (g, w, h) => {
+    g.fillStyle = '#1f3a2d'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 40 + rnd() * 90, 10 + rnd() * 25, rnd(), 0, 2 * PI); g.fill(); }
+    g.fillStyle = 'rgba(240,240,230,0.85)'; g.font = '44px "DFKai-SB","BiauKai","Kaiti TC","標楷體",serif';
+    g.fillText('薄膜干涉', 60, 80); g.font = '38px serif'; g.fillText('2nd cosθ = (m + ½)λ　加強', 60, 150); g.fillText('2nd cosθ = mλ　減弱', 60, 205);
+  });
+  box(mat({ color: 0xb8bcc2, metalness: 0.5, roughness: 0.4 }), 4.9, 1.3, 0.04, 0, 1.55, z0 + 0.02);
+  plane(mat({ map: bbT, roughness: 0.95 }), 4.8, 1.2, 0, 1.55, z0 + 0.045);
+  box(mat({ color: 0xb8bcc2, metalness: 0.5 }), 4.8, 0.03, 0.1, 0, 0.9, z0 + 0.07);   // 粉筆槽
+  const clockT = tex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 60, 0, 2 * PI); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 5; g.stroke();
+    g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 26); g.moveTo(64, 64); g.lineTo(92, 80); g.stroke();
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.fillStyle = '#333'; g.fillRect(64 + 50 * Math.sin(a) - 2, 64 - 50 * Math.cos(a) - 2, 4, 4); } });
+  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), mat({ map: clockT })); clk.position.set(0, 2.62, z0 + 0.03); scene.add(clk);
+  // 講台、講桌
+  box(mat({ color: 0x8b7d68 }), 5.6, 0.18, 1.3, 0, 0.09, z0 + 0.65);
+  box(mat({ color: 0x9c6b43, roughness: 0.6 }), 1.0, 1.0, 0.6, 0.6, 0.68, z0 + 0.95);
+  // 後牆：公布欄＋置物櫃
+  const corkT = tex(512, 256, (g, w, h) => { g.fillStyle = '#b07d4f'; g.fillRect(0, 0, w, h);
+    const cols = ['#f6e27a', '#9fd3f0', '#f4a6a6', '#ffffff', '#b8e0a8', '#f7c58b'];
+    for (let i = 0; i < 16; i++) { g.fillStyle = cols[i % cols.length]; const x = 15 + (i % 8) * 62, y = 18 + Math.floor(i / 8) * 115; g.fillRect(x + rnd() * 6, y + rnd() * 10, 48, 70 + rnd() * 20); } });
+  plane(mat({ map: corkT }), 5.0, 1.2, 0, 2.05, z1 - 0.02, PI);
+  const lockT = tex(256, 128, (g, w, h) => { g.fillStyle = '#d9d6cc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8d8a80'; g.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); }
+    g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    g.fillStyle = '#666'; for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.fillRect(i * w / 8 + 22, j * h / 2 + 28, 8, 3); });
+  lockT.wrapS = THREE.RepeatWrapping; lockT.repeat.set(3, 1);
+  const lockers = box(mat({ map: lockT }), 7.6, 1.0, 0.45, 0, 0.5, z1 - 0.23);
+  // 課桌椅（6 排 × 6 行，中央走道 x = 0 留給肥皂膜）
+  const deskGeo = mergeGeometries([
+    new THREE.BoxGeometry(0.6, 0.025, 0.45).translate(0, 0.74, 0),
+    new THREE.BoxGeometry(0.56, 0.12, 0.4).translate(0, 0.66, 0)]);
+  const legGeo = mergeGeometries([[-0.27, -0.19], [0.27, -0.19], [-0.27, 0.19], [0.27, 0.19]].map(([x, z]) => new THREE.BoxGeometry(0.03, 0.72, 0.03).translate(x, 0.36, z)));
+  const chairGeo = mergeGeometries([
+    new THREE.BoxGeometry(0.4, 0.03, 0.38).translate(0, 0.44, 0.45),
+    new THREE.BoxGeometry(0.4, 0.3, 0.03).translate(0, 0.66, 0.64)]);
+  const chairLegGeo = mergeGeometries([[-0.18, 0.28], [0.18, 0.28], [-0.18, 0.62], [0.18, 0.62]].map(([x, z]) => new THREE.BoxGeometry(0.025, 0.44, 0.025).translate(x, 0.22, z)));
+  const pos = []; for (const x of [-3.1, -2.0, -0.9, 0.9, 2.0, 3.1]) for (let r = 0; r < 6; r++) pos.push([x, -2.4 + r * 1.05]);
+  const inst = (geo, m) => { const im = new THREE.InstancedMesh(geo, m, pos.length); const m4 = new THREE.Matrix4();
+    pos.forEach(([x, z], i) => { m4.makeTranslation(x, 0, z); im.setMatrixAt(i, m4); }); scene.add(im); };
+  inst(deskGeo, mat({ color: 0xc9a77a, roughness: 0.55 })); inst(chairGeo, mat({ color: 0xb78f5f, roughness: 0.6 }));
+  const metalM = mat({ color: 0x5f6a75, metalness: 0.6, roughness: 0.4 }); inst(legGeo, metalM); inst(chairLegGeo, metalM);
+  // 日光燈（3 × 3 組，每組兩支燈管）
+  const tubeM = new THREE.MeshBasicMaterial({ color: 0xffffff }); tubeM.color.setScalar(8);
+  const housingM = mat({ color: 0xf4f4f0, metalness: 0.2, roughness: 0.4 });
+  for (const x of [-2.4, 0, 2.4]) for (const z of [-2.6, 0, 2.6]) {
+    box(housingM, 0.32, 0.06, 1.25, x, H - 0.05, z);
+    for (const dx of [-0.07, 0.07]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.2, 12), tubeM); t.rotation.x = PI / 2; t.position.set(x + dx, H - 0.1, z); scene.add(t); }
+    const pl = new THREE.PointLight(0xfff8ec, 2.2, 0, 2); pl.position.set(x, H - 0.2, z); scene.add(pl);
+  }
+  scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x8a8273, 0.9));
+  const win = new THREE.DirectionalLight(0xe8f0ff, 1.2); win.position.set(6, 3, 1); scene.add(win);
+}
+buildClassroom(sceneF);
+
+// 在膜中心拍一次 360° 環場圖（此時膜與鐵絲框尚未加入場景）
+const cubeF = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cubeCamF = new THREE.CubeCamera(0.02, 60, cubeF); cubeCamF.position.copy(FILM_C); sceneF.add(cubeCamF);
+cubeCamF.update(rendF, sceneF);
+
+// 肥皂膜（膜厚模型、渦流與 ② 教學模式完全相同：d = √(Kz/t)·(1 + amp·swirl)）
+const filmUniforms = {
+  uT: { value: T_START }, uK: { value: K_DRAIN }, uN: { value: N_SOAP }, uAmp: { value: 0.15 }, uGain: { value: 1.0 }, uW: { value: 0 },
+  uLam0: { value: 589 }, uLams: { value: BLAM }, uWts: { value: BW }, uMono: { value: 0 }, uEnv: { value: cubeF.texture }
+};
+const filmMat = new THREE.ShaderMaterial({
+  uniforms: filmUniforms,
+  vertexShader: `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader: `uniform float uT,uK,uN,uAmp,uGain,uW,uLam0,uMono; uniform float uLams[${NB}]; uniform vec3 uWts[${NB}]; uniform samplerCube uEnv;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+float swirl(float x,float z,float w){
+  return 0.45*sin(6.3*x+2.1*z+0.8*w+1.7*sin(3.1*z-0.5*w))*cos(4.7*z-3.3*x-0.6*w)
+       +0.30*sin(11.0*x-7.0*z+1.3*w+2.0*cos(5.0*x+0.4*w))
+       +0.25*sin(17.0*z+5.0*x-1.1*w);
+}
+float airy(float a,float b,float dl){float c=cos(dl);return (a*a+b*b+2.0*a*b*c)/max(1.0+a*a*b*b+2.0*a*b*c,1e-6);}
+void main(){
+  vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;   // DoubleSide：gl_FrontFacing 可靠
+  float ci=clamp(dot(N,V),1e-3,1.0);
+  float ct=sqrt(max(0.0,1.0-(1.0-ci*ci)/(uN*uN)));
+  float rs=(ci-uN*ct)/(ci+uN*ct), rp=(uN*ci-ct)/(uN*ci+ct);
+  float x=vUv.x, z=1.0-vUv.y;
+  float d=max(sqrt(uK*z/uT)*(1.0+uAmp*swirl(x,z,uW)),3.0);
+  float opd=2.0*uN*d*ct;
+  vec3 Rrgb=vec3(0.0); float Ravg;
+  if(uMono>0.5){ float dl=6.2831853*opd/uLam0; Ravg=0.5*(airy(rs,-rs,dl)+airy(rp,-rp,dl)); Rrgb=vec3(Ravg); }
+  else { for(int i=0;i<${NB};i++){ float dl=6.2831853*opd/uLams[i]; Rrgb+=0.5*(airy(rs,-rs,dl)+airy(rp,-rp,dl))*uWts[i]; }
+         Ravg=dot(Rrgb,vec3(0.2126,0.7152,0.0722)); }
+  vec3 col=textureCube(uEnv,reflect(-V,N)).rgb*max(Rrgb,0.0)*uGain;
+  gl_FragColor=vec4(col,clamp(Ravg,0.0,1.0));   // 預乘 alpha：反射光 + (1−R)×後方教室
+}`,
+  side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
+});
+const filmGroup = new THREE.Group(); filmGroup.position.copy(FILM_C); filmGroup.rotation.y = FILM_YAW; sceneF.add(filmGroup);
+const filmMesh = new THREE.Mesh(new THREE.PlaneGeometry(FILM_W, FILM_H), filmMat); filmGroup.add(filmMesh);
+{ // 鐵絲框與握把
+  const wireM = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.8, roughness: 0.3 }), r = 0.0025;
+  const seg = (len, x, y, rotZ) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), wireM); m.position.set(x, y, 0); m.rotation.z = rotZ; filmGroup.add(m); };
+  seg(FILM_W + 2 * r, 0, FILM_H / 2, PI / 2); seg(FILM_W + 2 * r, 0, -FILM_H / 2, PI / 2);
+  seg(FILM_H, -FILM_W / 2, 0, 0); seg(FILM_H, FILM_W / 2, 0, 0);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 12), wireM); handle.position.set(0, -FILM_H / 2 - 0.07, 0); filmGroup.add(handle);
+}
+const probeMark = new THREE.Mesh(new THREE.RingGeometry(0.0045, 0.0065, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false }));
+probeMark.renderOrder = 5; filmGroup.add(probeMark);
+
+// 線性緩衝 → （單色光著色）→ ACES → sRGB，與 ① 相同流程
+const rtF = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+const postF = new THREE.ShaderMaterial({
+  uniforms: { tMap: { value: rtF.texture }, uExposure: { value: 0.6 }, uMono: { value: 0 }, uMonoCol: { value: new THREE.Vector3(1, 1, 1) } },
+  vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,
+  fragmentShader: `uniform sampler2D tMap; uniform float uExposure,uMono; uniform vec3 uMonoCol; varying vec2 vUv;
+${SRGB_GLSL}
+vec3 RRTAndODTFit(vec3 v){vec3 a=v*(v+0.0245786)-0.000090537;vec3 b=v*(0.983729*v+0.4329510)+0.238081;return a/b;}
+vec3 aces(vec3 c){
+  const mat3 IM=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
+  const mat3 OM=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
+  c*=uExposure/0.6; c=IM*c; c=RRTAndODTFit(c); c=OM*c; return clamp(c,0.0,1.0);
+}
+void main(){ vec3 c=texture2D(tMap,vUv).rgb; if(uMono>0.5) c=dot(c,vec3(0.2126,0.7152,0.0722))*uMonoCol; gl_FragColor=vec4(srgb(aces(c)),1.0); }`,
+  depthTest: false, depthWrite: false
+});
+const postSceneF = new THREE.Scene(); postSceneF.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postF));
+const _szF = new THREE.Vector2();
+function renderFilm3D(wall) {
+  if (film.lutDirty) { buildLut8(film.gain); film.lutDirty = false; }   // 側欄膜厚分布圖仍使用 lut8
+  filmUniforms.uT.value = film.t; filmUniforms.uW.value = wall; filmUniforms.uAmp.value = film.amp;
+  filmMesh.visible = probeMark.visible = film.pop <= 0;
+  probeMark.position.set((film.probe.x - 0.5) * FILM_W, (0.5 - film.probe.z) * FILM_H, 0.001);
+  ctrlF.update();
+  rendF.getDrawingBufferSize(_szF);
+  if (rtF.width !== _szF.x || rtF.height !== _szF.y) rtF.setSize(_szF.x, _szF.y);
+  rendF.setRenderTarget(rtF); rendF.render(sceneF, camF);
+  rendF.setRenderTarget(null); rendF.render(postSceneF, postCamF);
+}
+const postCamF = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// 點一下膜面設定探測點（拖曳則為轉動視角）
+const rayF = new THREE.Raycaster(), ndcF = new THREE.Vector2(); let fDown = null;
+rendF.domElement.addEventListener('pointerdown', e => { fDown = { x: e.clientX, y: e.clientY }; });
+rendF.domElement.addEventListener('pointerup', e => {
+  if (!fDown || Math.hypot(e.clientX - fDown.x, e.clientY - fDown.y) > 5) { fDown = null; return; }
+  fDown = null;
+  const r = rendF.domElement.getBoundingClientRect();
+  ndcF.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  rayF.setFromCamera(ndcF, camF);
+  const hit = rayF.intersectObject(filmMesh, false)[0];
+  if (hit && hit.uv) { film.probe.x = hit.uv.x; film.probe.z = Math.max(0.002, 1 - hit.uv.y); }
+});
+function setFilmMode(m) {
+  film.mode = m;
+  $('fModeReal').classList.toggle('on', m === 'real'); $('fModeTeach').classList.toggle('on', m === 'teach');
+  rendF.domElement.style.display = m === 'real' ? 'block' : 'none';
+  cvFilm.style.display = m === 'real' ? 'none' : 'block';
+  const g = m === 'real' ? film.gainReal : film.gain;
+  $('fGain').value = g; $('fGainV').textContent = g.toFixed(2);
+  $('fGainL').textContent = m === 'real' ? '反射亮度倍率（1 = 真實）' : '亮度放大';
+  $('fProbeT').textContent = m === 'real' ? '探測點（點一下膜面；拖曳畫面可轉動視角）' : '探測點（點擊／拖曳膜面）';
+  if (m === 'real') requestAnimationFrame(resizeAll);
+}
+function setFilmLight(mc) {   // 由共用光源列呼叫
+  const mono = light.mode === 'mono' ? 1 : 0;
+  filmUniforms.uMono.value = postF.uniforms.uMono.value = mono;
+  filmUniforms.uLam0.value = light.lambda;
+  postF.uniforms.uMonoCol.value.set(mc[0], mc[1], mc[2]);
+}
+film.mode = 'real'; film.gainReal = 1.0;
+$('fModeReal').onclick = () => setFilmMode('real');
+$('fModeTeach').onclick = () => setFilmMode('teach');
+setFilmMode('real');
+
+/* ================= ③ 光程差原理 ================= */
+const CASES = {
+  soap: { n1: 1.00, n2: 1.33, n3: 1.00, m1: '空氣', m2: '肥皂膜', m3: '空氣', fill2: 'rgba(120,180,255,0.16)', fill3: 'rgba(0,0,0,0)' },
+  oil: { n1: 1.00, n2: 1.47, n3: 1.33, m1: '空氣', m2: '油膜', m3: '水', fill2: 'rgba(235,190,80,0.20)', fill3: 'rgba(40,110,200,0.22)' }
+};
+const p3 = { case: 'soap', d: 300, theta: 30, lam: 550 };
+const cvPath = $('cvPath');
+function setCase(k) { p3.case = k; $('caseSoap').classList.toggle('on', k === 'soap'); $('caseOil').classList.toggle('on', k === 'oil'); }
+$('caseSoap').onclick = () => setCase('soap'); $('caseOil').onclick = () => setCase('oil');
+$('pD').oninput = e => { p3.d = +e.target.value; $('pDV').textContent = p3.d + ' nm'; };
+$('pTh').oninput = e => { p3.theta = +e.target.value; $('pThV').textContent = p3.theta + '°'; };
+$('pLam').oninput = e => { p3.lam = +e.target.value; $('pLamV').textContent = p3.lam + ' nm'; };
+function pathCalc() {
+  const c = CASES[p3.case], th1 = p3.theta * PI / 180;
+  const f12 = fresnel(c.n1, c.n2, Math.cos(th1)), c2 = f12.cos2, f23 = fresnel(c.n2, c.n3, c2);
+  const opd = 2 * c.n2 * p3.d * c2;
+  const lam = light.mode === 'mono' ? light.lambda : p3.lam;
+  const revA = c.n2 > c.n1, revB = c.n3 > c.n2;
+  const ph1 = revA ? PI : 0, ph2 = 2 * PI * opd / lam + (revB ? PI : 0);
+  const a1 = Math.abs(f12.rs), a2 = (1 - f12.rs * f12.rs) * Math.abs(f23.rs), am = Math.max(a1, a2);
+  return { c, th1, th2: Math.acos(c2), c2, opd, lam, revA, revB, ph1, ph2, dphi: ph2 - ph1, A1: a1 / am, A2: a2 / am, rs12: f12.rs, rs23: f23.rs };
+}
+function drawPath(time) {
+  const P = pathCalc(), c = P.c;
+  const { ctx, w, h } = fitCanvas(cvPath);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  const dH = h * 0.58;
+  const Hvis = 26 + (p3.d / 1500) * (dH * 0.32);
+  const yTop = dH * 0.46, yBot = yTop + Hvis;
+  ctx.fillStyle = c.fill2; ctx.fillRect(0, yTop, w, Hvis);
+  ctx.fillStyle = c.fill3; ctx.fillRect(0, yBot, w, dH - yBot);
+  ctx.strokeStyle = '#7f8aa0'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.moveTo(0, yBot); ctx.lineTo(w, yBot); ctx.stroke();
+  ctx.font = '13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#cfd6e2';
+  ctx.fillText(`${c.m1}　n₁ = ${c.n1.toFixed(2)}`, 10, yTop - 10);
+  ctx.fillText(`${c.m2}　n₂ = ${c.n2.toFixed(2)}`, 10, yTop + Hvis / 2 + 5);
+  ctx.fillText(`${c.m3}　n₃ = ${c.n3.toFixed(2)}`, 10, yBot + 20);
+  // 光路（入射角太小時示意圖放大角度）
+  const minDraw = 12 * PI / 180, thD = Math.max(P.th1, minDraw);
+  const th2D = Math.asin(c.n1 * Math.sin(thD) / c.n2);
+  const xA = Math.max(170, w * 0.34), Lr = Math.min((yTop - 26) / Math.cos(thD), w * 0.3);
+  const B = { x: xA + Hvis * Math.tan(th2D), y: yBot }, C = { x: xA + 2 * Hvis * Math.tan(th2D), y: yTop };
+  const col = lightCSS();
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = '#4a5468'; ctx.lineWidth = 1;
+  [[xA, yTop], [B.x, yBot], [C.x, yTop]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x, y - 46); ctx.lineTo(x, y + 46); ctx.stroke(); });
+  ctx.setLineDash([]);
+  const S = { x: xA - Lr * Math.sin(thD), y: yTop - Lr * Math.cos(thD) };
+  arrow(ctx, S.x, S.y, (S.x + xA) / 2, (S.y + yTop) / 2, col, 2.5); ctx.beginPath(); ctx.moveTo(S.x, S.y); ctx.lineTo(xA, yTop); ctx.stroke();
+  const E1 = { x: xA + Lr * Math.sin(thD), y: yTop - Lr * Math.cos(thD) };
+  ctx.beginPath(); ctx.moveTo(xA, yTop); ctx.lineTo(E1.x, E1.y); ctx.stroke(); arrow(ctx, xA, yTop, (xA + E1.x) / 2 + 4, (yTop + E1.y) / 2 - 4, col, 2.5);
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.moveTo(xA, yTop); ctx.lineTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
+  arrow(ctx, xA, yTop, (xA + B.x) / 2, (yTop + B.y) / 2, col, 2, 7); arrow(ctx, B.x, B.y, (B.x + C.x) / 2, (B.y + C.y) / 2, col, 2, 7);
+  const E2 = { x: C.x + Lr * Math.sin(thD), y: yTop - Lr * Math.cos(thD) };
+  ctx.globalAlpha = 1; ctx.setLineDash([7, 4]);
+  ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(E2.x, E2.y); ctx.stroke(); ctx.setLineDash([]);
+  arrow(ctx, C.x, C.y, (C.x + E2.x) / 2 + 4, (C.y + E2.y) / 2 - 4, col, 2.5);
+  // 穿透光（淡）
+  const th3 = Math.asin(Math.min(1, c.n2 * Math.sin(th2D) / c.n3));
+  ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(B.x + (dH - yBot) * Math.tan(th3), dH); ctx.strokeStyle = col; ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+  ctx.fillText('①', E1.x + 4, E1.y - 6); ctx.fillText('②', E2.x + 4, E2.y - 6); ctx.fillText('入射光', S.x, S.y - 8);
+  ctx.font = '12.5px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = P.revA ? '#ff8a7a' : '#7dffb0';
+  ctx.fillText(`A 點反射：n₁ < n₂ → ${P.revA ? '相位反轉 π' : '無相位反轉'}`, Math.max(8, xA - 160), Math.max(14, yTop - 52));
+  ctx.fillStyle = P.revB ? '#ff8a7a' : '#7dffb0';
+  ctx.fillText(`B 點反射：n₂ ${P.revB ? '<' : '>'} n₃ → ${P.revB ? '相位反轉 π' : '無相位反轉'}`, B.x - 60, yBot + 38);
+  ctx.fillStyle = '#9aa3b2'; ctx.fillText('A', xA - 14, yTop + 15); ctx.fillText('B', B.x - 4, yBot + 16); ctx.fillText('C', C.x + 5, yTop + 15);
+  const dx = Math.min(w - 40, Math.max(E2.x + 40, C.x + 70));
+  arrow(ctx, dx, yTop + Hvis / 2, dx, yTop + 1, '#ffd76a', 1.5, 6); arrow(ctx, dx, yTop + Hvis / 2, dx, yBot - 1, '#ffd76a', 1.5, 6);
+  ctx.fillStyle = '#ffd76a'; ctx.textAlign = 'right'; ctx.fillText(`d = ${p3.d} nm`, dx - 8, yTop + Hvis / 2 + 4);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3b2';
+  if (P.th1 < minDraw) ctx.fillText('（入射角小於 12° 時，示意圖角度放大以便觀看；計算仍用實際角度）', 10, dH - 8);
+  else ctx.fillText('（膜厚已放大繪製）', 10, dH - 8);
+  // ---- 波形 ----
+  const y0 = dH + 4, rh = (h - y0 - 8) / 3, s = rh * 0.21, xL = 92, xR = w - 16, span = xR - xL;
+  const lc = light.mode === 'mono' ? lamCSS(light.lambda) : lamCSS(P.lam);
+  ctx.strokeStyle = '#1d2330'; ctx.beginPath(); ctx.moveTo(0, dH); ctx.lineTo(w, dH); ctx.stroke();
+  const rows = [['反射光①', P.A1, P.ph1, lc], ['反射光②', P.A2, P.ph2, lc], ['疊加', 0, 0, '#ffffff']];
+  const omega = 2.2;
+  rows.forEach((r, i) => {
+    const yc = y0 + rh * (i + 0.5);
+    ctx.strokeStyle = '#2a3140'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xL, yc); ctx.lineTo(xR, yc); ctx.stroke();
+    ctx.fillStyle = '#cfd6e2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(r[0], 10, yc + 4);
+    ctx.strokeStyle = r[3]; ctx.lineWidth = i === 2 ? 2.4 : 1.8; ctx.beginPath();
+    for (let k = 0; k <= 300; k++) {
+      const x = xL + span * k / 300, ph = 2 * PI * 3 * k / 300 - omega * time;
+      const v = i === 0 ? P.A1 * Math.cos(ph - P.ph1) : i === 1 ? P.A2 * Math.cos(ph - P.ph2) : P.A1 * Math.cos(ph - P.ph1) + P.A2 * Math.cos(ph - P.ph2);
+      const y = yc - v * s; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  });
+  const cyc = P.dphi / (2 * PI);
+  ctx.fillStyle = '#9aa3b2'; ctx.font = '12px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(`λ = ${P.lam} nm　兩反射光相位差 Δφ = ${(P.dphi / PI).toFixed(2)}π（${cyc.toFixed(2)} 個週期）`, xR, y0 + 12);
+  ctx.textAlign = 'left'; ctx.fillText('振幅比依菲涅耳反射係數', xL, h - 6);
+}
+function infoPath() {
+  const P = pathCalc(), c = P.c;
+  const frac = ((P.dphi / (2 * PI)) % 1 + 1) % 1;
+  let verdict, vc;
+  if (frac < 0.05 || frac > 0.95) { verdict = '建設性干涉（亮）'; vc = '#7dffb0'; }
+  else if (Math.abs(frac - 0.5) < 0.05) { verdict = '破壞性干涉（暗）'; vc = '#ff8a7a'; }
+  else { verdict = '介於加強與減弱之間'; vc = '#ffd76a'; }
+  const nrev = (P.revA ? 1 : 0) + (P.revB ? 1 : 0), half = nrev === 1;
+  const Rl = filmR(c, P.th1, P.lam, p3.d);
+  const cons = constructiveList(P.opd, half), des = constructiveList(P.opd, !half);
+  const list = a => a.length ? a.map(x => `<span style="color:${lamCSS(x.l)}">${x.l.toFixed(0)}</span>`).join('、') + ' nm' : '無';
+  $('pInfo').innerHTML =
+    `<span class="k">折射角 θ₂：</span>${(P.th2 * 180 / PI).toFixed(1)}°<br>` +
+    `<span class="k">光程差 2n₂d cosθ₂：</span><span class="hl">${P.opd.toFixed(1)} nm</span><br>` +
+    `<span class="k">半波損失：</span>上表面${P.revA ? '有' : '無'}、下表面${P.revB ? '有' : '無'} → 共 ${nrev} 次<br>` +
+    `<span class="k">加強條件：</span>2n₂d cosθ₂ = ${half ? '(m+½)λ' : 'mλ'}<br>` +
+    `<span class="k">減弱條件：</span>2n₂d cosθ₂ = ${half ? 'mλ' : '(m+½)λ'}<br>` +
+    `<span class="k">λ = ${P.lam} nm 時：</span><b style="color:${vc}">${verdict}</b>，R = ${(Rl * 100).toFixed(2)}%<br>` +
+    `<span class="k">可見光中加強：</span>${list(cons)}<br>` +
+    `<span class="k">可見光中減弱：</span>${list(des)}` +
+    (p3.case === 'oil' ? `<br><span class="k" style="font-size:12px">※ 油/水界面反射係數僅 ${Math.abs(P.rs23).toFixed(3)}，反射光②較弱，條紋對比較低。</span>` : '');
+  const a1 = Math.abs(P.rs12), a2 = Math.abs(P.rs23), Rref = Math.pow((a1 + a2) / (1 + a1 * a2), 2);
+  drawSpectrum($('cvPSpec'), l => filmR(c, P.th1, l, p3.d), Rref * 1.05, P.lam);
+  let sw;
+  if (light.mode === 'white') { const R = LAMS.map(l => filmR(c, P.th1, l, p3.d) / Rref); sw = spectrumToLin(R); $('pSwTxt').textContent = '白光下看到的反射色（亮度放大）'; }
+  else { const r = filmR(c, P.th1, light.lambda, p3.d) / Rref; sw = lamLinJS(light.lambda).map(v => v * r); $('pSwTxt').textContent = `單色光 ${light.lambda} nm 下的反射亮度（放大）`; }
+  $('pSwatch').style.background = linCSS(sw.map(v => Math.max(0, v)));
+  $('pLamRow').style.display = light.mode === 'white' ? '' : 'none';
+  $('pLamMono').style.display = light.mode === 'white' ? 'none' : '';
+  $('pLamMono').innerHTML = `分析波長使用單色光 λ = <b style="color:${lamCSS(light.lambda)}">${light.lambda} nm</b>`;
+}
+
+/* ================= ④ 光碟光柵 ================= */
+const cd = { pitch: 1600, el: 55, az: 180, rot: false };
+const stC = $('stage-cd');
+const rendC = new THREE.WebGLRenderer({ antialias: true });
+rendC.setPixelRatio(Math.min(2, window.devicePixelRatio)); stC.appendChild(rendC.domElement);
+const sceneC = new THREE.Scene(); sceneC.background = new THREE.Color(0x000000);
+const camC = new THREE.PerspectiveCamera(42, 1, 0.05, 100); camC.position.set(0, 2.3, 2.6);
+const ctrlC = new OrbitControls(camC, rendC.domElement); ctrlC.enableDamping = true; ctrlC.minDistance = 1.2; ctrlC.maxDistance = 8;
+const LAM_GLSL = `
+float gg(float x,float mu,float s1,float s2){float s=x<mu?s1:s2;float t=(x-mu)/s;return exp(-0.5*t*t);}
+vec3 lamLin(float l){
+ float X=1.056*gg(l,599.8,37.9,31.0)+0.362*gg(l,442.0,16.0,26.7)-0.065*gg(l,501.1,20.4,26.2);
+ float Y=0.821*gg(l,568.8,46.9,40.5)+0.286*gg(l,530.9,16.3,31.1);
+ float Z=1.217*gg(l,437.0,11.8,36.0)+0.681*gg(l,459.0,26.0,13.8);
+ vec3 c=vec3(3.2406*X-1.5372*Y-0.4986*Z,-0.9689*X+1.8758*Y+0.0415*Z,0.0557*X-0.2040*Y+1.0570*Z)/uWB;
+ float mn=min(c.r,min(c.g,c.b)); if(mn<0.0) c-=mn;
+ float mx=max(c.r,max(c.g,c.b)); c/=max(mx,1e-6);
+ return c*smoothstep(380.0,420.0,l)*(1.0-smoothstep(680.0,780.0,l));
+}`;
+const cdMat = new THREE.ShaderMaterial({
+  uniforms: { uLight: { value: new THREE.Vector3() }, uPitch: { value: 1600 }, uMono: { value: 0 }, uLam: { value: 589 },
+    uMonoCol: { value: new THREE.Vector3(1, 1, 1) }, uWB: { value: new THREE.Vector3(WB[0], WB[1], WB[2]) }, uRot: { value: 0 } },
+  vertexShader: `varying vec3 vW; varying vec3 vL;
+void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vL=position;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader: `uniform vec3 uLight,uMonoCol,uWB; uniform float uPitch,uMono,uLam;
+varying vec3 vW; varying vec3 vL;
+${LAM_GLSL}
+${SRGB_GLSL}
+void main(){
+  vec2 rp=vW.xz; float r=length(rp);
+  vec3 V=normalize(cameraPosition-vW); vec3 L=normalize(uLight-vW);
+  vec3 G=vec3(rp.x,0.0,rp.y)/max(r,1e-4); vec3 T=vec3(-G.z,0.0,G.x);
+  vec3 S=V+L; float sg=abs(dot(S,G)); float st=dot(S,T);
+  vec3 H=normalize(S);
+  vec3 lc = uMono>0.5 ? uMonoCol : vec3(1.0);
+  vec3 col=vec3(0.035,0.037,0.042)*(0.35+0.65*max(L.y,0.0));
+  col+=lc*pow(max(H.y,0.0),2500.0)*1.2;
+  if(r>0.45 && r<1.17){
+    float w=exp(-st*st/0.0025);
+    for(int m=1;m<=4;m++){
+      float lam=uPitch*sg/float(m);
+      if(uMono>0.5){ float k=exp(-pow((lam-uLam)/6.0,2.0)); col+=uMonoCol*k*w*1.3; }
+      else if(lam>380.0 && lam<780.0){ col+=lamLin(lam)*w*1.1; }
+    }
+  }
+  if(r<0.33) col=col*0.35+vec3(0.03);
+  if(r>1.17) col+=vec3(0.05);
+  gl_FragColor=vec4(srgb(col),1.0);
+}`,
+  side: THREE.DoubleSide
+});
+const discGeo = new THREE.RingGeometry(0.15, 1.2, 256, 12); discGeo.rotateX(-PI / 2);
+const disc = new THREE.Mesh(discGeo, cdMat); sceneC.add(disc);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x141009 }));
+table.position.y = -0.003; sceneC.add(table);
+const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+sceneC.add(lamp);
+function updateLampPos() {
+  const D = 3.2, el = cd.el * PI / 180, az = cd.az * PI / 180;
+  lamp.position.set(D * Math.cos(el) * Math.sin(az), D * Math.sin(el), D * Math.cos(el) * Math.cos(az));
+  cdMat.uniforms.uLight.value.copy(lamp.position);
+}
+updateLampPos();
+document.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => {
+  cd.pitch = +b.dataset.pitch; cdMat.uniforms.uPitch.value = cd.pitch;
+  document.querySelectorAll('[data-pitch]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('cEl').oninput = e => { cd.el = +e.target.value; $('cElV').textContent = cd.el + '°'; updateLampPos(); };
+$('cAz').oninput = e => { cd.az = +e.target.value; $('cAzV').textContent = cd.az + '°'; updateLampPos(); };
+function updateCD(dt) {
+  ctrlC.update(); rendC.render(sceneC, camC);
+}
+function drawGrating() {
+  const cv = $('cvGrat'); const { ctx, w, h } = fitCanvas(cv);
+  ctx.fillStyle = '#06080b'; ctx.fillRect(0, 0, w, h);
+  const ox = w / 2, oy = h - 26, Rl = Math.min(w * 0.38, h - 56), a = cd.pitch;
+  ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 1.2; ctx.beginPath();
+  for (let x = 8, k = 0; x < w - 8; x += 6, k++) { ctx.lineTo(x, oy + (k % 2 ? 6 : 0)); }
+  ctx.stroke();
+  ctx.fillStyle = '#9aa3b2'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`軌距 a = ${a} nm`, 8, h - 4);
+  const col = lightCSS();
+  for (let m = -3; m <= 3; m++) {
+    if (m === 0) continue;
+    if (light.mode === 'white') {
+      let lastValid = null;
+      for (let l = 380; l <= 780; l += 4) {
+        const s = m * l / a; if (Math.abs(s) > 1) break;
+        const th = Math.asin(s); ctx.strokeStyle = lamCSS(l, 0.55); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Rl * Math.sin(th), oy - Rl * Math.cos(th)); ctx.stroke(); lastValid = th;
+      }
+      if (lastValid !== null) { ctx.fillStyle = '#e6e8ee'; ctx.textAlign = 'center'; ctx.fillText(`m=${m}`, ox + (Rl + 12) * Math.sin(lastValid), oy - (Rl + 12) * Math.cos(lastValid)); }
+    } else {
+      const s = m * light.lambda / a; if (Math.abs(s) > 1) continue;
+      const th = Math.asin(s); ctx.strokeStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Rl * Math.sin(th), oy - Rl * Math.cos(th)); ctx.stroke();
+      ctx.fillStyle = '#e6e8ee'; ctx.textAlign = 'center';
+      ctx.fillText(`m=${m}　${(th * 180 / PI).toFixed(1)}°`, ox + (Rl + 2) * Math.sin(th) * 0.86, oy - (Rl + 14) * Math.cos(th));
+    }
+  }
+  arrow(ctx, ox, oy - Rl, ox, oy - 4, col, 2, 8);
+  ctx.fillStyle = '#9aa3b2'; ctx.textAlign = 'left'; ctx.fillText('↓ 入射光（m=0 原路反射）', 8, 14);
+  // 角度表
+  let html = '<table class="tb"><tr><th>階數 m</th><th>' + (light.mode === 'white' ? '白光 380–780 nm 的繞射角' : `λ = ${light.lambda} nm 的繞射角`) + '</th></tr>';
+  for (let m = 1; m <= 3; m++) {
+    let txt;
+    if (light.mode === 'white') {
+      const s1 = m * 380 / a, s2 = m * 780 / a;
+      if (s1 > 1) txt = '無（mλ > a）';
+      else if (s2 <= 1) txt = `${(Math.asin(s1) * 180 / PI).toFixed(1)}° ～ ${(Math.asin(s2) * 180 / PI).toFixed(1)}°`;
+      else txt = `${(Math.asin(s1) * 180 / PI).toFixed(1)}° ～ 90°（只到 λ = ${(a / m).toFixed(0)} nm）`;
+    } else {
+      const s = m * light.lambda / a; txt = s > 1 ? '無（mλ > a）' : `${(Math.asin(s) * 180 / PI).toFixed(1)}°`;
+    }
+    html += `<tr><td>±${m}</td><td>${txt}</td></tr>`;
+  }
+  $('cTable').innerHTML = html + '</table>';
+  $('ovCd').innerHTML = `光碟的七彩反光：反射式光柵繞射（a sinθ = mλ）<br><span style="color:#9aa3b2">拖曳旋轉視角，或調整光源位置觀察彩帶移動</span>`;
+}
+
+/* ================= 光源控制 ================= */
+function onLightChange() {
+  buildLUT(); film.lutDirty = true;
+  const mc = lamLinJS(light.lambda);
+  cdMat.uniforms.uMono.value = light.mode === 'mono' ? 1 : 0;
+  cdMat.uniforms.uLam.value = light.lambda;
+  cdMat.uniforms.uMonoCol.value.set(mc[0], mc[1], mc[2]);
+  setBubbleLight(mc);
+  setFilmLight(mc);
+  if (light.mode === 'mono') lamp.material.color.setRGB(mc[0], mc[1], mc[2]); else lamp.material.color.setRGB(1, 1, 1);
+  $('monoDot').style.background = lamCSS(light.lambda); $('monoDot').style.color = lamCSS(light.lambda);
+}
+function setMode(m) {
+  light.mode = m; $('lmWhite').classList.toggle('on', m === 'white'); $('lmMono').classList.toggle('on', m === 'mono');
+  $('monoCtl').classList.toggle('dis', m === 'white'); onLightChange();
+}
+function setLam(l) { light.lambda = l; $('lamSlider').value = l; $('lamVal').textContent = l + ' nm'; if (light.mode !== 'mono') setMode('mono'); else onLightChange(); }
+$('lmWhite').onclick = () => setMode('white'); $('lmMono').onclick = () => setMode('mono');
+$('lamSlider').oninput = e => setLam(+e.target.value);
+document.querySelectorAll('.pre').forEach(b => b.onclick = () => setLam(+b.dataset.l));
+
+/* ================= 尺寸 ================= */
+function sizeRenderer(r, cam, el) {
+  const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+  r.setSize(w, h, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%';
+  cam.aspect = w / h;
+  if (cam === camB) cam.fov = cam.aspect < 1 ? Math.min(75, 2 * Math.atan(Math.tan(20 * PI / 180) / cam.aspect) * 180 / PI) : 40;
+  cam.updateProjectionMatrix();
+}
+function resizeAll() { sizeRenderer(rendB, camB, stB); sizeRenderer(rendC, camC, stC); sizeRenderer(rendF, camF, stF); }
+new ResizeObserver(resizeAll).observe(document.querySelector('main'));
+window.addEventListener('resize', resizeAll);
+
+/* ================= 主迴圈 ================= */
+onLightChange(); resizeAll();
+let last = performance.now(), wall = 0, infoTimer = 0;
+function loop(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; wall += dt; infoTimer -= dt;
+  const doInfo = infoTimer <= 0; if (doInfo) infoTimer = 0.12;
+  if (active === 'bubble') { updateBubble(dt, wall); if (doInfo) infoBubble(); }
+  else if (active === 'film') { updateFilm(dt, wall); if (doInfo) infoFilm(wall); }
+  else if (active === 'path') { drawPath(wall); if (doInfo) infoPath(); }
+  else if (active === 'cd') { updateCD(dt); if (doInfo) drawGrating(); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
