@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>放射性衰變系列模擬</title>
+<style>
+:root{--bg:#07090d;--pan:#10141c;--line:#2a3342;--tx:#e8edf5;--dim:#a3b0c4;--al:#ff9350;--be:#4fdcae;--sc:#ffc23d}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px 20px;padding:8px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:21px;font-weight:700}
+h2{font-size:16px;font-weight:700}
+.credit{margin-left:auto;color:var(--dim);font-size:14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:var(--tx);background:#1a2130;border:1px solid var(--line);border-radius:8px;padding:6px 13px;min-height:40px;cursor:pointer}
+button:hover{background:#252f43}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #5ad7ff;outline-offset:2px}
+button.on{background:#e8edf5;color:#0b0e14;border-color:#e8edf5;font-weight:700}
+button.go{background:#ffc23d;color:#201500;border-color:#ffc23d;font-weight:700}
+button.fa{background:var(--al);color:#241000;border-color:var(--al);font-weight:700}
+button.fb{background:var(--be);color:#00231a;border-color:var(--be);font-weight:700}
+label.ck{display:flex;gap:7px;align-items:center;min-height:40px;cursor:pointer}
+label.ck input{width:18px;height:18px;accent-color:#ffc23d}
+main{flex:1;min-height:0;display:none}
+main.on{display:grid}
+.sm{font-size:14px;color:var(--dim)}
+.al{color:var(--al)}.be{color:var(--be)}
+canvas{display:block}
+.iso{white-space:nowrap}.iso i{display:inline-flex;flex-direction:column;font-style:normal;font-size:.62em;line-height:1.1;text-align:right;vertical-align:middle;margin-right:2px}
+/* 分頁一 */
+#p0{grid-template-columns:minmax(360px,27%) 1fr minmax(310px,24%);grid-template-rows:auto 1fr;gap:10px 14px;padding:10px 16px 12px}
+#bar0{grid-column:1/-1;justify-content:space-between}
+#left{display:flex;flex-direction:column;min-height:0;gap:10px}
+#view{position:relative;flex:1;min-height:180px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#view>canvas{width:100%!important;height:100%!important;touch-action:none}
+#name{position:absolute;left:14px;top:10px;pointer-events:none}
+#name b{font-size:25px;display:block;line-height:1.3}
+#leg{position:absolute;left:14px;bottom:8px;pointer-events:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.lab{position:absolute;left:0;top:0;font-size:15px;font-weight:700;pointer-events:none;white-space:nowrap;text-shadow:0 0 5px #000,0 0 5px #000}
+#eqbox{border:1px solid var(--line);border-radius:10px;background:var(--pan);padding:10px 14px;min-height:124px}
+#ctl button{padding:6px 10px}
+#eq{font-size:21px;line-height:1.5}
+#chartBox,#listBox{min-height:0;min-width:0;display:flex;flex-direction:column}
+#cP{flex:1;min-height:0;width:100%;touch-action:manipulation}
+#listBox{overflow:auto}
+.hl{display:grid;grid-template-columns:60px 1fr 84px;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-radius:6px;background:none;padding:2px 6px;min-height:33px;font-size:15px}
+.hl.cur{background:#e8edf5;color:#0b0e14;font-weight:700}
+.hl .tr{height:10px;border-radius:5px;background:#1c2331;position:relative;overflow:hidden}
+.hl.cur .tr{background:#b9c2d0}
+.hl .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#6f86a8}
+.hl .tr.a i{background:var(--al)}.hl .tr.b i{background:var(--be)}
+.hl.cur .tr.a i{background:#c9500b}.hl.cur .tr.b i{background:#077a57}
+.hl .t{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+#tick{display:grid;grid-template-columns:60px 1fr 84px;gap:8px;padding:2px 6px;height:24px}
+#tick div{position:relative}#tick span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+/* 分頁二 */
+#p1{grid-template-columns:minmax(320px,38%) 1fr;gap:10px 20px;padding:12px 18px}
+#gBox,#nBox{min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+#cG,#cN{flex:1;min-height:0;width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+th{font-weight:400;color:var(--dim);font-size:14px}
+#tbN th,#tbN td{text-align:right;padding:4px 8px}#tbN th:first-child,#tbN td:first-child{text-align:left}
+/* 分頁三 */
+#p2{grid-template-columns:1fr minmax(400px,38%);gap:10px 18px;padding:12px 18px}
+#cBox{min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+#cC{flex:1;min-height:0;width:100%}
+#info2{overflow:auto;display:flex;flex-direction:column;gap:12px}
+#tb4 tr[data-k]{cursor:pointer}#tb4 tr.on td{background:#1c2536}
+#info2 p{max-width:60ch}
+@media(max-width:900px){
+ body{overflow:auto;height:auto}header{padding:8px 12px;gap:6px 12px}h1{font-size:19px}.credit{margin-left:0;width:100%;order:3;font-size:13px;line-height:1.2}
+ header .row button{padding:6px 10px}
+ #p0,#p1,#p2{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:8px 12px 20px}
+ #view{flex:none;height:250px}#eqbox{min-height:108px;padding:8px 12px}#eq{font-size:19px}
+ #cP{flex:none;height:400px}#listBox{overflow:visible}
+ #cG{flex:none;height:320px}#cN{flex:none;height:300px}#cC{flex:none;height:560px}#info2{overflow:visible}
+ #tb4{font-size:14px}th,td{padding:5px 4px}button{padding:6px 10px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<header>
+ <h1>放射性衰變系列模擬</h1>
+ <div class="row" id="tabs"><button data-tab="0" class="on">衰變過程</button><button data-tab="1">半衰期</button><button data-tab="2">四系比較</button></div>
+ <div class="credit">臺中二中 阿發老師 設計</div>
+</header>
+
+<main id="p0" class="on">
+ <div class="row" id="bar0">
+  <div class="row" id="ser"></div>
+  <label class="ck"><input type="checkbox" id="ckB">顯示分支衰變（1% 以上）</label>
+ </div>
+ <div id="left">
+  <div id="view"><div id="name"></div><div id="leg" class="sm"><span class="dot" style="background:#e2574c"></span>質子　<span class="dot" style="background:#8fa3bf"></span>中子</div></div>
+  <div class="row" id="ctl"><button id="bPrev">上一步</button><button id="bNext" class="go">下一步</button><button id="bAuto">自動播放</button><button id="bRe">重來</button><button id="bSp" title="播放速度">1×</button></div>
+  <div class="row" id="fork" hidden></div>
+  <div id="eqbox"><div id="eq"></div><div id="eqs" class="sm"></div><div id="cnt"></div></div>
+ </div>
+ <div id="chartBox"><h2 id="cTit"></h2><canvas id="cP"></canvas></div>
+ <div id="listBox"><h2>各核種的半衰期（對數尺）</h2><div id="tick" class="sm"><b></b><div></div></div><div id="list"></div><p class="sm" id="serNote" style="margin-top:6px"></p></div>
+</main>
+
+<main id="p1">
+ <div id="gBox">
+  <div class="row"><label for="sel">核種</label><select id="sel"></select></div>
+  <div class="row"><span>原子核數</span><span class="row" id="nums"><button data-n="100">100</button><button data-n="400" class="on">400</button><button data-n="1600">1600</button></span></div>
+  <canvas id="cG"></canvas>
+  <div class="sm" id="gLeg"></div>
+ </div>
+ <div id="nBox">
+  <div class="row"><button id="b2Run" class="go">開始衰變</button><button id="b2One">前進 1 個半衰期</button><button id="b2Re">重新開始</button><button id="b2Sp">速度 1×</button></div>
+  <div id="t2" style="font-size:18px;min-height:56px"></div>
+  <canvas id="cN"></canvas>
+  <table id="tbN"></table>
+  <p class="sm">每顆原子核何時衰變是隨機的，無法預測；數量夠多時，整體就會接近理論曲線。這裡只計算母核，不追蹤衰變後的子核。</p>
+ </div>
+</main>
+
+<main id="p2">
+ <div id="cBox">
+  <div class="row"><button id="b3" class="go">四系同時衰變</button><button id="b3All">全部顯示</button><span class="sm">點選表格中任一系列可單獨突顯</span></div>
+  <canvas id="cC"></canvas>
+ </div>
+ <div id="info2">
+  <table id="tb4"></table>
+  <div><h2>為什麼剛好是四個系列？</h2><p>α 衰變使質量數減 4，β 衰變不改變質量數，所以質量數除以 4 的餘數永遠不變。餘數只有 0、1、2、3 四種，因此有四個互不相通的系列。</p></div>
+  <div><h2>容易弄錯的地方</h2><p>錒系的起點是鈾235，不是錒。</p><p>錼237 的半衰期比地球年齡短得多，地球形成時的錼237 早已衰變殆盡，現在主要靠人工製造。所以天然的衰變系列只有鈾系、釷系、錒系三個。</p><p>鉍209 其實會再放出 α 粒子變成鉈205，但半衰期約 2×10<sup>19</sup> 年，遠大於宇宙年齡，這裡視為終點。</p></div>
+  <p class="sm">剩餘比例以地球年齡 45.4 億年計算。</p>
+ </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],R=Math.random,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+
+/* ================= 資料 ================= */
+const EL={81:['鉈','Tl'],82:['鉛','Pb'],83:['鉍','Bi'],84:['釙','Po'],85:['砈','At'],86:['氡','Rn'],87:['鍅','Fr'],88:['鐳','Ra'],89:['錒','Ac'],90:['釷','Th'],91:['鏷','Pa'],92:['鈾','U'],93:['錼','Np']};
+const YR=31557600,DAY=86400,UN={億年:1e8*YR,萬年:1e4*YR,年:YR,天:DAY,小時:3600,分:60,秒:1,毫秒:1e-3,微秒:1e-6};
+/* [代號, 質子數, 質量數, 衰變方式, 子核, 半衰期數值, 單位, 分支] */
+const RAW={
+U:[['U238',92,238,'a','Th234',44.7,'億年'],['Th234',90,234,'b','Pa234',24.1,'天'],['Pa234',91,234,'b','U234',1.16,'分'],['U234',92,234,'a','Th230',24.6,'萬年'],['Th230',90,230,'a','Ra226',7.54,'萬年'],['Ra226',88,226,'a','Rn222',1600,'年'],['Rn222',86,222,'a','Po218',3.82,'天'],['Po218',84,218,'a','Pb214',3.10,'分'],['Pb214',82,214,'b','Bi214',27.1,'分'],['Bi214',83,214,'b','Po214',19.9,'分'],['Po214',84,214,'a','Pb210',164,'微秒'],['Pb210',82,210,'b','Bi210',22.2,'年'],['Bi210',83,210,'b','Po210',5.01,'天'],['Po210',84,210,'a','Pb206',138,'天'],['Pb206',82,206]],
+Th:[['Th232',90,232,'a','Ra228',140,'億年'],['Ra228',88,228,'b','Ac228',5.75,'年'],['Ac228',89,228,'b','Th228',6.15,'小時'],['Th228',90,228,'a','Ra224',1.91,'年'],['Ra224',88,224,'a','Rn220',3.63,'天'],['Rn220',86,220,'a','Po216',55.6,'秒'],['Po216',84,216,'a','Pb212',0.144,'秒'],['Pb212',82,212,'b','Bi212',10.6,'小時'],['Bi212',83,212,'b','Po212',60.6,'分',['a','Tl208',35.94]],['Po212',84,212,'a','Pb208',0.294,'微秒'],['Tl208',81,208,'b','Pb208',3.05,'分'],['Pb208',82,208]],
+Ac:[['U235',92,235,'a','Th231',7.04,'億年'],['Th231',90,231,'b','Pa231',25.5,'小時'],['Pa231',91,231,'a','Ac227',3.27,'萬年'],['Ac227',89,227,'b','Th227',21.8,'年',['a','Fr223',1.38]],['Th227',90,227,'a','Ra223',18.7,'天'],['Fr223',87,223,'b','Ra223',22.0,'分'],['Ra223',88,223,'a','Rn219',11.4,'天'],['Rn219',86,219,'a','Po215',3.96,'秒'],['Po215',84,215,'a','Pb211',1.78,'毫秒'],['Pb211',82,211,'b','Bi211',36.2,'分'],['Bi211',83,211,'a','Tl207',2.14,'分'],['Tl207',81,207,'b','Pb207',4.77,'分'],['Pb207',82,207]],
+Np:[['Np237',93,237,'a','Pa233',214,'萬年'],['Pa233',91,233,'b','U233',27.0,'天'],['U233',92,233,'a','Th229',15.9,'萬年'],['Th229',90,229,'a','Ra225',7920,'年'],['Ra225',88,225,'b','Ac225',14.8,'天'],['Ac225',89,225,'a','Fr221',9.92,'天'],['Fr221',87,221,'a','At217',4.80,'分'],['At217',85,217,'a','Bi213',32.6,'毫秒'],['Bi213',83,213,'b','Po213',45.6,'分',['a','Tl209',2.09]],['Po213',84,213,'a','Pb209',3.71,'微秒'],['Tl209',81,209,'b','Pb209',2.16,'分'],['Pb209',82,209,'b','Bi209',3.24,'小時'],['Bi209',83,209]]};
+const META={U:{n:'鈾系',c:'#ffc23d',k:2,note:'鏷234 在此是激發態（鏷234m）。鈾系的分支衰變比例都不到 0.1%，未列出。'},Th:{n:'釷系',c:'#5ad7ff',k:0,note:'釷232 的半衰期約 140 億年，是四系中最長的起點。'},Ac:{n:'錒系',c:'#ff7f8a',k:3,note:'錒系的起點是鈾235，不是錒。'},Np:{n:'錼系',c:'#b99aff',k:1,note:'原始的錼237 早已衰變殆盡，此系列不算天然系列。鉍209 的半衰期約 2×10¹⁹ 年，視為終點。'}};
+const KEYS=['U','Th','Ac','Np'],S={};
+for(const k of KEYS){const d={},ids=[];for(const [id,Z,A,m,to,v,u,br] of RAW[k]){d[id]={id,Z,A,m,to,T:v?v*UN[u]:Infinity,tx:v?`${v>=1000?v:v.toPrecision(3)} ${u}`:'穩定',br};ids.push(id)}
+ const main=[ids[0]];while(d[main.at(-1)].m)main.push(d[main.at(-1)].to);
+ S[k]={...META[k],key:k,d,ids,main,a:main.filter(i=>d[i].m=='a').length,b:main.filter(i=>d[i].m=='b').length}}
+S.Np.d.Bi209.tx='視為終點';
+const GR={a:'α',b:'β'},cn=n=>EL[n.Z][0]+n.A,iso=(A,Z,s)=>`<span class="iso"><i><span>${A}</span><span>${Z}</span></i>${s}</span>`,isoN=n=>iso(n.A,n.Z,EL[n.Z][1]);
+const AC='#ff9350',BC='#4fdcae',FF='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const fmtT=s=>{if(!s)return '0';for(const [u,lo] of [['億年',1e8*YR],['萬年',1e4*YR],['年',2*YR],['天',2*DAY],['小時',7200],['分',120],['秒',1],['毫秒',1e-3],['微秒',0]])if(s>=lo){const v=s/UN[u];return (v>=1000?Math.round(v).toLocaleString():v.toPrecision(3))+' '+u}};
+function fit(c){const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.textBaseline='middle';return[g,w,h]}
+function arrow(g,x1,y1,x2,y2,c,w,gap1,gap2){const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;x1+=ux*gap1;y1+=uy*gap1;x2-=ux*gap2;y2-=uy*gap2;g.strokeStyle=g.fillStyle=c;g.lineWidth=w;const h=5+w*1.4;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2-ux*h*.8,y2-uy*h*.8);g.stroke();g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-ux*h-uy*h*.5,y2-uy*h+ux*h*.5);g.lineTo(x2-ux*h+uy*h*.5,y2-uy*h-ux*h*.5);g.fill()}
+/* 由方框邊緣出發的距離 */
+const edge=(dx,dy,w,h)=>{const L=Math.hypot(dx,dy);return Math.min(dx?w/2*L/Math.abs(dx):1e9,dy?h/2*L/Math.abs(dy):1e9)+2};
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,r)}
+
+/* ================= 分頁一：3D 原子核 ================= */
+const view=$('#view'),ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(ren.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#07090d');scene.add(new THREE.HemisphereLight('#e4ecff','#222a3a',1.7));{const d=new THREE.DirectionalLight('#fff',2.3);d.position.set(4,8,10);scene.add(d)}
+const cam=new THREE.PerspectiveCamera(38,1,.1,200),nuc=new THREE.Group();scene.add(nuc);
+const sph=new THREE.SphereGeometry(.56,18,13),MAX=240,im=new THREE.InstancedMesh(sph,new THREE.MeshStandardMaterial({roughness:.45}),MAX);im.frustumCulled=false;nuc.add(im);
+const CP=new THREE.Color('#e2574c'),CN=new THREE.Color('#8fa3bf'),CW=new THREE.Color('#ffffff'),M4=new THREE.Matrix4(),tc=new THREE.Color();
+let P=[]; // {x,y,z,p:是否質子,f:閃光}
+function relax(n,j){for(let k=0;k<n;k++){for(let i=0;i<P.length;i++){const a=P[i];for(let q=i+1;q<P.length;q++){const b=P[q],x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,s=x*x+y*y+z*z;if(s<1&&s>1e-6){const l=Math.sqrt(s),f=(1-l)/l*.3;a.x-=x*f;a.y-=y*f;a.z-=z*f;b.x+=x*f;b.y+=y*f;b.z+=z*f}}}
+ for(const a of P){a.x+=-a.x*.02+(R()-.5)*j;a.y+=-a.y*.02+(R()-.5)*j;a.z+=-a.z*.02+(R()-.5)*j}}}
+function build(Z,A){P=[];for(let i=0;i<A;i++){const u=2*R()-1,t=R()*6.283,r=4*Math.cbrt(R()),s=Math.sqrt(1-u*u);P.push({x:r*s*Math.cos(t),y:r*s*Math.sin(t),z:r*u,p:i<Z,f:0})}relax(70,.01)}
+function put(){im.count=P.length;P.forEach((a,i)=>{const s=1+a.f*.5;M4.makeScale(s,s,s).setPosition(a.x,a.y,a.z);im.setMatrixAt(i,M4);im.setColorAt(i,tc.copy(a.p?CP:CN).lerp(CW,a.f*.8))});im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}
+const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.25,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const mk=(c,r,glow)=>{const o=new THREE.Group(),m=new THREE.Mesh(sph,new THREE.MeshStandardMaterial({color:c,roughness:.45,emissive:c,emissiveIntensity:glow?.7:0}));m.scale.setScalar(r);o.add(m);if(glow){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(glow);o.add(s)}return o};
+let parts=[]; // 飛出的粒子 {o,from,off,dir,lab,t0}
+function clearParts(){for(const p of parts){scene.remove(p.o);p.lab?.remove()}parts=[]}
+function lab(h,c){const e=document.createElement('div');e.className='lab';e.style.color=c;e.innerHTML=h;e.style.opacity=0;view.append(e);return e}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+let ser='U',hist=['U238'],an=null,auto=false,wait=0,sp=1,branch=false;
+const cur=()=>S[ser].d[hist.at(-1)],hasFork=()=>branch&&!!cur().br;
+function emit(mode){clearParts();nuc.updateMatrixWorld();
+ const a=.15+R()*.55,dir=V(Math.cos(a),Math.sin(a)*(R()<.5?-1:1)*.8,.25).normalize(),loc=dir.clone().applyQuaternion(nuc.quaternion.clone().invert()),sc=p=>p.x*loc.x+p.y*loc.y+p.z*loc.z;
+ if(mode=='a'){const o=[...P].sort((x,y)=>sc(y)-sc(x)),pk=[...o.filter(p=>p.p).slice(0,2),...o.filter(p=>!p.p).slice(0,2)],off=[[.36,.36,.36],[-.36,-.36,.36],[.36,-.36,-.36],[-.36,.36,-.36]];
+  const Rm=Math.max(...P.map(p=>Math.hypot(p.x,p.y,p.z)));
+  pk.forEach((p,i)=>{const m=mk(p.p?'#e2574c':'#8fa3bf',1);const w=V(p.x,p.y,p.z).applyQuaternion(nuc.quaternion);m.position.copy(w);scene.add(m);parts.push({o:m,from:w,base:dir.clone().multiplyScalar(Rm+.5),off:V(...off[i]),dir,lab:i?null:lab(`α 粒子 ${iso(4,2,'He')}`,AC),v:10})});
+  P=P.filter(p=>!pk.includes(p))}
+ else{const c=[...P].filter(p=>!p.p).sort((x,y)=>sc(y)-sc(x))[0];an.nt=c;const w=V(c.x,c.y,c.z).applyQuaternion(nuc.quaternion),d2=V(.75,dir.y>0?-.7:.7,.3).normalize();
+  for(const [col,r,gl,d,h,hc,v] of [['#45e8ff',.42,2.6,dir,'電子（β 粒子）','#7ff0ff',7],['#9aa3b5',.22,1.1,d2,'反微中子','#c3cad8',7]]){const m=mk(col,r,gl);m.visible=false;scene.add(m);parts.push({o:m,from:w,base:w,off:V(0,0,0),dir:d,lab:lab(h,hc),v,beta:true})}}}
+function go(mode,to){if(an)finish();const n=cur();if(!n.m)return;if(!to){const pick=hasFork()&&R()*100<n.br[2]?n.br:[n.m,n.to];mode=pick[0];to=pick[1]}
+ an={from:n.id,to,mode,t:0};emit(mode);ui()}
+function finish(){if(!an)return;if(an.nt){an.nt.p=true;an.nt.f=0}hist.push(an.to);an=null;clearParts();wait=.9;if(!cur().m)auto=false;ui()}
+function jump(h){an=null;clearParts();auto=false;hist=h;const n=cur();build(n.Z,n.A);ui()}
+function route(id){const s=S[ser],i=s.main.indexOf(id);if(i>=0)return s.main.slice(0,i+1);const f=s.main.find(x=>s.d[x].br?.[1]==id);return[...s.main.slice(0,s.main.indexOf(f)+1),id]}
+function setSer(k){ser=k;jump([S[k].main[0]])}
+function tick0(dt){
+ if(an){const o=an.t;an.t+=dt*sp/2.4;if(an.nt){an.nt.f=Math.max(0,Math.sin(clamp(an.t/.5,0,1)*Math.PI));if(o<.25&&an.t>=.25)an.nt.p=true}
+  if(o<.35&&an.t>=.35)nameUI();
+  for(const p of parts){const t=an.t;if(p.beta){const q=Math.max(0,t-.25);p.o.visible=t>.25;p.o.position.copy(p.from).addScaledVector(p.dir,q*p.v)}
+   else{const a=ease(t/.3),q=Math.max(0,t-.3),b=p.base.clone().add(p.off);p.o.position.copy(p.from).lerp(b,a).addScaledVector(p.dir,q*q*p.v+q*3)}}
+  if(an.t>=1)finish()}
+ else if(auto){wait-=dt*sp;if(wait<=0)go()}
+ relax(2,.012);nuc.rotation.y+=dt*.12;put();
+ const w=view.clientWidth,h=view.clientHeight,asp=w/h,hw=Math.max(7.4,5.4*asp);cam.aspect=asp;cam.position.set(0,.5,hw/asp/Math.tan(19*Math.PI/180));cam.updateProjectionMatrix();ren.setSize(w,h,false);ren.render(scene,cam);
+ for(const p of parts)if(p.lab){const v=p.o.position.clone().project(cam),on=an&&an.t>.32&&Math.abs(v.x)<1.04&&Math.abs(v.y)<1.04,lw=p.lab.offsetWidth;p.lab.style.opacity=on?1:0;const x=clamp((v.x+1)/2*w-lw/2,6,w-lw-6),y=clamp((1-v.y)/2*h+14,p.beta||v.y<.3?6:70,h-58);p.lab.style.transform=`translate(${x}px,${y}px)`}
+ drawPath()}
+
+/* 路徑圖 */
+let hit=[];
+const vis=(s,id)=>branch||s.main.includes(id);
+function drawPath(){const s=S[ser],[g,W,H]=fit($('#cP')),L=46,B=46,T=14,Rr=12;
+ const ns=s.ids.filter(i=>vis(s,i)).map(i=>s.d[i]),z0=Math.min(...ns.map(n=>n.Z))-.6,z1=Math.max(...s.ids.map(i=>s.d[i].Z))+.6,a0=Math.min(...ns.map(n=>n.A))-2.4,a1=s.d[s.main[0]].A+2.4;
+ const X=z=>L+(z-z0)/(z1-z0)*(W-L-Rr),Y=a=>H-B-(a-a0)/(a1-a0)*(H-B-T),cw=X(2)-X(1),bw=Math.min(74,cw*.8),bh=Math.min(30,(Y(0)-Y(4))*.56),small=bw<34;
+ g.font=`14px ${FF}`;g.lineWidth=1;g.textAlign='center';
+ for(let z=Math.ceil(z0);z<z1;z++){g.strokeStyle='#151c28';g.beginPath();g.moveTo(X(z),T);g.lineTo(X(z),H-B);g.stroke();g.fillStyle='#a3b0c4';g.font=`${small?12:14}px ${FF}`;g.fillText(z,X(z),H-B+12);g.fillText(EL[z][0],X(z),H-B+28)}
+ for(const A of new Set(ns.map(n=>n.A))){g.strokeStyle='#151c28';g.beginPath();g.moveTo(L,Y(A));g.lineTo(W-Rr,Y(A));g.stroke();g.textAlign='right';g.fillStyle='#a3b0c4';g.font=`14px ${FF}`;g.fillText(A,L-6,Y(A));g.textAlign='center'}
+ g.fillStyle='#e8edf5';g.font=`13px ${FF}`;g.textAlign='left';g.fillText('質量數',2,7);g.textAlign='right';g.fillText('質子數',L-6,H-B+12);g.textAlign='center';
+ const walked=new Set();for(let i=1;i<hist.length;i++)walked.add(hist[i-1]+'>'+hist[i]);
+ const ar=(n,m,to,br)=>{const t=s.d[to],x1=X(n.Z),y1=Y(n.A),x2=X(t.Z),y2=Y(t.A),on=walked.has(n.id+'>'+to),e=edge(x2-x1,y2-y1,bw,bh),c=m=='a'?AC:BC;g.globalAlpha=on?1:.42;g.setLineDash(br?[5,4]:[]);arrow(g,x1,y1,x2,y2,c,on?3:1.8,e,e);g.setLineDash([]);
+  g.fillStyle=c;g.font=`700 14px ${FF}`;const mx=(x1+x2)/2,my=(y1+y2)/2;g.globalAlpha=on?1:.75;if(br)g.fillText(`${GR[m]} ${br}%`,mx-(small?26:34),my-12);else if(m=='a')g.fillText('α',mx-11,my-7);else if(!small)g.fillText('β',mx-10,my-bh/2-8);g.globalAlpha=1};
+ for(const n of ns){if(n.m)ar(n,n.m,n.to);if(branch&&n.br)ar(n,n.br[0],n.br[1],n.br[2])}
+ hit=[];const c=hist.at(-1);
+ for(const n of ns){const x=X(n.Z),y=Y(n.A),seen=hist.includes(n.id),me=n.id==c&&!an;rr(g,x,y,bw,bh,n.m?7:2);g.fillStyle=me?'#fff':seen?'#2b374d':'#111722';g.fill();g.lineWidth=n.m?1.3:2.4;g.strokeStyle=me?'#fff':n.m?(seen?'#8ea2c4':'#3b475c'):s.c;g.stroke();
+  g.fillStyle=me?'#0b0e14':seen?'#fff':'#c4cedd';g.font=`${me||seen?700:400} ${small?11:bw<40?12:bw<52?13:15}px ${FF}`;if(small)g.fillText(EL[n.Z][1],x,y);else g.fillText(EL[n.Z][0]+n.A,x,y+1);hit.push([n.id,x,y,Math.max(bw,26),Math.max(bh,26)])}
+ if(an){const a=s.d[an.from],b=s.d[an.to],k=ease((an.t-.25)/.6),x=X(a.Z)+(X(b.Z)-X(a.Z))*k,y=Y(a.A)+(Y(b.A)-Y(a.A))*k;g.fillStyle='#fff';g.shadowColor=s.c;g.shadowBlur=16;g.beginPath();g.arc(x,y,9,0,7);g.fill();g.shadowBlur=0}}
+$('#cP').onclick=e=>{const h=hit.find(h=>Math.abs(e.offsetX-h[1])<h[3]/2&&Math.abs(e.offsetY-h[2])<h[4]/2);if(h)jump(route(h[0]))};
+$('#cP').onmousemove=e=>{$('#cP').style.cursor=hit.some(h=>Math.abs(e.offsetX-h[1])<h[3]/2&&Math.abs(e.offsetY-h[2])<h[4]/2)?'pointer':''};
+
+function nameUI(){const n=an&&an.t>=.3?S[ser].d[an.to]:cur();$('#name').innerHTML=`<b>${cn(n)}　${isoN(n)}</b>質子 ${n.Z}　中子 ${n.A-n.Z}<br><span class="sm">${n.m?'半衰期 '+n.tx:n.id=='Bi209'?'系列終點（半衰期約 2×10<sup>19</sup> 年）':'穩定，衰變系列結束'}</span>`}
+const lgp=s=>clamp((Math.log10(s)+7)/25,.015,1)*100;
+function ui(){const s=S[ser],n=cur();nameUI();
+ $$('#ser button').forEach(b=>b.classList.toggle('on',b.dataset.k==ser));
+ $('#bPrev').disabled=!an&&hist.length<2;$('#bNext').disabled=!n.m||(an&&!s.d[an.to].m);$('#bAuto').textContent=auto?'暫停':'自動播放';$('#bAuto').classList.toggle('on',auto);
+ const f=$('#fork');f.hidden=!(hasFork()&&!an);if(!f.hidden)f.innerHTML=`<span>分支：</span><button class="f${n.m}" data-m="${n.m}" data-to="${n.to}">走 ${GR[n.m]}（${(100-n.br[2]).toFixed(2)}%）</button><button class="f${n.br[0]}" data-m="${n.br[0]}" data-to="${n.br[1]}">走 ${GR[n.br[0]]}（${n.br[2]}%）</button><span class="sm">「下一步」依機率隨機選</span>`;
+ const H=an?[...hist,an.to]:hist,a=s.d[H.at(-2)],b=s.d[H.at(-1)];
+ if(!a){$('#eq').innerHTML=`${isoN(b)}　${cn(b)}`;$('#eqs').innerHTML='按「下一步」開始衰變，也可以點選路徑圖上的任一核種。'}
+ else{const al=a.A-b.A==4;$('#eq').innerHTML=`<b class="${al?'al':'be'}">${al?'α':'β'} 衰變</b>　${isoN(a)} → ${isoN(b)} + ${al?iso(4,2,'He'):iso(0,-1,'e')+' + ν̄'}`;$('#eqs').innerHTML=al?`質量數 ${a.A} = ${b.A} + 4　質子數 ${a.Z} = ${b.Z} + 2`:`質量數 ${a.A} = ${b.A} + 0　質子數 ${a.Z} = ${b.Z} − 1（中子變成質子）`}
+ let na=0,nb=0;for(let i=1;i<H.length;i++)s.d[H[i-1]].A-s.d[H[i]].A==4?na++:nb++;
+ $('#cnt').innerHTML=`累計　<b class="al">α ${na} 次</b>　<b class="be">β ${nb} 次</b><span class="sm">　（全程 α ${s.a} 次、β ${s.b} 次）</span>`;
+ const e=s.d[s.main.at(-1)];$('#cTit').textContent=`${s.n}（4n${s.k?'+'+s.k:''}）：${cn(s.d[s.main[0]])} → ${cn(e)}`;$('#serNote').textContent=s.note;
+ $('#list').innerHTML=s.ids.filter(i=>vis(s,i)).map(i=>{const q=s.d[i];return`<button class="hl${!an&&i==n.id?' cur':''}" data-id="${i}"><span>${cn(q)}</span>${q.m?`<span class="tr ${q.m}"><i style="width:${lgp(q.T)}%"></i></span>`:'<span></span>'}<span class="t">${q.tx}</span></button>`}).join('')}
+$('#tick div').innerHTML=[['1 秒',1],['1 年',YR],['1 億年',1e8*YR]].map(([t,s])=>`<span style="left:${lgp(s)}%">${t}</span>`).join('');
+$('#ser').innerHTML=KEYS.map(k=>`<button data-k="${k}">${S[k].n}</button>`).join('');
+$('#ser').onclick=e=>{const k=e.target.dataset.k;if(k)setSer(k)};
+$('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)jump(route(b.dataset.id))};
+$('#fork').onclick=e=>{const d=e.target.dataset;if(d.to)go(d.m,d.to)};
+$('#bNext').onclick=()=>{auto=false;go()};$('#bPrev').onclick=()=>{if(an)jump(hist.slice());else if(hist.length>1)jump(hist.slice(0,-1))};
+$('#bAuto').onclick=()=>{if(!auto&&!an&&!cur().m)jump([S[ser].main[0]]);auto=!auto;wait=0;ui()};
+$('#bRe').onclick=()=>jump([S[ser].main[0]]);
+$('#bSp').onclick=e=>{sp=sp==1?2:sp==2?.5:1;e.target.textContent=`${sp}×`};
+$('#ckB').onchange=e=>{branch=e.target.checked;if(!branch&&[...hist,an?.to].some(i=>i&&!S[ser].main.includes(i)))jump([S[ser].main[0]]);else ui()};
+addEventListener('keydown',e=>{if(tab!=0||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowRight')$('#bNext').click();else if(e.key=='ArrowLeft')$('#bPrev').click();else if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('#bAuto').click()}});
+
+/* ================= 分頁二：半衰期 ================= */
+const TM=6;let N=400,life=[],t2=0,run=false,stop=TM,sp2=1,nk=S.U.d.Ra226,curve=[];
+$('#sel').innerHTML=KEYS.map(k=>`<optgroup label="${S[k].n}">${S[k].ids.filter(i=>S[k].d[i].m).map(i=>`<option value="${k}.${i}"${i=='Ra226'?' selected':''}>${cn(S[k].d[i])}（${GR[S[k].d[i].m]}，${S[k].d[i].tx}）</option>`).join('')}</optgroup>`).join('');
+/* 每顆核的壽命 t 滿足 P(存活到 t)=2^(-t)，t 以半衰期為單位 */
+function reset2(){life=Array.from({length:N},()=>-Math.log2(1-R()));t2=0;run=false;stop=TM;curve=[[0,N]];tb2();ui2()}
+const left=t=>{let c=0;for(const l of life)if(l>t)c++;return c};
+function tb2(){const c=[0,1,2,3,4,5,6];$('#tbN').innerHTML=`<tr><th>經過的半衰期</th>${c.map(i=>`<th>${i}</th>`).join('')}</tr><tr><td>理論剩餘</td>${c.map(i=>`<td>${+(N/2**i).toFixed(1)}</td>`).join('')}</tr><tr><td>本次剩餘</td>${c.map(i=>`<td><b>${t2>=i-1e-9?left(i):'—'}</b></td>`).join('')}</tr>`}
+function ui2(){$('#b2Run').textContent=run?'暫停':t2>=TM?'再做一次':t2>0?'繼續':'開始衰變';$('#b2One').disabled=run||t2>=TM;const n=left(t2);
+ $('#t2').innerHTML=`經過 <b>${t2.toFixed(2)}</b> 個半衰期，相當於 <b>${fmtT(t2*nk.T)}</b><br>剩下 <b>${n}</b> 顆（${(n/N*100).toFixed(1)}%），理論值 ${(100*2**-t2).toFixed(1)}%`;
+ const s=KEYS.map(k=>S[k].d).find(d=>Object.values(d).includes(nk)),d=s[nk.to];$('#gLeg').innerHTML=`<span class="dot" style="background:#ffc23d"></span>${cn(nk)}（未衰變）　<span class="dot" style="background:#33425c"></span>已衰變成${cn(d)}`}
+function tick2(dt){if(run){const o=Math.floor(t2+1e-9);t2=Math.min(stop,t2+dt*.4*sp2);curve.push([t2,left(t2)]);if(Math.floor(t2+1e-9)!=o)tb2();if(t2>=stop)run=false;ui2()}
+ {const [g,W,H]=fit($('#cG')),q=Math.sqrt(N),sz=Math.min(W,H),c=sz/q,ox=(W-sz)/2,oy=(H-sz)/2;for(let i=0;i<N;i++){const x=ox+(i%q+.5)*c,y=oy+(Math.floor(i/q)+.5)*c,a=t2-life[i];g.fillStyle=a<0?'#ffc23d':'#33425c';g.beginPath();g.arc(x,y,c*.37,0,7);g.fill();if(run&&a>=0&&a<.1){g.globalAlpha=1-a/.1;g.fillStyle='#fff';g.beginPath();g.arc(x,y,c*.5,0,7);g.fill();g.globalAlpha=1}}}
+ const [g,W,H]=fit($('#cN')),L=52,B=50,T=24,Rr=34,X=t=>L+t/TM*(W-L-Rr),Y=n=>H-B-n/N*(H-B-T);g.font=`14px ${FF}`;
+ for(let i=0;i<=TM;i++){g.strokeStyle='#1c2433';g.lineWidth=1;g.beginPath();g.moveTo(X(i),T);g.lineTo(X(i),H-B);g.stroke();g.fillStyle='#a3b0c4';g.textAlign='center';g.fillText(i,X(i),H-B+14);if(i&&(W>520||i%2==0))g.fillText(fmtT(i*nk.T),X(i)-(i==TM?8:0),H-B+34)}
+ for(const f of [0,.125,.25,.5,1]){g.strokeStyle='#1c2433';g.beginPath();g.moveTo(L,Y(N*f));g.lineTo(W-Rr,Y(N*f));g.stroke();g.fillStyle='#a3b0c4';g.textAlign='right';g.fillText(N*f,L-7,Y(N*f))}
+ g.textAlign='left';g.fillStyle='#e8edf5';g.fillText('剩餘顆數',2,8);g.textAlign='right';g.fillText('橫軸：經過的半衰期數',W-4,8);
+ g.strokeStyle='#8ea2c4';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();for(let t=0;t<=TM;t+=.05)g.lineTo(X(t),Y(N*2**-t));g.stroke();g.setLineDash([]);
+ g.strokeStyle='#ffc23d';g.lineWidth=3;g.beginPath();for(const [t,n] of curve)g.lineTo(X(t),Y(n));g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(X(t2),Y(left(t2)),5,0,7);g.fill();
+ const lx=W-Rr-150;g.textAlign='left';g.lineWidth=3;g.beginPath();g.moveTo(lx,T+22);g.lineTo(lx+30,T+22);g.stroke();g.fillStyle='#e8edf5';g.fillText('本次模擬',lx+38,T+22);g.strokeStyle='#8ea2c4';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();g.moveTo(lx,T+46);g.lineTo(lx+30,T+46);g.stroke();g.setLineDash([]);g.fillText('理論曲線',lx+38,T+46)}
+$('#sel').onchange=e=>{const [k,i]=e.target.value.split('.');nk=S[k].d[i];reset2()};
+$('#nums').onclick=e=>{const n=+e.target.dataset.n;if(n){N=n;$$('#nums button').forEach(b=>b.classList.toggle('on',b==e.target));reset2()}};
+$('#b2Run').onclick=()=>{if(run)run=false;else{if(t2>=TM)reset2();stop=TM;run=true}ui2()};
+$('#b2One').onclick=()=>{stop=Math.min(TM,Math.floor(t2+1e-9)+1);run=true;ui2()};$('#b2Re').onclick=reset2;
+$('#b2Sp').onclick=e=>{sp2=sp2==1?2:sp2==2?.5:1;e.target.textContent=`速度 ${sp2}×`};
+
+/* ================= 分頁三：四系比較 ================= */
+const AGE=45.4e8*YR;let foc=null,pg=1e9;
+const pct=x=>x<1e-9?'幾乎為 0':(x*100).toFixed(x<.1?1:0)+'%';
+function tb4(){$('#tb4').innerHTML=`<tr><th>系列</th><th>質量數</th><th>起點 → 終點</th><th>α</th><th>β</th><th>起點半衰期</th><th>至今剩餘</th></tr>`+KEYS.map(k=>{const s=S[k],a=s.d[s.main[0]],b=s.d[s.main.at(-1)];return`<tr data-k="${k}" class="${foc==k?'on':''}"><td style="white-space:nowrap"><span class="dot" style="background:${s.c}"></span><b>${s.n}</b></td><td>4n${s.k?'+'+s.k:''}</td><td>${cn(a)} → ${cn(b)}</td><td>${s.a}</td><td>${s.b}</td><td>${a.tx}</td><td>${pct(2**(-AGE/a.T))}</td></tr>`}).join('')}
+$('#tb4').onclick=e=>{const r=e.target.closest('[data-k]');if(r){foc=foc==r.dataset.k?null:r.dataset.k;tb4()}};
+$('#b3').onclick=()=>{pg=0};$('#b3All').onclick=()=>{pg=1e9;foc=null;tb4()};
+function tick3(dt){pg+=dt*1.1;const [g,W,H]=fit($('#cC')),L=46,B=44,T=14,Rr=10,X=z=>L+(z-80.4)/(93.7-80.4)*(W-L-Rr),Y=a=>H-B-(a-204.6)/(239.4-204.6)*(H-B-T),cw=X(2)-X(1),big=cw>44,bw=Math.min(54,cw*.78),bh=Math.min(17,(Y(0)-Y(1))*.95);
+ for(let A=206;A<=238;A++){const k=KEYS.find(k=>S[k].k==A%4);g.globalAlpha=foc&&foc!=k?.05:.2;g.strokeStyle=S[k].c;g.lineWidth=1;g.beginPath();g.moveTo(L,Y(A));g.lineTo(W-Rr,Y(A));g.stroke();g.globalAlpha=1;if(A%4==2){g.font=`14px ${FF}`;g.textAlign='right';g.fillStyle='#a3b0c4';g.fillText(A,L-6,Y(A))}}
+ g.textAlign='center';for(let z=81;z<94;z++){g.fillStyle='#a3b0c4';g.font=`${big?14:12}px ${FF}`;g.fillText(z,X(z),H-B+12);g.fillText(EL[z][0],X(z),H-B+28)}
+ g.font=`13px ${FF}`;g.fillStyle='#e8edf5';g.textAlign='left';g.fillText('質量數',2,7);g.textAlign='right';g.fillText('質子數',L-6,H-B+12);g.textAlign='center';
+ const ks=foc?[...KEYS.filter(k=>k!=foc),foc]:KEYS;
+ for(const pass of [0,1])for(const k of ks){const s=S[k],m=s.main.map(i=>s.d[i]),f=foc&&foc!=k,K=Math.min(pg,m.length-1);g.globalAlpha=f?.13:1;
+  for(let i=0;i<m.length;i++){if(i>K+1e-6)break;const a=m[i],b=m[i+1],x=X(a.Z),y=Y(a.A);
+   if(!pass){if(b&&K>i){const q=Math.min(1,K-i),x2=x+(X(b.Z)-x)*q,y2=y+(Y(b.A)-y)*q;if(q<1){g.strokeStyle=s.c;g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x2,y2,6,0,7);g.fill()}else{const e=big?edge(x2-x,y2-y,bw,bh):5;if(Math.hypot(x2-x,y2-y)>2*e+6)arrow(g,x,y,x2,y2,s.c,2,e,e);else{g.strokeStyle=s.c;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}}}}
+   else{const end=!i||!b;if(big){rr(g,x,y,bw,bh,b?5:1);g.fillStyle=end?s.c:'#0d121b';g.fill();g.strokeStyle=s.c;g.lineWidth=1.2;g.stroke();g.fillStyle=end?'#0b0e14':'#e8edf5';g.font=`${end?700:400} ${bh<15?11:12.5}px ${FF}`;g.fillText(EL[a.Z][0]+a.A,x,y+.5)}
+    else{g.fillStyle=s.c;g.beginPath();g.arc(x,y,end?5.5:4,0,7);g.fill();if(end||foc==k){g.font=`700 12px ${FF}`;g.fillStyle='#fff';const r=!i&&a.Z>90?-1:1;g.textAlign=r<0?'right':'left';const t=EL[a.Z][0]+a.A;g.strokeStyle='#07090d';g.lineWidth=4;g.lineJoin='round';g.strokeText(t,x+r*9,y);g.fillText(t,x+r*9,y);g.textAlign='center'}}}}
+  g.globalAlpha=1}}
+
+/* ================= 主迴圈 ================= */
+let tab=0,last=0;
+$('#tabs').onclick=e=>{const t=e.target.dataset.tab;if(t==null)return;tab=+t;$$('#tabs button').forEach(b=>b.classList.toggle('on',b==e.target));$$('main').forEach((m,i)=>m.classList.toggle('on',i==tab))};
+setSer('U');reset2();tb4();
+function loop(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;[tick0,tick2,tick3][tab](dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__t={ren,S,KEYS,YR,jump,route,step:(d,n)=>{for(let i=0;i<n;i++)[tick0,tick2,tick3][tab](d)},st:()=>({hist,P:P.length,Z:P.filter(p=>p.p).length,an:an&&an.t,left:[1,2,3].map(left)}),sp:v=>{sp=v}};
+</script>
+</body>
+</html>
