@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>發電機模擬</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#151a22; --ink:#e6edf3; --muted:#9aa4b2;
+    --line:#2b3340; --accent:#7c4dbb; --btn:#1f2630; --btnh:#2a3340;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;letter-spacing:1px}
+  .tabs{display:flex;gap:6px}
+  .tab{border:1px solid var(--line);background:var(--btn);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tab:disabled{opacity:.5;cursor:not-allowed}
+  main{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+  #viewWrap{position:relative;min-height:0;overflow:hidden}
+  #view{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #caption{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(21,26,34,.93);
+    border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.6;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);display:none}
+  #caption b{color:#c4a5ff}
+  #viewHint{position:absolute;left:12px;top:10px;font-size:12px;color:var(--muted);background:rgba(21,26,34,.8);padding:3px 8px;border-radius:6px}
+  #floatPlay{position:absolute;left:12px;top:42px;z-index:5;font-size:15px;padding:6px 12px;opacity:.92}
+  aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px 12px 16px}
+  section{border-bottom:1px solid var(--line);padding:8px 0 10px}
+  section:last-child{border-bottom:none}
+  section h3{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  button.btn{border:1px solid var(--line);background:var(--btn);border-radius:7px;padding:6px 10px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.btn:hover{background:var(--btnh)}
+  button.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.stage{min-width:52px;font-size:16px}
+  label.chk{font-size:13px;display:inline-flex;align-items:center;gap:4px;margin-right:8px;cursor:pointer}
+  input[type=range]{flex:1}
+  canvas.c2d{width:100%;display:block;background:#0f141b;border:1px solid var(--line);border-radius:8px}
+  #status{font-size:13px;line-height:1.7}
+  #status span.v{font-weight:600}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:5px;background:var(--panel);border-top:1px solid var(--line)}
+  .legend{font-size:12px;color:var(--muted);margin-top:4px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:middle}
+  #inset{cursor:zoom-in}
+  #bigInset{position:absolute;top:0;right:0;width:50%;height:100%;display:none;cursor:zoom-out;
+    background:#0f141b;border-left:1px solid var(--line)}
+  #viewWrap.split #view{width:50%}
+  #viewWrap.split #bigInset{display:block}
+  #viewWrap.split #caption{right:calc(50% + 12px)}
+  @media (max-width: 900px){
+    html,body{height:auto}
+    main{display:flex;flex-direction:column}
+    #viewWrap{height:58vh;flex:none}
+    #viewWrap.split{height:92vh}
+    #viewWrap.split #view{width:100%;height:50%}
+    #viewWrap.split #bigInset{top:50%;width:100%;height:50%;border-left:none;border-top:1px solid var(--line)}
+    #viewWrap.split #caption{right:8px;bottom:calc(50% + 8px)}
+    aside{border-left:none;border-top:1px solid var(--line);overflow:visible}
+    #caption{font-size:13px;padding:7px 10px;bottom:8px;left:8px;right:8px}
+    header h1{font-size:17px}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <h1>發電機模擬</h1>
+  <div class="tabs">
+    <button class="tab active" id="tabBtn1">① 交流發電機</button>
+    <button class="tab" id="tabBtn2">② 直流發電機</button>
+  </div>
+</header>
+
+<main>
+  <div id="viewWrap">
+    <canvas id="view"></canvas>
+    <div id="viewHint">拖曳旋轉視角．滾輪縮放　｜　<span id="hintEnd">由集電環端看入</span>，線圈逆時針轉動</div>
+    <button class="btn" id="floatPlay">⏸ 暫停</button>
+    <div id="caption"></div>
+    <canvas id="bigInset" title="點擊收合"></canvas>
+  </div>
+
+  <aside>
+    <section>
+      <h3>播放控制（外力使線圈等速轉動）</h3>
+      <div class="row">
+        <button class="btn" id="btnPlay">⏸ 暫停</button>
+        <button class="btn" id="btnBack">◀ 5°</button>
+        <button class="btn" id="btnFwd">5° ▶</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <span style="font-size:13px">轉速</span>
+        <input type="range" id="speed" min="0.05" max="0.6" step="0.01" value="0.3">
+        <span id="speedVal" style="font-size:13px;width:66px;text-align:right"></span>
+      </div>
+    </section>
+
+    <section>
+      <h3>四個關鍵瞬間</h3>
+      <div class="row">
+        <button class="btn stage" data-k="0">①</button>
+        <button class="btn stage" data-k="1">②</button>
+        <button class="btn stage" data-k="2">③</button>
+        <button class="btn stage" data-k="3">④</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>視角</h3>
+      <div class="row">
+        <button class="btn" id="camBook">課本視角</button>
+        <button class="btn" id="camAxis">沿轉軸看</button>
+        <button class="btn" id="camSide">左上方</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>顯示</h3>
+      <label class="chk"><input type="checkbox" id="showField">磁場線</label>
+      <label class="chk"><input type="checkbox" id="showV">速度 v</label>
+      <label class="chk"><input type="checkbox" id="showF">感應電流受的磁力 F</label>
+      <label class="chk"><input type="checkbox" id="showFlow">電流粒子</label>
+      <label class="chk"><input type="checkbox" id="showLabel">a b c d</label>
+      <label class="chk"><input type="checkbox" id="showName" checked>名稱標示</label>
+      <label class="chk"><input type="checkbox" id="magGlass">磁鐵半透明</label>
+    </section>
+
+    <section>
+      <h3>沿轉軸看（<span id="insetEnd">由集電環端看入</span>）．點擊可放大並排</h3>
+      <canvas class="c2d" id="inset" width="660" height="440"></canvas>
+    </section>
+
+    <section>
+      <h3 id="graphTitle">磁通量與感應電動勢 對 ωt</h3>
+      <canvas class="c2d" id="graph" width="660" height="400"></canvas>
+      <div class="legend t2" style="display:none">
+        <span class="sw" style="background:#ff5c93"></span>線圈內的感應電動勢 ε（交流）
+        <span class="sw" style="background:#3ccf63"></span>外電路輸出（經換向器整流）<br>
+        淡紅色區塊：電刷位於換向器間隙（換向）。輸出始終為正，但大小起伏，稱為脈動直流。
+      </div>
+      <div class="legend t1">
+        <span class="sw" style="background:#b794f6"></span>磁通量 Φ = BA cos ωt
+        <span class="sw" style="background:#ff5c93"></span>感應電動勢 ε = NBAω sin ωt<br>
+        Φ 以 BA 為 1；ε 以轉速 0.30 轉/秒時的最大值為 1（轉越快，ε 越大、變化越快）。
+      </div>
+    </section>
+
+    <section>
+      <h3>即時狀態</h3>
+      <div id="status"></div>
+    </section>
+  </aside>
+</main>
+<footer>臺中二中 阿發老師 設計</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================= 參數 =================
+   座標：x 向右、y 向上、z 指向觀看者（集電環端）。轉軸沿 z。
+   S 在左、N 在右，B 沿 −x。
+   線圈轉角 θ（繞 +z，由集電環端看為逆時針）；θ = 0 時線圈面為水平（∥B，課本圖位置）。
+   以 ωt 表示相位：θ = ωt − 90°，故 ωt = 0 時線圈面 ⊥ B。
+   ab 邊（青）在 θ=0 時位於 x=+R（靠 N），速度 v = ωR(−sinθ, cosθ)，
+   ab 邊上的感應電動勢沿 +z（b→a）為 v×B 的 z 分量 = v_y·B ∝ cosθ = sin ωt。
+   定義 ε > 0：線圈中電流 d→c→b→a，由 a 端（青環）流出至外電路。
+   Φ 取法向量使 Φ = BA cos ωt，並滿足 ε = −dΦ/dt。 */
+const DEG = Math.PI/180;
+const R = 1.3, ZF = 1.2, ZB = -2.0, ZM = (ZF+ZB)/2;     // 線圈半寬、前緣 z、後緣 z
+const RR = 0.42, RH = 0.28, ZR1 = 2.04, ZR2 = 2.84;
+const ZC = 2.04, RC = 0.42, HC = 0.4, GAP_DRAW = 9*DEG, GAP_C = 12*DEG;   // 直流：換向器位置、半徑、長度、間隙
+let TAB = 1;   // 1 交流、2 直流     // 集電環半徑、寬度、位置（青環近、橙環遠；兩環間留空隙以看見引線）
+const YBR = -(RR+0.13);                                  // 碳刷中心高度
+const YG = -2.3, XE = 3.0, ZE = 3.6;                     // 外電路（地面）高度、右側 x、前側 z
+const W_REF = 0.3;                                       // ε 的參考轉速（轉/秒）
+
+const S = { wt: 90*DEG, playing: true, speed: 0.3, stage: -1 };
+
+/* ================= 場景 ================= */
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0e14);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const TARGET = new THREE.Vector3(0.5, -0.9, 0.9);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(-4, 8, 7); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.5); dl2.position.set(5, -4, 6); scene.add(dl2);
+
+const CAMS = {
+  book: {pos:[5.0, 11.5, 9.5]},
+  axis: {pos:[0.0, 0.2, 13.5]},
+  side: {pos:[-9.5, 6.0, 6.0]},
+};
+function setCam(k){ camera.position.set(...CAMS[k].pos); controls.target.copy(TARGET); controls.update(); }
+setCam('book');
+
+/* ---------- 工具 ---------- */
+const mat = (color, opt={}) => new THREE.MeshStandardMaterial({color, roughness:.45, metalness:.15, ...opt});
+const Yaxis = new THREE.Vector3(0,1,0);
+function seg(a, b, r, material){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = new THREE.Vector3().subVectors(B,A); const L = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,12), material);
+  m.position.copy(A).addScaledVector(d,.5);
+  m.quaternion.setFromUnitVectors(Yaxis, d.normalize());
+  return m;
+}
+function joint(p, r, material){
+  const s = new THREE.Mesh(new THREE.SphereGeometry(r,12,10), material); s.position.set(...p); return s;
+}
+function polyline(group, pts, r, material){
+  for(let i=0;i<pts.length-1;i++) group.add(seg(pts[i],pts[i+1],r,material));
+  for(let i=1;i<pts.length-1;i++) group.add(joint(pts[i],r,material));
+}
+function makeLabel(text, color, size=0.55){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = 'bold italic 84px "Times New Roman", serif';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth = 10; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(text,64,68);
+  g.fillStyle = color; g.fillText(text,64,68);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(size,size,1); sp.renderOrder = 10;
+  return sp;
+}
+function makeName(text, h=0.34){
+  const c = document.createElement('canvas'); const fs = 56;
+  const g0 = c.getContext('2d'); g0.font = `bold ${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  c.width = Math.ceil(g0.measureText(text).width)+24; c.height = fs+24;
+  const g = c.getContext('2d');
+  g.font = `bold ${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth = 9; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(text, c.width/2, c.height/2+2);
+  g.fillStyle = '#e6edf3'; g.fillText(text, c.width/2, c.height/2+2);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(h*c.width/c.height, h, 1); sp.renderOrder = 11;
+  return sp;
+}
+function makeArrow(color, r=0.05){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({color, emissive:color, emissiveIntensity:.35, roughness:.5});
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,12), m);
+  const head  = new THREE.Mesh(new THREE.ConeGeometry(r*2.8, 1, 16), m);
+  g.add(shaft, head); g.userData = {shaft, head};
+  return g;
+}
+function setArrow(g, origin, dir, len){
+  const hl = Math.min(0.3, len*0.4);
+  const {shaft, head} = g.userData;
+  shaft.scale.y = Math.max(0.001, len-hl); shaft.position.y = (len-hl)/2;
+  head.scale.y = hl; head.position.y = len-hl/2;
+  g.position.copy(origin);
+  g.quaternion.setFromUnitVectors(Yaxis, dir.clone().normalize());
+}
+
+/* ---------- 場磁鐵（S 左、N 右；弧面朝轉軸，沿 z 延伸） ---------- */
+const MZ0 = -2.5, MZ1 = 1.7;
+function magnetMesh(centerAng, color){
+  const ri=1.85, ro=2.35, span=50*DEG;
+  const sh = new THREE.Shape();
+  sh.absarc(0,0,ro, centerAng-span, centerAng+span, false);
+  sh.absarc(0,0,ri, centerAng+span, centerAng-span, true);
+  const geo = new THREE.ExtrudeGeometry(sh, {depth:MZ1-MZ0, bevelEnabled:true, bevelSize:.05, bevelThickness:.05, bevelSegments:2, curveSegments:40});
+  geo.translate(0,0,MZ0);
+  return new THREE.Mesh(geo, mat(color,{roughness:.35}));
+}
+const magS = magnetMesh(Math.PI, 0x2f62b8);
+const magN = magnetMesh(0, 0xd23a3a);
+scene.add(magS, magN);
+const labS = makeLabel('S','#6fa3ff',0.85), labN = makeLabel('N','#ff6b6b',0.85);
+labS.position.set(-2.1, 0, MZ1+0.35); labN.position.set(2.1, 0, MZ1+0.35);
+scene.add(labS, labN);
+function setMagnetGlass(v){
+  for(const m of [magS.material, magN.material]){ m.transparent=v; m.opacity=v?.5:1; m.depthWrite=!v; m.needsUpdate=true; }
+}
+
+/* ---------- 磁場線（N → S，沿 −x） ---------- */
+const fieldGroup = new THREE.Group(); scene.add(fieldGroup);
+{
+  const lm = new THREE.LineBasicMaterial({color:0xa78bfa, transparent:true, opacity:.5});
+  const cm = new THREE.MeshBasicMaterial({color:0xa78bfa, transparent:true, opacity:.75});
+  for(const y of [-0.8, 0, 0.8]) for(const z of [-1.7, -0.4, 0.9]){
+    fieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(1.85,y,z), new THREE.Vector3(-1.85,y,z)]), lm));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.06,.2,10), cm);
+    cone.rotation.z = Math.PI/2; cone.position.set(-0.9, y, z); fieldGroup.add(cone);
+  }
+}
+
+/* ---------- 轉軸 ---------- */
+{
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,ZB-1.2), new THREE.Vector3(0,0,ZR2+1.0)]);
+  const line = new THREE.Line(geo, new THREE.LineDashedMaterial({color:0xb0b6c0, dashSize:.18, gapSize:.12}));
+  line.computeLineDistances(); scene.add(line);
+}
+
+/* ---------- 轉子：3 匝線圈＋集電環 ---------- */
+const rotor = new THREE.Group(); scene.add(rotor);
+const cyanMat = mat(0x1fbfdc, {roughness:.3, metalness:.3});
+const orangeMat = mat(0xf08c28, {roughness:.3, metalness:.3});
+const LEAD = 0.12;
+const TURN_OFF = [-0.09, 0, 0.09];        // 3 匝的層間距（沿線圈法向 y 與內縮）
+for(const o of TURN_OFF){
+  const r = R - Math.abs(o)*0.6, zf = ZF - Math.abs(o)*0.5, zb = ZB + Math.abs(o)*0.5;
+  // 青半邊：前緣右半、ab 邊、後緣右半
+  polyline(rotor, [[LEAD,o,zf],[r,o,zf],[r,o,zb],[0,o,zb]], 0.035, cyanMat);
+  // 橙半邊：前緣左半、cd 邊、後緣左半
+  polyline(rotor, [[-LEAD,o,zf],[-r,o,zf],[-r,o,zb],[0,o,zb]], 0.035, orangeMat);
+}
+// 匝與匝之間的連接（前緣中央）
+polyline(rotor, [[LEAD,-0.09,ZF-0.045],[LEAD,0.09,ZF-0.045]], 0.03, cyanMat);
+polyline(rotor, [[-LEAD,-0.09,ZF-0.045],[-LEAD,0.09,ZF-0.045]], 0.03, orangeMat);
+// 引線到集電環（依課本圖）：集電環中間挖空
+// 青 → 斜向接到近環內壁（a 端）；橙 → 從近環中空處穿過，接到遠環內壁（d 端）
+const LEAD_C = [[LEAD,0,ZF],[LEAD,0,ZR1-RH/2-0.22],[RR-0.035,0,ZR1-RH/2+0.05]];
+const LEAD_O = [[-LEAD,0,ZF],[-LEAD,0,ZR2-RH/2-0.22],[-(RR-0.035),0,ZR2-RH/2+0.05]];
+const rotorAC = new THREE.Group(), rotorDC = new THREE.Group(); rotor.add(rotorAC, rotorDC);
+polyline(rotorAC, LEAD_C, 0.03, cyanMat);
+polyline(rotorAC, LEAD_O, 0.03, orangeMat);
+rotorAC.add(joint(LEAD_C[2], 0.055, cyanMat), joint(LEAD_O[2], 0.055, orangeMat));
+// 直流：兩片換向器（中空），青片中心在 a 端方向（局部 +x），橙片在 −x；間隙在局部 ±y
+const LEAD_CD = [[LEAD,0,ZF],[LEAD,0,ZC-HC/2-0.22],[RC-0.035,0,ZC-HC/2+0.05]];
+const LEAD_OD = [[-LEAD,0,ZF],[-LEAD,0,ZC-HC/2-0.22],[-(RC-0.035),0,ZC-HC/2+0.05]];
+polyline(rotorDC, LEAD_CD, 0.03, cyanMat);
+polyline(rotorDC, LEAD_OD, 0.03, orangeMat);
+rotorDC.add(joint(LEAD_CD[2], 0.055, cyanMat), joint(LEAD_OD[2], 0.055, orangeMat));
+const commCyanMat = mat(0x3fd3ee, {metalness:.6, roughness:.25, side:THREE.DoubleSide, emissive:0x000000});
+const commOrgMat  = mat(0xffa040, {metalness:.6, roughness:.25, side:THREE.DoubleSide, emissive:0x000000});
+{
+  // CylinderGeometry 轉成沿 z 軸後，局部角 α 對應 θ_geo = α + 90°
+  const span = Math.PI - 2*GAP_DRAW;
+  for(const [st, m] of [[GAP_DRAW, commCyanMat],[Math.PI+GAP_DRAW, commOrgMat]]){
+    const half = new THREE.Mesh(new THREE.CylinderGeometry(RC,RC,HC,40,1,true, st, span), m);
+    half.rotation.x = Math.PI/2; half.position.z = ZC; rotorDC.add(half);
+    for(const e of [-1,1]){
+      const lip = new THREE.Mesh(new THREE.RingGeometry(RC-0.035, RC, 40, 1, st-Math.PI/2, span), m);
+      lip.position.z = ZC + e*HC/2; rotorDC.add(lip);
+    }
+  }
+}
+// 轉軸（金屬軸，貫穿線圈中心，兩端由軸承支架撐住）
+const SH0 = ZB-1.05, SH1 = ZF+0.15;   // 轉軸只到線圈前緣，集電環中間挖空
+{
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(.1,.1, SH1-SH0, 20), mat(0xd5dae2,{metalness:.35, roughness:.3}));
+  sh.rotation.x = Math.PI/2; sh.position.z = (SH1+SH0)/2; rotor.add(sh);
+  // 線圈前、後緣固定在轉軸上的絕緣夾座
+  for(const z of [ZF, ZB]){
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(.5,.34,.26), mat(0x4a505a,{roughness:.6}));
+    clamp.position.z = z; rotor.add(clamp);
+  }
+}
+// 集電環
+const ringCyanMat = mat(0x3fd3ee, {metalness:.6, roughness:.25, side:THREE.DoubleSide});
+const ringOrgMat  = mat(0xffa040, {metalness:.6, roughness:.25, side:THREE.DoubleSide});
+for(const [z, m] of [[ZR1, ringCyanMat],[ZR2, ringOrgMat]]){
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(RR,RR,RH,48,1,true), m);
+  ring.rotation.x = Math.PI/2; ring.position.z = z; rotorAC.add(ring);
+  for(const e of [-1,1]){
+    const lip = new THREE.Mesh(new THREE.RingGeometry(RR-0.035, RR, 48), m);   // 薄環邊，中間挖空
+    lip.position.z = z + e*RH/2; rotorAC.add(lip);
+  }
+}
+// 標籤
+const labA = makeLabel('a','#67e8f9'), labB = makeLabel('b','#67e8f9');
+const labC = makeLabel('c','#ffb066'), labD = makeLabel('d','#ffb066');
+labA.position.set(R+0.3, 0, ZF+0.15); labB.position.set(R+0.3, 0, ZB-0.15);
+labC.position.set(-R-0.3, 0, ZB-0.15); labD.position.set(-R-0.3, 0, ZF+0.15);
+const coilLabels = [labA,labB,labC,labD]; rotor.add(...coilLabels);
+
+// 軸承支架（固定）
+{
+  const sm = mat(0x6b7280,{metalness:.6, roughness:.4});
+  const bearing = z => { const b = new THREE.Mesh(new THREE.TorusGeometry(.17,.07,12,28), sm); b.position.z = z; scene.add(b); };
+  const ZBK = ZB-0.6;
+  bearing(ZBK);
+  polyline(scene, [[0,-0.24,ZBK],[0,YG-0.05,ZBK]], .07, sm);
+  for(const [x,z] of [[0,ZBK]]){
+    const base = new THREE.Mesh(new THREE.BoxGeometry(.7,.08,.5), sm); base.position.set(x, YG-0.08, z); scene.add(base);
+  }
+}
+
+// 轉向箭頭（轉軸後端，由集電環端看為逆時針）
+const spinArrow = new THREE.Group(); scene.add(spinArrow);
+{
+  const m = new THREE.MeshStandardMaterial({color:0x6cc63a, emissive:0x2c5a10, side:THREE.DoubleSide});
+  const A = 250*DEG, rr = 0.45;
+  const tor = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.035, 8, 40, A), m);  // xy 平面、由 +x 逆時針
+  spinArrow.add(tor);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.1,.26,14), m);
+  cone.position.set(rr*Math.cos(A), rr*Math.sin(A), 0);
+  cone.quaternion.setFromUnitVectors(Yaxis, new THREE.Vector3(-Math.sin(A), Math.cos(A), 0));
+  spinArrow.add(cone);
+  spinArrow.position.z = ZB-0.95;
+}
+
+/* ---------- 碳刷、外電路、燈泡、檢流計 ---------- */
+const brushMat = [mat(0x3c3f45,{roughness:.8}), mat(0x3c3f45,{roughness:.8})];
+const partsAC = new THREE.Group(), partsDC = new THREE.Group(); scene.add(partsAC, partsDC);
+for(const [i,z] of [[0,ZR1],[1,ZR2]]){
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.24,.26,.2), brushMat[i]);
+  b.position.set(0, YBR, z); partsAC.add(b);
+}
+// 直流：左右兩個電刷（右為正極輸出）
+const brushMatDC = [mat(0x3c3f45,{roughness:.8}), mat(0x3c3f45,{roughness:.8})];
+for(const [i,sx] of [[0,1],[1,-1]]){
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.26,.24,.26), brushMatDC[i]);
+  b.position.set(sx*(RC+0.13), 0, ZC); partsDC.add(b);
+}
+let EXT_DC = [];
+const wireMat = mat(0xb87333, {metalness:.5, roughness:.35});
+let EXT_PATH = [];   // 外電路路徑（檢流計建立後產生）
+
+// 燈泡（右側導線上）
+const ZBULB = (ZR1+ZE)/2;
+const bulb = new THREE.Group(); bulb.position.set(XE, YG, ZBULB); scene.add(bulb);
+const glassMat = new THREE.MeshStandardMaterial({color:0xfff3d0, emissive:0xffd27a, emissiveIntensity:0, transparent:true, opacity:.4, roughness:.1});
+const filaMat = new THREE.MeshStandardMaterial({color:0x775533, emissive:0xffb347, emissiveIntensity:0});
+{
+  const sock = new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.32,24), mat(0x8d939c,{metalness:.7,roughness:.3}));
+  sock.position.y = 0.16;
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(.34,32,24), glassMat); glass.position.y = 0.62;
+  const fila = new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI), filaMat); fila.position.y = 0.6;
+  const p1 = seg([-.09,.32,0],[-.09,.6,0],.008,filaMat), p2 = seg([.09,.32,0],[.09,.6,0],.008,filaMat);
+  bulb.add(sock, glass, fila, p1, p2);
+}
+const bulbLight = new THREE.PointLight(0xffc870, 0, 7, 1.2); bulbLight.position.set(XE, YG+0.62, ZBULB); scene.add(bulbLight);
+// 燈泡光暈（加色混合的放射狀漸層，大小與透明度隨亮度變化）
+const halo = (()=>{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,'rgba(255,250,220,1)'); gr.addColorStop(0.18,'rgba(255,225,140,.85)');
+  gr.addColorStop(0.45,'rgba(255,190,80,.3)'); gr.addColorStop(1,'rgba(255,170,60,0)');
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending}));
+  sp.position.set(XE, YG+0.62, ZBULB); sp.renderOrder = 12; scene.add(sp); return sp;
+})();
+
+// 中央零點檢流計（前側導線上）
+const galvo = new THREE.Group(); galvo.position.set(XE/2, YG+0.05, ZE); scene.add(galvo);
+let needle;
+{
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,.75,.32), mat(0x2a2f38,{roughness:.6}));
+  body.position.y = 0.38;
+  const fc = document.createElement('canvas'); fc.width=440; fc.height=300;
+  const g = fc.getContext('2d');
+  g.fillStyle='#f4f1e8'; g.fillRect(0,0,440,300);
+  g.strokeStyle='#222'; g.lineWidth=4;
+  const px=220, py=260, rr=190;
+  g.beginPath(); g.arc(px,py,rr,-Math.PI/2-55*DEG,-Math.PI/2+55*DEG); g.stroke();
+  for(let i=-5;i<=5;i++){
+    const a = -Math.PI/2 + i*11*DEG, l = i%5===0 ? 30 : 16;
+    g.beginPath(); g.moveTo(px+rr*Math.cos(a), py+rr*Math.sin(a)); g.lineTo(px+(rr-l)*Math.cos(a), py+(rr-l)*Math.sin(a)); g.stroke();
+  }
+  g.fillStyle='#222'; g.font='bold 34px sans-serif'; g.textAlign='center';
+  g.fillText('0', px, py-rr+62); g.fillText('−', px-rr*0.86, py-rr*0.42); g.fillText('+', px+rr*0.86, py-rr*0.42);
+  g.font='bold 46px serif'; g.fillText('G', px, py-28);
+  const tex = new THREE.CanvasTexture(fc); tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0,.68), new THREE.MeshBasicMaterial({map:tex}));
+  face.position.set(0, 0.38, 0.165);
+  needle = new THREE.Group(); needle.position.set(0, 0.38-0.34*(1-260/300)*2+0.01, 0.17);
+  needle.position.y = 0.38 - 0.34 + 0.68*(1-260/300);
+  const nm = new THREE.Mesh(new THREE.BoxGeometry(.018,.42,.01), new THREE.MeshBasicMaterial({color:0xd62828}));
+  nm.position.y = 0.21; needle.add(nm);
+  galvo.add(body, face, needle);
+  // 接線柱：右「＋」紅、左「−」黑（ε > 0 時電流由右柱流入，指針偏向 ＋）
+  for(const [x, col] of [[0.38, 0xd62828],[-0.38, 0x222222]]){
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.14,16), mat(col,{roughness:.4}));
+    post.position.set(x, 0.82, 0); galvo.add(post);
+  }
+  galvo.rotation.x = -0.35;
+}
+{
+  galvo.updateMatrixWorld(true);
+  const W = (x,y,z) => galvo.localToWorld(new THREE.Vector3(x,y,z));
+  const side = s => { const up = W(s*0.68, 0.89, 0), top = W(s*0.38, 0.89, 0);
+    return { foot:[up.x, YG, up.z], up:[up.x,up.y,up.z], top:[top.x,top.y,top.z] }; };
+  const Rt = side(1), Lt = side(-1);
+  const inR = W(0.38, 0.45, 0), inL = W(-0.38, 0.45, 0);
+  const part1 = [[0,YBR-0.13,ZR1],[0,YG,ZR1],[XE,YG,ZR1],[XE,YG,ZE],[Rt.foot[0],YG,ZE],Rt.foot,Rt.up,Rt.top];
+  const part2 = [Lt.top,Lt.up,Lt.foot,[Lt.foot[0],YG,ZE],[0,YG,ZE],[0,YG,ZR2],[0,YBR-0.13,ZR2]];
+  polyline(partsAC, part1, 0.035, wireMat);
+  polyline(partsAC, part2, 0.035, wireMat);
+  EXT_PATH = [...part1, [inR.x,inR.y,inR.z], [inL.x,inL.y,inL.z], ...part2];   // 中段在檢流計內部
+  // 直流：右電刷 → 燈泡 → 檢流計（＋柱進）→ 左電刷
+  const XW = 1.0, xb = RC+0.26;
+  const d1 = [[xb,0,ZC],[XW,0,ZC],[XW,YG,ZC],[XE,YG,ZC],[XE,YG,ZE],[Rt.foot[0],YG,ZE],Rt.foot,Rt.up,Rt.top];
+  const d2 = [Lt.top,Lt.up,Lt.foot,[Lt.foot[0],YG,ZE],[-XW,YG,ZE],[-XW,YG,ZC],[-XW,0,ZC],[-xb,0,ZC]];
+  polyline(partsDC, d1, 0.035, wireMat);
+  polyline(partsDC, d2, 0.035, wireMat);
+  EXT_DC = [...d1, [inR.x,inR.y,inR.z], [inL.x,inL.y,inL.z], ...d2];
+}
+
+// 名稱標示
+const names = new THREE.Group(); scene.add(names);
+const namesAC = new THREE.Group(), namesDC = new THREE.Group(); names.add(namesAC, namesDC);
+{
+  const add = (t, x,y,z) => { const s = makeName(t); s.position.set(x,y,z); names.add(s); };
+  add('場磁鐵', -2.3, 1.95, MZ0+0.4);
+  add('轉動線圈', 1.1, 0.9, ZB-0.2);
+  const addTo = (grp, t, x,y,z) => { const s = makeName(t); s.position.set(x,y,z); grp.add(s); };
+  addTo(namesAC, '集電環', -0.78, 0.62, (ZR1+ZR2)/2);
+  addTo(namesAC, '碳刷', -0.5, YBR-0.18, ZR2+0.15);
+  addTo(namesDC, '換向器', 0, 0.78, ZC+0.1);
+  addTo(namesDC, '電刷', -1.05, 0.32, ZC+0.1);
+  add('燈泡', XE+0.75, YG+0.65, ZBULB);
+  add('檢流計', XE/2, YG+1.45, ZE-0.35);
+}
+
+/* ---------- 向量箭頭 ---------- */
+const arrV1 = makeArrow(0xffd43b,.045), arrV2 = makeArrow(0xffd43b,.045);
+const arrF1 = makeArrow(0x3ccf63,.055), arrF2 = makeArrow(0x3ccf63,.055);
+scene.add(arrV1, arrV2, arrF1, arrF2);
+const labV1 = makeLabel('v','#ffe066',0.45), labV2 = makeLabel('v','#ffe066',0.45);
+const labF1 = makeLabel('F','#5fd17a',0.45), labF2 = makeLabel('F','#5fd17a',0.45);
+scene.add(labV1, labV2, labF1, labF2);
+
+/* ---------- 電流粒子 ---------- */
+const NP = 80;
+const particles = new THREE.InstancedMesh(new THREE.SphereGeometry(.055,10,8), new THREE.MeshBasicMaterial({color:0xffc400}), NP);
+scene.add(particles);
+const pS = Array.from({length:NP}, (_,i)=>i/NP);
+const dummy = new THREE.Object3D();
+const tmpV = new THREE.Vector3();
+
+/* ================= 物理 ================= */
+const wRel = () => S.speed / W_REF;                       // ε 振幅（相對）
+const emf  = wt => wRel() * Math.sin(wt);                 // ε = NBAω sin ωt（相對）
+const flux = wt => Math.cos(wt);                          // Φ = BA cos ωt（以 BA 為 1）
+const theta = wt => wt - 90*DEG;                          // 線圈轉角
+/* 直流：右電刷（世界角 0）接觸哪一片：+1 青片、−1 橙片、0 間隙。青片中心 = 局部角 0 → 世界角 θ */
+const contactDC = wt => { const c = Math.cos(theta(wt)), s0 = Math.sin(GAP_C); return c > s0 ? 1 : (c < -s0 ? -1 : 0); };
+// 線圈中的電流（以 ε 方向為正）：交流恆接通；直流在電刷落在間隙時斷路
+const coilCur = wt => TAB===1 ? emf(wt) : (contactDC(wt)===0 ? 0 : emf(wt));
+// 外電路電流（交流：正 = 青刷流出；直流：正 = 右電刷流出），直流時 = |ε|
+const outCur  = wt => TAB===1 ? emf(wt) : contactDC(wt)*emf(wt);
+
+/* 電流路徑（ε > 0 的方向）：青刷 → 外電路 → 橙刷 → 橙環 → d → c → b → a → 青環 → 青刷 */
+function circuitPath(){
+  const pts = [];
+  const P = (x,y,z)=>pts.push(new THREE.Vector3(x,y,z));
+  const L = (x,y,z)=>pts.push(new THREE.Vector3(x,y,z).applyAxisAngle(new THREE.Vector3(0,0,1), theta(S.wt)));
+  if(TAB===2){
+    /* 直流（外電路正方向）：右電刷 → 燈泡 → 檢流計 → 左電刷 → 左側換向片 → 線圈 → 右側換向片 → 右電刷
+       右電刷接青片(k=+1)：左側為橙片 → 由 d 進入，d→c→b→a；k=−1：由 a 進入，a→b→c→d */
+    const k = contactDC(S.wt) >= 0 ? 1 : -1;
+    for(const p of EXT_DC) P(...p);
+    P(-RC, 0, ZC);
+    const inLead = k>0 ? LEAD_OD : LEAD_CD, outLead = k>0 ? LEAD_CD : LEAD_OD;
+    for(let i=inLead.length-1;i>=0;i--) L(...inLead[i]);
+    if(k>0){ L(-R,0,ZF); L(-R,0,ZB); L(R,0,ZB); L(R,0,ZF); }
+    else   { L(R,0,ZF); L(R,0,ZB); L(-R,0,ZB); L(-R,0,ZF); }
+    for(let i=0;i<outLead.length;i++) L(...outLead[i]);
+    P(RC, 0, ZC); P(...EXT_DC[0]);
+    return pts;
+  }
+  for(const p of EXT_PATH) P(...p);
+  P(0, YBR+0.13, ZR2); P(0, -RR, ZR2);
+  for(let i=LEAD_O.length-1;i>=0;i--) L(...LEAD_O[i]);
+  L(-R,0,ZF); L(-R,0,ZB); L(R,0,ZB); L(R,0,ZF); L(LEAD,0,ZF);
+  for(let i=0;i<LEAD_C.length;i++) L(...LEAD_C[i]);
+  P(0, -RR, ZR1); P(0, YBR+0.13, ZR1); P(...EXT_PATH[0]);
+  return pts;
+}
+
+/* ================= 更新 ================= */
+const $ = id => document.getElementById(id);
+function update3D(dt){
+  const th = theta(S.wt), e = coilCur(S.wt), io = outCur(S.wt);
+  rotor.rotation.z = th;
+  rotorAC.visible = partsAC.visible = namesAC.visible = TAB===1;
+  rotorDC.visible = partsDC.visible = namesDC.visible = TAB===2;
+  const zAxis = new THREE.Vector3(0,0,1);
+  // 速度與磁力
+  const ab = new THREE.Vector3(R,0,ZM).applyAxisAngle(zAxis, th);
+  const cd = new THREE.Vector3(-R,0,ZM).applyAxisAngle(zAxis, th);
+  const vdir = new THREE.Vector3(-Math.sin(th), Math.cos(th), 0);
+  const showV = $('showV').checked;
+  arrV1.visible = arrV2.visible = labV1.visible = labV2.visible = showV;
+  const vl = 0.5 + 0.6*Math.min(1.6, wRel());
+  setArrow(arrV1, ab, vdir, vl); setArrow(arrV2, cd, vdir.clone().negate(), vl);
+  labV1.position.copy(ab).addScaledVector(vdir, vl+0.2);
+  labV2.position.copy(cd).addScaledVector(vdir, -(vl+0.2));
+  // 感應電流在 ab 邊沿 +z（ε>0），F = I L × B = −ε ŷ（ab），cd 邊相反：阻礙轉動
+  const showF = $('showF').checked && Math.abs(e) > 0.03;
+  arrF1.visible = arrF2.visible = labF1.visible = labF2.visible = showF;
+  if(showF){
+    const fl = 0.25 + 0.75*Math.min(1.6, Math.abs(e));
+    const fd = new THREE.Vector3(0, -Math.sign(e), 0);
+    const o1 = ab.clone().add(new THREE.Vector3(0,0,0.5)), o2 = cd.clone().add(new THREE.Vector3(0,0,0.5));
+    setArrow(arrF1, o1, fd, fl); setArrow(arrF2, o2, fd.clone().negate(), fl);
+    labF1.position.copy(o1).addScaledVector(fd, fl+0.2);
+    labF2.position.copy(o2).addScaledVector(fd, -(fl+0.2));
+  }
+  fieldGroup.visible = $('showField').checked;
+  coilLabels.forEach(l=>l.visible=$('showLabel').checked);
+  names.visible = $('showName').checked;
+  // 燈泡亮度 ∝ ε²
+  const b = Math.min(1, io*io/1.5);      // 功率 ∝ ε²（轉速 0.30 轉/秒時峰值約 0.67，0.6 轉/秒時飽和）
+  glassMat.emissiveIntensity = 3.5*b; glassMat.opacity = 0.4 + 0.5*b;
+  filaMat.emissiveIntensity = 0.15 + 6*b; bulbLight.intensity = 25*b;
+  halo.material.opacity = Math.min(1, 1.2*b); halo.scale.setScalar(0.6 + 2.6*b);
+  // 檢流計
+  needle.rotation.z = -Math.max(-1, Math.min(1, io/1.6)) * 55*DEG;
+  // 碳刷／電刷、換向片
+  for(const m of brushMat) m.emissive.setHex(Math.abs(e)>0.03 ? 0x3a2a00 : 0x000000);
+  const ct = contactDC(S.wt);
+  for(const m of brushMatDC) m.emissive.setHex(ct!==0 ? 0x3a2a00 : 0x000000);
+  commCyanMat.emissive.setHex(ct!==0 ? 0x0b5a6a : 0x000000);
+  commOrgMat.emissive.setHex(ct!==0 ? 0x7a3d00 : 0x000000);
+  // 電流粒子（速度 ∝ ε，正負決定方向）
+  const pts = circuitPath();
+  const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+  const Lt = cum[cum.length-1];
+  const flowing = Math.abs(io) > 0.03;
+  for(let i=0;i<NP;i++){
+    pS[i] = ((pS[i] + io*2.2/Lt*dt) % 1 + 1) % 1;
+    const d = pS[i]*Lt; let j=1; while(j<cum.length-1 && cum[j]<d) j++;
+    const t = (d-cum[j-1])/(cum[j]-cum[j-1]||1);
+    dummy.position.lerpVectors(pts[j-1], pts[j], t);
+    dummy.scale.setScalar($('showFlow').checked ? (flowing?1:0.7) : 0);
+    dummy.updateMatrix(); particles.setMatrixAt(i, dummy.matrix);
+  }
+  particles.instanceMatrix.needsUpdate = true;
+  particles.material.color.setHex(flowing?0xffc400:0x6b7280);
+}
+
+/* ---------- 沿轉軸看（由集電環端看入：畫面右 = +x，上 = +y，射出紙面 = +z） ---------- */
+const ictx = $('inset').getContext('2d');
+const bigCv = $('bigInset'), bctx = bigCv.getContext('2d');
+function drawInsetTo(c, W, H){
+  const k = Math.min(W/660, H/440), cx=W/2, cy=H/2+10*k;
+  c.clearRect(0,0,W,H);
+  c.textAlign='center'; c.textBaseline='middle';
+  const th = theta(S.wt), e = coilCur(S.wt), ct = contactDC(S.wt);
+  // 磁鐵與磁場
+  c.lineWidth = 26*k; c.lineCap='butt';
+  c.strokeStyle='#2f62b8'; c.beginPath(); c.arc(cx,cy,212*k,Math.PI-0.75,Math.PI+0.75); c.stroke();
+  c.strokeStyle='#d23a3a'; c.beginPath(); c.arc(cx,cy,212*k,-0.75,0.75); c.stroke();
+  c.font=`bold ${26*k}px sans-serif`; c.fillStyle='#fff';
+  c.fillText('S', cx-212*k, cy); c.fillText('N', cx+212*k, cy);
+  c.strokeStyle='rgba(167,139,250,.35)'; c.fillStyle='rgba(167,139,250,.6)'; c.lineWidth=2*k;
+  for(const dy of [-110,-55,0,55,110]){
+    const y = cy+dy*k; c.beginPath(); c.moveTo(cx+185*k,y); c.lineTo(cx-185*k,y); c.stroke();
+    c.beginPath(); c.moveTo(cx-150*k,y); c.lineTo(cx-136*k,y-6*k); c.lineTo(cx-136*k,y+6*k); c.closePath(); c.fill();
+  }
+  c.fillStyle='#b794f6'; c.font=`italic bold ${22*k}px "Times New Roman",serif`; c.fillText('B', cx-150*k, cy-128*k);
+  // 線圈（沿軸看為一直線）
+  const rr = 150*k, ca=Math.cos(th), sa=Math.sin(th);
+  const abx = cx+rr*ca, aby = cy-rr*sa, cdx = cx-rr*ca, cdy = cy+rr*sa;
+  c.lineWidth = 7*k;
+  c.strokeStyle='#1fbfdc'; c.beginPath(); c.moveTo(cx,cy); c.lineTo(abx,aby); c.stroke();
+  c.strokeStyle='#f08c28'; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cdx,cdy); c.stroke();
+  c.fillStyle='#4b515a'; c.beginPath(); c.arc(cx,cy,10*k,0,7); c.fill();
+  if(TAB===2){
+    // 換向器（青片中心在 ab 端方向，畫布角 = −θ）與左右電刷
+    const Rr = 58*k, half = Math.PI/2 - GAP_DRAW, a0 = -th;
+    c.lineWidth = 20*k;
+    c.strokeStyle = ct!==0 ? '#3fd3ee' : '#1d5560'; c.beginPath(); c.arc(cx,cy,Rr, a0-half, a0+half); c.stroke();
+    c.strokeStyle = ct!==0 ? '#ffa040' : '#6e4318'; c.beginPath(); c.arc(cx,cy,Rr, a0+Math.PI-half, a0+Math.PI+half); c.stroke();
+    c.fillStyle='#2a2f38'; c.beginPath(); c.arc(cx,cy,Rr-11*k,0,7); c.fill();
+    const brush = x => { c.fillStyle = ct!==0 ? '#f2b600' : '#6b7280'; c.fillRect(x-12*k, cy-16*k, 24*k, 32*k);
+      c.strokeStyle='#d0d4da'; c.lineWidth=2*k; c.strokeRect(x-12*k, cy-16*k, 24*k, 32*k); };
+    brush(cx+Rr+22*k); brush(cx-Rr-22*k);
+    c.font=`bold ${22*k}px sans-serif`; c.fillStyle='#e6edf3';
+    c.fillText('+', cx+Rr+22*k, cy-32*k); c.fillText('−', cx-Rr-22*k, cy-32*k);
+  }
+  // 速度 v（切線方向，逆時針）
+  const vx = -sa, vy = -ca;   // 畫布座標
+  const arrow2 = (x,y,dx,dy,len,col,lab) => {
+    const x1=x+dx*len, y1=y+dy*len;
+    c.strokeStyle=c.fillStyle=col; c.lineWidth=4*k;
+    c.beginPath(); c.moveTo(x,y); c.lineTo(x1-dx*14*k, y1-dy*14*k); c.stroke();
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x1-dx*18*k-dy*8*k, y1-dy*18*k+dx*8*k); c.lineTo(x1-dx*18*k+dy*8*k, y1-dy*18*k-dx*8*k); c.closePath(); c.fill();
+    c.font=`italic bold ${21*k}px "Times New Roman",serif`; c.fillText(lab, x1+dx*16*k, y1+dy*16*k);
+  };
+  const cr = 17*k;
+  if($('showV').checked){
+    const vl = (45 + 35*Math.min(1.6, wRel()))*k;
+    arrow2(abx+vx*cr, aby+vy*cr, vx, vy, vl, '#ffd43b', 'v');
+    arrow2(cdx-vx*cr, cdy-vy*cr, -vx, -vy, vl, '#ffd43b', 'v');
+  }
+  if($('showF').checked && Math.abs(e)>0.03){
+    const fl = (30 + 50*Math.min(1.6, Math.abs(e)))*k, s = Math.sign(e);   // ab：−ε ŷ → 畫布 +y
+    arrow2(abx, aby+s*cr, 0, s, fl, '#3ccf63', 'F');
+    arrow2(cdx, cdy-s*cr, 0, -s, fl, '#3ccf63', 'F');
+  }
+  // 電流符號：ab 邊電流沿 +z（射出紙面 ⊙）當 ε>0
+  const sym = (x, y, out) => {
+    c.lineWidth = 3*k; c.fillStyle='#0f141b';
+    c.strokeStyle = Math.abs(e)<0.03 ? '#6b7280' : '#ff5c93';
+    c.beginPath(); c.arc(x,y,cr,0,7); c.fill(); c.stroke();
+    if(Math.abs(e)<0.03) return;
+    c.fillStyle = c.strokeStyle;
+    if(!out){ const d=cr*0.62; c.beginPath(); c.moveTo(x-d,y-d); c.lineTo(x+d,y+d); c.moveTo(x+d,y-d); c.lineTo(x-d,y+d); c.stroke(); }
+    else { c.beginPath(); c.arc(x,y,cr*0.28,0,7); c.fill(); }
+  };
+  sym(abx, aby, e>0); sym(cdx, cdy, e<0);
+  const lo = cr+16*k;
+  c.font=`italic bold ${22*k}px "Times New Roman",serif`;
+  c.fillStyle='#67e8f9'; c.fillText('ab', abx+lo*sa, aby+lo*ca);
+  c.fillStyle='#ffb066'; c.fillText('cd', cdx-lo*sa, cdy-lo*ca);
+  // 文字
+  const deg = ((S.wt/DEG)%360+360)%360;
+  c.textAlign='left'; c.font=`bold ${21*k}px "Noto Sans TC",sans-serif`; c.fillStyle='#e6edf3';
+  const e0 = emf(S.wt);
+  c.fillText(TAB===1 ? `ωt = ${deg.toFixed(0)}°　Φ = ${flux(S.wt).toFixed(2)}　ε = ${e0>=0?'+':'−'}${Math.abs(e0).toFixed(2)}`
+                     : `ωt = ${deg.toFixed(0)}°　線圈 ε = ${e0>=0?'+':'−'}${Math.abs(e0).toFixed(2)}　輸出 = ${outCur(S.wt).toFixed(2)}`, 14*k, 28*k);
+  c.fillStyle='#ff6fa3';
+  const ring = TAB===1 ? ['青環','橙環'] : ['青片','橙片'];
+  let txt = Math.abs(e)<0.03 ? '感應電流 ≈ 0（兩邊沿磁場方向運動）' : (e>0 ? `線圈電流 d→c→b→a（由${ring[0]}流出）` : `線圈電流 a→b→c→d（由${ring[1]}流出）`);
+  if(TAB===2 && ct===0) txt = '電刷位於換向器間隙：換向中，電流 ≈ 0';
+  c.fillText(txt, 14*k, H-22*k);
+  if(TAB===2 && ct!==0 && Math.abs(e)>=0.03){
+    c.fillStyle='#5fd17a'; c.fillText(`右電刷接觸${ct>0?'青':'橙'}片 → 外電路電流恆由右電刷（＋）流出`, 14*k, H-50*k);
+  }
+  c.textAlign='right'; c.font=`${20*k}px "Noto Sans TC",sans-serif`; c.fillStyle='#8fd14f';
+  c.fillText('逆時針 ↺', W-14*k, 28*k);
+  c.fillStyle='#9aa4b2'; c.font=`${17*k}px "Noto Sans TC",sans-serif`;
+  c.fillText('⊙ 射出紙面　⊗ 射入紙面', W-14*k, TAB===2 ? 56*k : H-50*k);
+}
+function drawInset(){
+  drawInsetTo(ictx, 660, 440);
+  if($('viewWrap').classList.contains('split')){
+    const d = Math.min(devicePixelRatio,2);
+    const w = Math.round(bigCv.clientWidth*d), h = Math.round(bigCv.clientHeight*d);
+    if(bigCv.width!==w || bigCv.height!==h){ bigCv.width=w; bigCv.height=h; }
+    drawInsetTo(bctx, w, h);
+  }
+}
+function toggleSplit(){
+  const on = $('viewWrap').classList.toggle('split');
+  if(on && innerWidth<=900) $('viewWrap').scrollIntoView({behavior:'smooth'});
+}
+$('inset').onclick = toggleSplit; bigCv.onclick = toggleSplit;
+
+/* ---------- 曲線圖 ---------- */
+const gctx = $('graph').getContext('2d');
+function drawGraph(){
+  const c=gctx, W=660, H=400, L=60, Rm=16, pw=W-L-Rm;
+  c.clearRect(0,0,W,H);
+  const X = d => L + pw*d/360;
+  const amp = Math.max(1.05, wRel()*1.1);
+  const panels = TAB===1 ? [
+    {top:20,  h:150, f:flux, col:'#b794f6', name:'Φ', lo:-1.2, hi:1.2},
+    {top:215, h:150, f:emf,  col:'#ff5c93', name:'ε', lo:-amp, hi:amp},
+  ] : [
+    {top:20,  h:150, f:emf,    col:'#ff5c93', name:'ε', lo:-amp, hi:amp},
+    {top:215, h:150, f:outCur, col:'#3ccf63', name:'V', lo:-amp, hi:amp},
+  ];
+  const deg = ((S.wt/DEG)%360+360)%360;
+  for(const p of panels){
+    const Yv = v => p.top + p.h*(p.hi-v)/(p.hi-p.lo);
+    c.strokeStyle='#262d38'; c.lineWidth=1;
+    for(const d of [0,90,180,270,360]){ c.beginPath(); c.moveTo(X(d),p.top); c.lineTo(X(d),p.top+p.h); c.stroke(); }
+    if(TAB===2){ c.fillStyle='rgba(248,113,113,.12)'; const g=GAP_C/DEG;
+      for(const d of [0,180,360]){ const x0=X(Math.max(0,d-g)), x1=X(Math.min(360,d+g)); c.fillRect(x0,p.top,x1-x0,p.h); } }
+    c.strokeStyle='#5b6573'; c.beginPath(); c.moveTo(L,Yv(0)); c.lineTo(L+pw,Yv(0)); c.stroke();
+    c.beginPath(); c.moveTo(L,p.top); c.lineTo(L,p.top+p.h); c.stroke();
+    c.fillStyle='#c9d1d9'; c.font='bold 22px "Times New Roman",serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(p.name, 24, p.top+p.h/2);
+    c.font='14px sans-serif'; c.fillStyle='#8b949e';
+    c.fillText('+1', L-16, Yv(1)); c.fillText('−1', L-16, Yv(-1));
+    c.strokeStyle=p.col; c.lineWidth=3; c.beginPath();
+    for(let d=0; d<=360; d+=1){ const x=X(d), y=Yv(p.f(d*DEG)); d===0?c.moveTo(x,y):c.lineTo(x,y); }
+    c.stroke();
+    c.fillStyle=p.col; c.beginPath(); c.arc(X(deg), Yv(p.f(S.wt)), 7, 0, 7); c.fill();
+  }
+  c.fillStyle='#c9d1d9'; c.font='16px sans-serif'; c.textAlign='center';
+  ['①','②','③','④','①'].forEach((m,i)=>{ c.fillText(m, X(i*90), H-26); c.fillText(i*90+'°', X(i*90), H-8); });
+}
+
+/* ---------- 說明與狀態 ---------- */
+const CAPS = [
+  '<b>① 線圈面與磁場垂直</b>：通過線圈的磁通量 Φ 最大，但 ab、cd 兩邊的速度與磁場平行，沒有切割磁力線，Φ 的變化率為零，<b>ε = 0</b>，沒有感應電流。',
+  '<b>② 線圈面與磁場平行</b>（課本圖的位置）：Φ = 0，但兩邊垂直切割磁力線，Φ 的變化率最大，<b>ε 最大</b>。電流 d→c→b→a，由<b>青環</b>流出，經碳刷流過燈泡與檢流計。',
+  '<b>③ 線圈面再次與磁場垂直</b>：Φ 為反向最大，<b>ε = 0</b>。由 ② 轉到 ④ 的過程經過此點，感應電流在此<b>改變方向</b>。',
+  '<b>④ 線圈面再次與磁場平行</b>：<b>ε 反向最大</b>。ab、cd 兩邊位置對調，電流改為 a→b→c→d，由<b>橙環</b>流出，外電路的電流方向與 ② 相反，檢流計指針偏向另一側。線圈每轉半圈，電流方向改變一次，這就是<b>交流電</b>。',
+];
+const CAPS_DC = [
+  '<b>① 線圈面與磁場垂直</b>：ε = 0。此時電刷恰好落在換向器的間隙，兩片換向片<b>交換</b>所接觸的電刷。',
+  '<b>② 線圈面與磁場平行</b>：ε 最大。線圈電流 d→c→b→a，由<b>青片</b>經右電刷流出，經燈泡、檢流計回到左電刷。',
+  '<b>③ 線圈面再次與磁場垂直</b>：ε = 0，電刷再次落在間隙，換向器完成換向。',
+  '<b>④ 線圈面再次與磁場平行</b>：線圈內的電流已反向（a→b→c→d），但此時換到右電刷的是<b>橙片</b>，所以外電路電流<b>仍由右電刷流出</b>，方向不變，檢流計指針始終偏向同一側。輸出方向固定、大小起伏，稱為<b>脈動直流</b>。',
+];
+function updateCaption(){
+  const el = $('caption');
+  if(S.stage>=0 && !S.playing){ el.innerHTML = (TAB===1 ? CAPS : CAPS_DC)[S.stage]; el.style.display='block'; }
+  else el.style.display='none';
+}
+const planeAng = deg => { const q = ((deg-90)%180+180)%180; return Math.min(q, 180-q); };   // θ = ωt − 90°
+function updateStatus(){
+  const deg = ((S.wt/DEG)%360+360)%360, e = emf(S.wt);
+  if(TAB===2){
+    const ct = contactDC(S.wt), o = outCur(S.wt);
+    $('status').innerHTML =
+      `相位 ωt：<span class="v">${deg.toFixed(0)}°</span>（線圈面與磁場夾角 ${planeAng(deg).toFixed(0)}°）<br>`+
+      `線圈內電動勢 ε：<span class="v" style="color:#ff6fa3">${e>=0?'+':'−'}${Math.abs(e).toFixed(2)}</span>（交流）<br>`+
+      `右電刷接觸：<span class="v">${ct===1?'青片':(ct===-1?'橙片':'間隙（換向中）')}</span><br>`+
+      `外電路輸出：<span class="v" style="color:#5fd17a">${o.toFixed(2)}</span>（右電刷 → 燈泡 → 檢流計 → 左電刷）<br>`+
+      `燈泡功率 ∝ 輸出²：<span class="v">${(o*o).toFixed(2)}</span>`;
+    return;
+  }
+  $('status').innerHTML =
+    `相位 ωt：<span class="v">${deg.toFixed(0)}°</span>（線圈面與磁場夾角 ${planeAng(deg).toFixed(0)}°）<br>`+
+    `磁通量 Φ：<span class="v" style="color:#c4a5ff">${flux(S.wt).toFixed(2)} BA</span><br>`+
+    `感應電動勢 ε：<span class="v" style="color:#ff6fa3">${e>=0?'+':'−'}${Math.abs(e).toFixed(2)}</span><br>`+
+    `外電路電流：<span class="v">${Math.abs(e)<0.03?'≈ 0':(e>0?'青環 → 燈泡 → 橙環':'橙環 → 燈泡 → 青環')}</span><br>`+
+    `燈泡功率 ∝ ε²：<span class="v">${(e*e).toFixed(2)}</span>`;
+}
+
+/* ================= 互動 ================= */
+function setPlaying(v){
+  S.playing = v; $('btnPlay').textContent = $('floatPlay').textContent = v ? '⏸ 暫停' : '▶ 播放';
+  if(v){ S.stage = -1; markStage(); }
+  updateCaption();
+}
+function markStage(){ document.querySelectorAll('.stage').forEach(b=>b.classList.toggle('on', +b.dataset.k===S.stage)); }
+$('btnPlay').onclick = $('floatPlay').onclick = ()=> setPlaying(!S.playing);
+const step = d => { setPlaying(false); S.stage=-1; markStage(); S.wt += d*DEG; updateCaption(); };
+$('btnFwd').onclick = ()=>step(5); $('btnBack').onclick = ()=>step(-5);
+document.querySelectorAll('.stage').forEach(b=> b.onclick = ()=>{
+  setPlaying(false); S.stage = +b.dataset.k; S.wt = S.stage*90*DEG; markStage(); updateCaption();
+});
+function setTab(t){
+  TAB = t;
+  $('tabBtn1').classList.toggle('active', t===1); $('tabBtn2').classList.toggle('active', t===2);
+  $('hintEnd').textContent = $('insetEnd').textContent = t===1 ? '由集電環端看入' : '由換向器端看入';
+  $('graphTitle').textContent = t===1 ? '磁通量與感應電動勢 對 ωt' : '線圈電動勢與外電路輸出 對 ωt';
+  document.querySelectorAll('.legend.t1').forEach(el=>el.style.display = t===1 ? '' : 'none');
+  document.querySelectorAll('.legend.t2').forEach(el=>el.style.display = t===2 ? '' : 'none');
+  updateCaption();
+}
+$('tabBtn1').onclick = ()=>setTab(1);
+$('tabBtn2').onclick = ()=>setTab(2);
+$('camBook').onclick = ()=>setCam('book');
+$('camAxis').onclick = ()=>setCam('axis');
+$('camSide').onclick = ()=>setCam('side');
+$('magGlass').onchange = e => setMagnetGlass(e.target.checked);
+const sp = $('speed');
+const showSpeed = ()=>{ S.speed=+sp.value; $('speedVal').textContent = S.speed.toFixed(2)+' 轉/秒'; };
+sp.oninput = showSpeed; showSpeed();
+
+/* ================= 尺寸與迴圈 ================= */
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h; camera.fov = w/h < 0.9 ? 50 : 38;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(S.playing) S.wt += S.speed*2*Math.PI*dt;
+  S.wt = ((S.wt % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+  update3D(dt);
+  drawInset(); drawGraph(); updateStatus();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
