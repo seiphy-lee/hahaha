@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>最短鏡長問題｜光的反射</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05080d;color:#e6edf3;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+body{display:flex;flex-direction:column}
+header{padding:10px 18px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:1px solid #1c2430}
+header h1{font-size:26px;color:#ffc107;letter-spacing:4px;font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif}
+header span{color:#8b98a8;font-size:14px}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+aside{width:330px;overflow-y:auto;padding:12px 14px;background:#0b1119;border-left:1px solid #1c2430;font-size:14px}
+.sec{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #1a2230}
+.sec h3{font-size:14px;color:#9fb3c8;margin-bottom:8px;font-weight:600;display:flex;align-items:center;gap:6px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row label{width:92px;color:#c9d4e0;font-size:13px}
+.row input[type=range]{flex:1;accent-color:#ffc107}
+.row .val{width:62px;text-align:right;font-variant-numeric:tabular-nums;color:#fff;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{background:#18222f;color:#dbe5ef;border:1px solid #2c3a4c;border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+button:hover:not(:disabled){border-color:#4a5d75}
+button.on{background:#ffc107;color:#111;border-color:#ffc107;font-weight:600}
+button:disabled{opacity:.35;cursor:not-allowed}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px}
+.chk label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px}
+.chk input{accent-color:#ffc107}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.hint{color:#7f8fa3;font-size:12px;margin-top:6px;line-height:1.5}
+.card{background:#111a25;border:1px solid #223044;border-radius:8px;padding:8px 10px;margin-bottom:8px;line-height:1.75;font-size:13px}
+.card b{color:#fff}
+.card .ok{color:#69f0ae}.card .ng{color:#ff8a80}
+.card .ttl{font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+footer{text-align:center;font-size:12px;color:#6b7a8c;padding:6px;border-top:1px solid #1c2430}
+@media (max-width:820px){
+  main{flex-direction:column}
+  #stage{flex:none;height:56vh}
+  aside{width:auto;border-left:none;border-top:1px solid #1c2430}
+  header h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>最短鏡長問題</h1>
+  <span>光的反射｜人照平面鏡需要多長的鏡子？</span>
+</header>
+<main>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <aside>
+    <div class="sec">
+      <h3>觀察模式</h3>
+      <div class="btns">
+        <button data-mode="self" class="on">看自己</button>
+        <button data-mode="AB">A 看 B</button>
+        <button data-mode="BA">B 看 A</button>
+      </div>
+      <div class="hint">拖曳人物可沿垂直鏡面方向前後移動。</div>
+    </div>
+    <div class="sec">
+      <h3>鏡子</h3>
+      <div class="btns">
+        <button id="mirrorMax">鏡子恢復最大</button>
+      </div>
+      <div class="hint">拖曳鏡子上的黃色圓點調整上下緣，拖曳鏡面中段可整面上下移動。</div>
+    </div>
+    <div class="sec">
+      <h3><span class="dot" style="background:#ff5252"></span>人物 A</h3>
+      <div class="row"><label>身高</label><input type="range" id="AH" min="140" max="190" step="1"><span class="val" id="AHv"></span></div>
+      <div class="row"><label>眼睛到頭頂</label><input type="range" id="Ae" min="8" max="14" step="0.5"><span class="val" id="Aev"></span></div>
+      <div class="row"><label>眼睛距鏡</label><input type="range" id="Ad" min="25" max="260" step="1"><span class="val" id="Adv"></span></div>
+      <div class="chk" style="margin-top:8px">
+        <label><input type="checkbox" data-p="A" data-k="rays">光線</label>
+        <label><input type="checkbox" data-p="A" data-k="image">虛像</label>
+        <label><input type="checkbox" data-p="A" data-k="aux">輔助作圖</label>
+        <label><input type="checkbox" data-p="A" data-k="labels">數據標示</label>
+        <label><input type="checkbox" data-p="A" data-k="minseg">最短鏡面</label>
+      </div>
+    </div>
+    <div class="sec">
+      <h3><span class="dot" style="background:#40c4ff"></span>人物 B　<button id="toggleB">新增人物 B</button></h3>
+      <div id="Bctl" style="display:none">
+        <div class="row"><label>身高</label><input type="range" id="BH" min="140" max="190" step="1"><span class="val" id="BHv"></span></div>
+        <div class="row"><label>眼睛到頭頂</label><input type="range" id="Be" min="8" max="14" step="0.5"><span class="val" id="Bev"></span></div>
+        <div class="row"><label>眼睛距鏡</label><input type="range" id="Bd" min="25" max="260" step="1"><span class="val" id="Bdv"></span></div>
+        <div class="chk" style="margin-top:8px">
+        <label><input type="checkbox" data-p="B" data-k="rays">光線</label>
+        <label><input type="checkbox" data-p="B" data-k="image">虛像</label>
+        <label><input type="checkbox" data-p="B" data-k="aux">輔助作圖</label>
+        <label><input type="checkbox" data-p="B" data-k="labels">數據標示</label>
+        <label><input type="checkbox" data-p="B" data-k="minseg">最短鏡面</label>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>數據</h3>
+      <div id="info"></div>
+    </div>
+    <button id="reset">重設</button>
+  </aside>
+</main>
+<footer>臺中二中 阿發老師 設計</footer>
+
+<script>
+(() => {
+'use strict';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), stage = document.getElementById('stage');
+let W = 0, Hc = 0, sc = 2, cx = 0, gy = 0;
+
+// ===== 狀態 =====
+const DEF = {
+  A: {id:'A', H:170, e:10, x:-120, ray:'#ff5252', shirt:'#3f72b8', pants:'#283040', hair:'#24170f', skin:'#f2c7a1', shoe:'#4a3326'},
+  B: {id:'B', H:155, e:10, x:-205, ray:'#40c4ff', shirt:'#b44a5c', pants:'#4b4236', hair:'#3a2618', skin:'#e6b58e', shoe:'#2d2d33'}
+};
+const DEF_SHOW = {rays:false, image:true, aux:false, labels:false, minseg:false};
+const mkPerson = id => ({...DEF[id], show:{...DEF_SHOW}});
+const S = {A:mkPerson('A'), B:null, mode:'self', m1:0, m2:212};
+const D_MIN = 25, D_MAX = 260, WALL_TOP = 212;
+
+const persons = () => [S.A, S.B].filter(Boolean);
+function views(){
+  if (S.B && S.mode === 'AB') return [{v:S.A, t:S.B}];
+  if (S.B && S.mode === 'BA') return [{v:S.B, t:S.A}];
+  return persons().map(p => ({v:p, t:p}));
+}
+// 觀察者眼睛 → 目標全身所需鏡面範圍（鏡面在 x=0）
+function req(vw){
+  const dv = -vw.v.x, dt = -vw.t.x, f = dv / (dv + dt);
+  const Ev = vw.v.H - vw.v.e;
+  return {f, Ev, bot: Ev * (1 - f), top: Ev + (vw.t.H - Ev) * f, len: vw.t.H * f};
+}
+function mirrorRange(){
+  return {m1:S.m1, m2:S.m2};
+}
+// 目標鉛直線（眼睛所在鉛直線）上可被看到的高度範圍
+function visibleRange(vw, mr){
+  const r = req(vw);
+  const lo = Math.max(0, r.Ev + (mr.m1 - r.Ev) / r.f);
+  const hi = Math.min(vw.t.H, r.Ev + (mr.m2 - r.Ev) / r.f);
+  return {lo, hi};
+}
+
+// ===== 座標 =====
+const SX = -1; // 畫面左右方向：-1 = 鏡前在右、鏡後在左
+const wx = x => cx + SX * x * sc, wy = y => gy - y * sc;
+function toWorld(e){
+  const b = cv.getBoundingClientRect();
+  const px = e.clientX - b.left, py = e.clientY - b.top;
+  return {X:SX * (px - cx) / sc, Y:(gy - py) / sc, px, py};
+}
+function resize(){
+  const b = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = b.width; Hc = b.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sc = Math.min(W / 610, (Hc - 46) / 238);
+  cx = W / 2; gy = Math.max(38 + 218 * sc, (Hc - 236 * sc) / 2 + 218 * sc + 10);
+  draw();
+}
+
+// ===== 繪圖工具 =====
+function spline(pts, closed){
+  const n = pts.length;
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  const last = closed ? n : n - 1;
+  const g = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  for (let i = 0; i < last; i++){
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    ctx.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+  }
+  if (closed) ctx.closePath();
+}
+function shape(pts, fill, closed = true, smooth = true){
+  ctx.beginPath();
+  if (smooth) spline(pts, closed);
+  else { ctx.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => ctx.lineTo(p[0], p[1])); if (closed) ctx.closePath(); }
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function fs(){ return Math.max(11, Math.min(15, sc * 5.8)); }
+function text(t, x, y, color, align = 'center', size = fs(), bg = null){
+  ctx.font = `${size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (bg){
+    const w = ctx.measureText(t).width + 8, h = size + 6;
+    const bx = align === 'center' ? x - w / 2 : align === 'left' ? x - 4 : x - w + 4;
+    ctx.fillStyle = bg; ctx.fillRect(bx, y - h / 2, w, h);
+  }
+  ctx.fillStyle = color; ctx.fillText(t, x, y);
+}
+function arrowHead(x1, y1, x2, y2, color, size){
+  const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(size, 0); ctx.lineTo(-size * .7, size * .6); ctx.lineTo(-size * .7, -size * .6); ctx.closePath();
+  ctx.fillStyle = color; ctx.fill(); ctx.restore();
+}
+function line(p1, p2, color, w = 2, dash = null, arrow = false){
+  const x1 = wx(p1[0]), y1 = wy(p1[1]), x2 = wx(p2[0]), y2 = wy(p2[1]);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+  if (arrow) arrowHead(x1, y1, x2, y2, color, Math.max(6, w * 3.2));
+}
+
+// ===== 人物（側面、面向鏡子；局部座標 u 以眼睛為原點，向鏡子為正） =====
+const HEAD = [[-4,-14.5],[1.5,-13.6],[3,-12.3],[2.4,-11],[3.4,-10],[2.8,-9.1],[3.6,-8],[3.2,-6.8],[5.6,-5.2],[4.2,-3],[2.6,-0.8],[2.2,0.6],[3,2.2],[2.8,5],[1,7.8],[-4,9.3],[-10,9.2],[-16,6.8],[-19,2],[-18.5,-4],[-15,-9],[-12,-11.5]];
+const HAIR = [[1.8,7],[-1,9.2],[-6,10],[-12,9.7],[-17.5,6.8],[-19.7,1],[-19,-5],[-16.2,-8],[-14.2,-2],[-11.5,3.5],[-6,6.2],[-1.5,6.4]];
+
+function drawPerson(p, flip, alpha){
+  const k = p.H / 170, E = p.H - p.e, a = -8 * k;
+  const dir = (flip ? -1 : 1) * SX;
+  const T = (u, y) => { const xw = p.x + u; return [wx(flip ? -xw : xw), wy(y)]; };
+  const hy = v => E + (v > 0 ? v * p.e / 10 : v);
+  const Hd = (u, v) => T(u, hy(v));
+  const chinY = E - 13, yS = chinY - 8 * k, Y = fr => fr * yS / 0.82;
+  const M = arr => arr.map(q => T(q[0], q[1]));
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round';
+
+  const leg = du => M([[a+9*k+du,Y(.56)],[a+8.5*k+du,Y(.42)],[a+6*k+du,Y(.29)],[a+5.2*k+du,Y(.17)],[a+3.5*k+du,Y(.055)],
+                       [a-3.5*k+du,Y(.055)],[a-5*k+du,Y(.2)],[a-5.5*k+du,Y(.29)],[a-8*k+du,Y(.43)],[a-12*k+du,Y(.5)],[a-11*k+du,Y(.56)]]);
+  const shoe = du => M([[a-5*k+du,0],[a-6.5*k+du,2.5*k],[a-5*k+du,8*k],[a+3.5*k+du,8*k],[a+11*k+du,5*k],[a+18*k+du,3*k],[a+20*k+du,1.2*k],[a+19*k+du,0]]);
+  // 後腳
+  shape(leg(-3 * k), p.pants); shape(leg(-3 * k), 'rgba(0,0,0,.28)');
+  shape(shoe(-3 * k), p.shoe); shape(shoe(-3 * k), 'rgba(0,0,0,.3)');
+  // 前腳
+  shape(leg(1 * k), p.pants);
+  shape(shoe(1 * k), p.shoe);
+  // 鞋底
+  ctx.strokeStyle = 'rgba(20,20,20,.9)'; ctx.lineWidth = Math.max(1.5, sc * 1.2);
+  ctx.beginPath(); let s1 = T(a - 5 * k + k, 0.4), s2 = T(a + 19 * k + k, 0.4); ctx.moveTo(...s1); ctx.lineTo(...s2); ctx.stroke();
+  // 頸
+  shape(M([[-3,E-11],[a+4*k,yS+1],[a-5*k,yS+2],[-13,E-9]]), p.skin, true, false);
+  // 軀幹
+  shape(M([[a+3*k,yS+2],[a+8*k,yS-2],[a+11*k,Y(.74)],[a+9*k,Y(.62)],[a+9.5*k,Y(.535)],[a-11*k,Y(.535)],[a-9*k,Y(.62)],[a-11.5*k,Y(.74)],[a-9*k,yS-1],[a-4*k,yS+2.5]]), p.shirt);
+  // 皮帶
+  ctx.strokeStyle = 'rgba(15,15,15,.85)'; ctx.lineWidth = Math.max(1.5, 2.2 * k * sc);
+  ctx.beginPath(); ctx.moveTo(...T(a - 10.6 * k, Y(.548))); ctx.lineTo(...T(a + 9.3 * k, Y(.548))); ctx.stroke();
+  // 手臂
+  shape(M([[a+4*k,yS-2],[a+3.5*k,Y(.66)],[a+5.5*k,Y(.505)],[a+1*k,Y(.495)],[a-3*k,Y(.65)],[a-6*k,yS-4],[a-1*k,yS+1]]), p.shirt);
+  shape(M([[a+4*k,yS-2],[a+3.5*k,Y(.66)],[a+5.5*k,Y(.505)],[a+1*k,Y(.495)],[a-3*k,Y(.65)],[a-6*k,yS-4],[a-1*k,yS+1]]), 'rgba(0,0,0,.12)');
+  shape(M([[a+5.5*k,Y(.505)],[a+6.3*k,Y(.465)],[a+4.6*k,Y(.42)],[a+1.6*k,Y(.43)],[a+1*k,Y(.495)]]), p.skin);
+  // 頭
+  shape(HEAD.map(q => Hd(q[0], q[1])), p.skin);
+  // 耳
+  { const c = Hd(-9.5, -2.5); ctx.beginPath(); ctx.ellipse(c[0], c[1], 2.4 * sc, 3.6 * sc, 0, 0, Math.PI * 2);
+    ctx.fillStyle = p.skin; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke(); }
+  // 頭髮
+  shape(HAIR.map(q => Hd(q[0], q[1])), p.hair);
+  // 眉
+  ctx.strokeStyle = p.hair; ctx.lineWidth = Math.max(1.5, sc * .9); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(...Hd(-1, 2.3)); ctx.quadraticCurveTo(...Hd(1, 3.1), ...Hd(2.6, 2.6)); ctx.stroke();
+  // 嘴
+  ctx.strokeStyle = 'rgba(120,50,40,.8)'; ctx.lineWidth = Math.max(1, sc * .6);
+  ctx.beginPath(); ctx.moveTo(...Hd(1, -9.1)); ctx.lineTo(...Hd(2.8, -9.1)); ctx.stroke();
+  // 眼睛（略放大以便辨識）
+  { const c = Hd(0.6, 0), w = Math.max(2.8 * sc, 9);
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], w / 2, w * .26, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 1; ctx.stroke();
+    const ix = c[0] + dir * w * .17;
+    ctx.beginPath(); ctx.arc(ix, c[1], w * .2, 0, Math.PI * 2); ctx.fillStyle = '#3b2414'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ix, c[1], w * .11, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ix + dir * w * .05, c[1] - w * .06, w * .04, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,10,.9)'; ctx.lineWidth = Math.max(1.2, sc * .5);
+    ctx.beginPath(); ctx.ellipse(c[0], c[1], w / 2, w * .26, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+  ctx.restore();
+}
+
+// ===== 場景 =====
+function drawBackground(){
+  const g = ctx.createRadialGradient(W * .5, Hc * .4, 10, W * .5, Hc * .5, Math.max(W, Hc) * .8);
+  g.addColorStop(0, '#0d1520'); g.addColorStop(1, '#03060a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
+}
+function drawFloor(){
+  const x1 = Math.min(wx(-305), wx(305)), x2 = Math.max(wx(-305), wx(305)), y1 = wy(0), y2 = wy(-18);
+  ctx.save();
+  ctx.fillStyle = '#141a22'; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  ctx.beginPath(); ctx.rect(x1, y1, x2 - x1, y2 - y1); ctx.clip();
+  ctx.strokeStyle = 'rgba(160,175,190,.22)'; ctx.lineWidth = 1;
+  for (let x = x1 - (y2 - y1); x < x2; x += 7){ ctx.beginPath(); ctx.moveTo(x, y2); ctx.lineTo(x + (y2 - y1), y1); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = '#9fb0c2'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.stroke();
+  text('鏡前', wx(-150), wy(WALL_TOP) + 4, '#e6edf3', 'center', fs() + 3);
+  text('鏡後', wx(150), wy(WALL_TOP) + 4, '#e6edf3', 'center', fs() + 3);
+}
+function drawMirror(mr){
+  const xa = wx(0), xb = wx(6);
+  ctx.fillStyle = '#1a2431'; ctx.fillRect(xa, wy(WALL_TOP), xb - xa, wy(0) - wy(WALL_TOP));
+  ctx.strokeStyle = '#2c3b4e'; ctx.lineWidth = 1; ctx.strokeRect(xa, wy(WALL_TOP), xb - xa, wy(0) - wy(WALL_TOP));
+  const g = ctx.createLinearGradient(xa, 0, xb, 0);
+  g.addColorStop(0, '#7d858e'); g.addColorStop(.55, '#e9edf1'); g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = g; ctx.fillRect(xa, wy(mr.m2), xb - xa, wy(mr.m1) - wy(mr.m2));
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xa, wy(mr.m2)); ctx.lineTo(xa, wy(mr.m1)); ctx.stroke();
+}
+function coneClip(v, mr){
+  const Ev = v.H - v.e, X = 3000;
+  const yAt = (m, x) => Ev + (m - Ev) * (x - v.x) / (0 - v.x);
+  ctx.beginPath();
+  ctx.moveTo(wx(0), wy(mr.m1)); ctx.lineTo(wx(0), wy(mr.m2));
+  ctx.lineTo(wx(X), wy(yAt(mr.m2, X))); ctx.lineTo(wx(X), wy(yAt(mr.m1, X))); ctx.closePath();
+  ctx.clip();
+}
+function drawImages(mr){
+  const vs = views();
+  const ps = persons().slice().sort((p, q) => p.x - q.x); // 遠者先畫
+  for (const p of ps){
+    if (!p.show.image) continue;
+    const seen = vs.filter(vw => vw.t === p);
+    if (!seen.length){ drawPerson(p, true, .3); continue; }
+    drawPerson(p, true, .2);
+    for (const vw of seen){ ctx.save(); coneClip(vw.v, mr); drawPerson(p, true, .82); ctx.restore(); }
+  }
+}
+function drawAux(vw, r){
+  const {v, t} = vw, Ev = r.Ev, col = v.ray;
+  const eye = [v.x, Ev], Ti = [-t.x, t.H], Fi = [-t.x, 0];
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(wx(eye[0]), wy(eye[1])); ctx.lineTo(wx(Ti[0]), wy(Ti[1])); ctx.lineTo(wx(Fi[0]), wy(Fi[1])); ctx.closePath();
+  ctx.fillStyle = hexA(col, .09); ctx.fill();
+  ctx.strokeStyle = hexA(col, .55); ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+  // 像的鉛直線 T'F'
+  line(Ti, Fi, hexA(col, .8), 2.5);
+  // 鏡上對應線段
+  line([0, r.bot], [0, r.top], col, 5);
+  // 眼睛水平線
+  line(eye, [-v.x, Ev], 'rgba(255,255,255,.25)', 1, [3, 4]);
+  const lbl = v === t ? `中點連線：L = H/2 = ${r.len.toFixed(1)} cm`
+                      : `相似三角形：L = H${t.id}×d${v.id}/(d${v.id}+d${t.id}) = ${r.len.toFixed(1)} cm`;
+  ctx.font = `${fs() - 1}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  const lw = ctx.measureText(lbl).width;
+  text(lbl, Math.max(8, Math.min(wx(-t.x) - lw / 2, W - lw - 8)), wy(t.H) - fs() * 2.2, col, 'left', fs() - 1, 'rgba(5,8,13,.75)');
+}
+function drawRay(vw, r, y, strong){
+  const {v, t} = vw, eye = [v.x, r.Ev];
+  const P = [t.x, y], Mp = [0, r.Ev + (y - r.Ev) * r.f], Pi = [-t.x, y];
+  if (strong){
+    line(P, Mp, v.ray, 2.2, null, true);
+    line(Mp, eye, v.ray, 2.2, null, true);
+    line(Mp, Pi, v.ray, 1.8, [7, 6]);
+  } else {
+    line(P, Mp, 'rgba(180,190,200,.35)', 1.4, [3, 4]);
+    const X = wx(Mp[0]), Yp = wy(Mp[1]), s = 5;
+    ctx.strokeStyle = 'rgba(255,138,128,.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X - s, Yp - s); ctx.lineTo(X + s, Yp + s); ctx.moveTo(X + s, Yp - s); ctx.lineTo(X - s, Yp + s); ctx.stroke();
+  }
+}
+function drawRays(mr){
+  for (const vw of views()){
+    if (!vw.v.show.rays) continue;
+    const r = req(vw);
+    const vr = visibleRange(vw, mr);
+    if (vr.hi < vw.t.H - 0.05) drawRay(vw, r, vw.t.H, false);
+    if (vr.lo > 0.05) drawRay(vw, r, 0, false);
+    if (vr.hi > vr.lo){ drawRay(vw, r, vr.hi, true); drawRay(vw, r, vr.lo, true); }
+  }
+}
+function drawBands(){
+  const vs = views().filter(vw => vw.v.show.minseg);
+  const al = SX > 0 ? 'right' : 'left';
+  vs.forEach((vw, i) => {
+    const r = req(vw), col = vw.v.ray, x0 = -2.5 - i * 4;
+    // 鏡面上的最短段
+    ctx.fillStyle = hexA(col, .45);
+    ctx.fillRect(Math.min(wx(0), wx(6)), wy(r.top), 6 * sc, wy(r.bot) - wy(r.top));
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.min(wx(x0), wx(x0 - 2)), wy(r.top), 2 * sc, wy(r.bot) - wy(r.top));
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+    [r.top, r.bot].forEach(y => { ctx.beginPath(); ctx.moveTo(wx(x0 - 5), wy(y)); ctx.lineTo(wx(6), wy(y)); ctx.stroke(); });
+    if (vw.v.show.labels){
+      const tx = wx(x0 - 6);
+      text(`上緣 ${r.top.toFixed(1)}`, tx, wy(r.top), col, al, fs() - 2, 'rgba(5,8,13,.75)');
+      text(`下緣 ${r.bot.toFixed(1)}`, tx, wy(r.bot), col, al, fs() - 2, 'rgba(5,8,13,.75)');
+      text(`最短 ${r.len.toFixed(1)} cm`, tx, wy((r.top + r.bot) / 2), col, al, fs() - 1, 'rgba(5,8,13,.75)');
+    }
+  });
+}
+function drawMarkers(mr){
+  const vsL = views().filter(vw => vw.v.show.labels);
+  const L = vsL.length > 0;
+  // 眼睛標記
+  for (const p of persons()){
+    const E = p.H - p.e, X = wx(p.x + .6), Yp = wy(E), r = Math.max(8, sc * 3.6);
+    ctx.save(); ctx.shadowColor = p.ray; ctx.shadowBlur = 10;
+    ctx.strokeStyle = p.ray; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Yp, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    text(`${p.id}`, wx(p.x - 6), wy(p.H) - fs() - 2, p.ray, 'center', fs() + 2);
+  }
+  if (!L) return;
+  // 目標的頭頂、腳底與像
+  const done = new Set();
+  for (const vw of vsL){
+    const t = vw.t; if (done.has(t)) continue; done.add(t);
+    [[t.x, t.H], [t.x, 0], [-t.x, t.H], [-t.x, 0]].forEach(q => {
+      ctx.beginPath(); ctx.arc(wx(q[0]), wy(q[1]), 3.5, 0, Math.PI * 2); ctx.fillStyle = '#ffeb3b'; ctx.fill();
+    });
+  }
+  // 鏡子上下緣
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1;
+  [mr.m1, mr.m2].forEach(y => { ctx.beginPath(); ctx.moveTo(wx(6), wy(y)); ctx.lineTo(wx(11), wy(y)); ctx.stroke(); });
+  text(`上緣 ${mr.m2.toFixed(1)} cm`, wx(12), wy(mr.m2), '#fff', SX > 0 ? 'left' : 'right', fs() - 1, 'rgba(5,8,13,.75)');
+  text(`下緣 ${mr.m1.toFixed(1)} cm`, wx(12), wy(mr.m1), '#fff', SX > 0 ? 'left' : 'right', fs() - 1, 'rgba(5,8,13,.75)');
+  text(`鏡長 ${(mr.m2 - mr.m1).toFixed(1)} cm`, wx(12), wy((mr.m1 + mr.m2) / 2), '#ffc107', SX > 0 ? 'left' : 'right', fs(), 'rgba(5,8,13,.75)');
+  // 距離標示（地板區）
+  persons().forEach((p, i) => {
+    if (!vsL.some(vw => vw.v === p || vw.t === p)) return;
+    const y = -5 - i * 7.5, d = -p.x;
+    line([p.x, y], [0, y], p.ray, 1.3); line([0, y], [d, y], hexA(p.ray, .6), 1.3, [4, 3]);
+    [p.x, 0, d].forEach(x => line([x, y - 2], [x, y + 2], p.ray, 1.3));
+    text(`d${p.id} = ${d.toFixed(0)} cm`, wx(p.x / 2), wy(y), p.ray, 'center', fs() - 2, '#141a22');
+    text(`${d.toFixed(0)} cm`, wx(d / 2), wy(y), hexA(p.ray, .8), 'center', fs() - 2, '#141a22');
+  });
+}
+function drawHandles(mr){
+  [mr.m1, mr.m2].forEach(y => {
+    ctx.beginPath(); ctx.arc(wx(3), wy(y), 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffc107'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.beginPath();
+    ctx.moveTo(wx(3) - 3, wy(y) - 2); ctx.lineTo(wx(3), wy(y) - 5); ctx.lineTo(wx(3) + 3, wy(y) - 2);
+    ctx.moveTo(wx(3) - 3, wy(y) + 2); ctx.lineTo(wx(3), wy(y) + 5); ctx.lineTo(wx(3) + 3, wy(y) + 2); ctx.stroke();
+  });
+}
+function hexA(hex, a){
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+
+function draw(){
+  if (!W) return;
+  const mr = mirrorRange();
+  drawBackground();
+  drawFloor();
+  views().forEach(vw => { if (vw.v.show.aux) drawAux(vw, req(vw)); });
+  drawImages(mr);
+  drawMirror(mr);
+  persons().slice().sort((p, q) => p.x - q.x).forEach(p => drawPerson(p, false, 1));
+  drawBands();
+  drawRays(mr);
+  drawMarkers(mr);
+  drawHandles(mr);
+  updateInfo(mr);
+}
+
+// ===== 數據面板 =====
+const $ = id => document.getElementById(id);
+function updateInfo(mr){
+  let h = '';
+  for (const vw of views()){
+    const r = req(vw), {v, t} = vw, self = v === t;
+    h += `<div class="card"><div class="ttl"><span class="dot" style="background:${v.ray}"></span>${self ? `${v.id} 看自己` : `${v.id} 看 ${t.id} 的全身`}</div>`;
+    h += self ? `身高 H = <b>${t.H.toFixed(1)}</b>　眼高 = <b>${r.Ev.toFixed(1)}</b> cm<br>距鏡 d = <b>${(-v.x).toFixed(0)}</b> cm<br>`
+              : `H${t.id} = <b>${t.H.toFixed(1)}</b>　眼高${v.id} = <b>${r.Ev.toFixed(1)}</b> cm<br>d${v.id} = <b>${(-v.x).toFixed(0)}</b>　d${t.id} = <b>${(-t.x).toFixed(0)}</b> cm<br>`;
+    h += `所需：下緣 <b>${r.bot.toFixed(1)}</b> ～ 上緣 <b>${r.top.toFixed(1)}</b> cm<br>`;
+    h += `最短鏡長 L = <b style="color:#ffc107">${r.len.toFixed(1)}</b> cm `;
+    h += self ? `（= H/2）` : `（= H${t.id}×${r.f.toFixed(3)}）`;
+    {
+      const vr = visibleRange(vw, mr);
+      if (vr.hi <= vr.lo) h += `<br><span class="ng">✘ 看不到${self ? '自己' : t.id}</span>`;
+      else if (vr.lo <= 0.05 && vr.hi >= t.H - 0.05) h += `<br><span class="ok">✔ 可看到全身</span>`;
+      else {
+        const miss = [];
+        if (vr.hi < t.H - 0.05) miss.push(`頭頂下 ${(t.H - vr.hi).toFixed(1)} cm`);
+        if (vr.lo > 0.05) miss.push(`腳底上 ${vr.lo.toFixed(1)} cm`);
+        h += `<br><span class="ng">✘ 看不到：${miss.join('、')}</span>`;
+      }
+    }
+    h += `</div>`;
+  }
+  h += `<div class="card">目前鏡子：下緣 <b>${mr.m1.toFixed(1)}</b>、上緣 <b>${mr.m2.toFixed(1)}</b> cm<br>鏡長 <b style="color:#ffc107">${(mr.m2 - mr.m1).toFixed(1)}</b> cm</div>`;
+  $('info').innerHTML = h;
+}
+
+// ===== 控制項 =====
+function bindPerson(id){
+  const p = () => S[id];
+  [['H', v => v.toFixed(0) + ' cm'], ['e', v => v.toFixed(1) + ' cm'], ['d', v => v.toFixed(0) + ' cm']].forEach(([k, fmt]) => {
+    $(id + k).addEventListener('input', e => {
+      const val = +e.target.value;
+      if (k === 'd') p().x = -val; else p()[k] = val;
+      $(id + k + 'v').textContent = fmt(val); draw();
+    });
+  });
+}
+function syncSliders(){
+  for (const id of ['A', 'B']){
+    const p = S[id]; if (!p) continue;
+    $(id + 'H').value = p.H; $(id + 'Hv').textContent = p.H.toFixed(0) + ' cm';
+    $(id + 'e').value = p.e; $(id + 'ev').textContent = p.e.toFixed(1) + ' cm';
+    $(id + 'd').value = -p.x; $(id + 'dv').textContent = (-p.x).toFixed(0) + ' cm';
+  }
+  $('Bctl').style.display = S.B ? '' : 'none';
+  $('toggleB').textContent = S.B ? '移除人物 B' : '新增人物 B';
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === S.mode);
+    b.disabled = b.dataset.mode !== 'self' && !S.B;
+  });
+  document.querySelectorAll('[data-p]').forEach(c => { const p = S[c.dataset.p]; if (p) c.checked = p.show[c.dataset.k]; });
+}
+bindPerson('A'); bindPerson('B');
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; syncSliders(); draw(); }));
+$('mirrorMax').addEventListener('click', () => { S.m1 = 0; S.m2 = WALL_TOP; draw(); });
+document.querySelectorAll('[data-p]').forEach(c => c.addEventListener('change', () => {
+  const p = S[c.dataset.p]; if (p){ p.show[c.dataset.k] = c.checked; draw(); }
+}));
+$('toggleB').addEventListener('click', () => {
+  if (S.B){ S.B = null; S.mode = 'self'; } else S.B = mkPerson('B');
+  syncSliders(); draw();
+});
+$('reset').addEventListener('click', () => {
+  S.A = mkPerson('A'); S.B = null; S.mode = 'self'; S.m1 = 0; S.m2 = WALL_TOP;
+  syncSliders(); draw();
+});
+
+// ===== 拖曳 =====
+let drag = null;
+function hitTest(e){
+  const w = toWorld(e);
+  for (const k of ['m1', 'm2']) if (Math.hypot(w.px - wx(3), w.py - wy(S[k])) < 14) return {type:k, w};
+  if (w.X > -3 && w.X < 9 && w.Y > S.m1 && w.Y < S.m2) return {type:'mid', w, y0:w.Y, a:S.m1, b:S.m2};
+  const ps = persons().slice().sort((p, q) => q.x - p.x); // 近者優先
+  for (const p of ps)
+    if (w.X > p.x - 30 * p.H / 170 && w.X < p.x + 20 && w.Y > -2 && w.Y < p.H + 2) return {type:'person', p, off:w.X - p.x, w};
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  const h = hitTest(e); if (!h) return;
+  drag = h; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag){
+    const h = hitTest(e);
+    cv.style.cursor = !h ? 'default' : (h.type === 'person' ? 'ew-resize' : 'ns-resize');
+    return;
+  }
+  const w = toWorld(e);
+  if (drag.type === 'person'){
+    drag.p.x = -Math.max(D_MIN, Math.min(D_MAX, -(w.X - drag.off)));
+  } else if (drag.type === 'm1'){
+    S.m1 = Math.max(0, Math.min(S.m2 - 5, w.Y));
+  } else if (drag.type === 'm2'){
+    S.m2 = Math.min(WALL_TOP, Math.max(S.m1 + 5, w.Y));
+  } else if (drag.type === 'mid'){
+    const len = drag.b - drag.a;
+    let a = drag.a + (w.Y - drag.y0);
+    a = Math.max(0, Math.min(WALL_TOP - len, a));
+    S.m1 = a; S.m2 = a + len;
+  }
+  syncSliders(); draw();
+});
+const endDrag = () => { drag = null; cv.style.cursor = 'default'; };
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+new ResizeObserver(resize).observe(stage);
+syncSliders();
+resize();
+})();
+</script>
+</body>
+</html>
