@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>光的反射：兩面鏡成像</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070a;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif; color: #e6edf3; }
+  body { background: radial-gradient(ellipse at 50% 40%, #142030 0%, #070a0f 60%, #030405 100%); }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+  #title { position: fixed; left: 18px; top: 12px; font-size: 28px; font-weight: 700; color: #ffc107;
+    text-shadow: 0 2px 8px rgba(0,0,0,.8); pointer-events: none; letter-spacing: 2px; }
+  #panel { position: fixed; right: 12px; top: 12px; width: 300px; max-height: calc(100% - 24px); overflow-y: auto;
+    background: rgba(14,19,27,.9); border: 1px solid #2a3442; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .formula { background: #1b2430; border-left: 3px solid #ffc107; padding: 8px 10px; border-radius: 4px; line-height: 1.6; font-size: 13px; }
+  .formula b { color: #ffc107; font-size: 16px; }
+  .sec { margin-top: 12px; }
+  .h { font-weight: 700; color: #ffc107; margin-bottom: 6px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { background: #222c39; color: #e6edf3; border: 1px solid #3a4758; border-radius: 6px; padding: 5px 10px;
+    font-size: 14px; cursor: pointer; font-family: inherit; }
+  button:hover { background: #2d3a4b; }
+  button.on { background: #ffc107; color: #111; border-color: #ffc107; font-weight: 700; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+  label { display: block; margin: 4px 0; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: #ffc107; }
+  #rayInfo, #distInfo { margin-top: 6px; line-height: 1.6; font-size: 13px; color: #cfd8dc; }
+  .note { color: #90a4ae; font-size: 12px; }
+  .obs { background: #1b2430; border-radius: 6px; padding: 8px 10px; line-height: 1.6; font-size: 13px; }
+  .small { font-size: 12px; color: #90a4ae; line-height: 1.6; }
+  #reset { margin-top: 10px; width: 100%; }
+  .credit { margin-top: 10px; text-align: right; font-size: 12px; color: #78909c; }
+  #toggle { display: none; }
+  @media (max-width: 760px) {
+    #title { font-size: 18px; left: 10px; top: 8px; }
+    #toggle { display: block; position: fixed; right: 10px; top: 8px; z-index: 5; }
+    #panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 46%; border-radius: 12px 12px 0 0; }
+    #panel.hide { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="title">光的反射：兩面鏡成像</div>
+<button id="toggle">☰ 控制面板</button>
+<div id="panel">
+  <div class="formula" id="formula"></div>
+
+  <div class="sec">
+    <div class="h">兩鏡夾角 θ：<span id="thVal">90°</span></div>
+    <input type="range" id="theta" min="30" max="180" step="1" value="90">
+    <div class="btns" id="thBtns">
+      <button data-t="120">120°</button><button data-t="90">90°</button><button data-t="72">72°</button>
+      <button data-t="60">60°</button><button data-t="45">45°</button><button data-t="30">30°</button>
+    </div>
+    <div class="btns" style="margin-top:6px"><button id="bisect">人偶放到角平分線</button></div>
+  </div>
+
+  <div class="sec">
+    <div class="h">光路（人偶 → 鏡 → 眼睛）</div>
+    <div class="btns" id="rayBtns"></div>
+    <div id="rayInfo"></div>
+  </div>
+
+  <div class="sec">
+    <div class="h">顯示</div>
+    <label><input type="checkbox" id="cbCon" checked> 作圖輔助線（物距＝像距）</label>
+    <div id="distInfo"></div>
+    <label><input type="checkbox" id="cbCir"> 等距圓（所有像都在此圓上）</label>
+    <label><input type="checkbox" id="cbDead"> 鏡後重疊區（反射到此停止）</label>
+    <label><input type="checkbox" id="cbLab" checked> 標籤</label>
+    <label><input type="checkbox" id="cbPho" checked> 光點動畫</label>
+    <label><input type="checkbox" id="cbOcc" checked> 真實遮擋（只能從鏡中看到像）</label>
+  </div>
+
+  <div class="sec">
+    <div class="h">人偶轉向：<span id="yawVal">150°</span></div>
+    <input type="range" id="yaw" min="0" max="360" value="150">
+  </div>
+
+  <div class="sec">
+    <div class="h">視角</div>
+    <div class="btns" id="viewBtns">
+      <button data-v="obl" class="on">斜視</button>
+      <button data-v="top">俯視</button>
+      <button data-v="eye">人眼</button>
+    </div>
+  </div>
+
+  <div class="sec obs">
+    <b>觀察左右是否相反：</b>人偶舉起的是<b>右手</b>。<br>
+    ・反射<b>奇數次</b>的像（像 A、像 B、像 ABA…）：看起來舉的是左手 → <b>左右相反</b><br>
+    ・反射<b>偶數次</b>的像（像 AB、像 BA…）：仍是右手 → <b>左右不相反</b>（相當於人偶繞兩鏡交線旋轉）
+  </div>
+
+  <div class="sec small">
+    操作：拖曳<b>人偶</b>或<b>眼睛</b>可移動位置；點擊鏡中的像可顯示光路；拖曳空白處旋轉視角，滾輪／雙指縮放。
+  </div>
+  <button id="reset">重置</button>
+  <div class="credit">臺中二中 阿發老師 設計</div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const V3 = THREE.Vector3;
+const deg = THREE.MathUtils.degToRad;
+
+// ================= 參數 =================
+const R = 3;              // 桌面半徑 = 鏡寬
+const H = 3;              // 鏡高
+const EYE_Y = 0.8;
+const CM_PER_UNIT = 20;   // 1 單位 = 20 cm（桌面半徑 60 cm）
+const CHEST_Y = 0.58;     // 光路瞄準人偶胸口
+const LABEL_Y = 1.1;
+const COUNT_COLORS = ['#ffd54f', '#4dd0e1', '#f06292', '#aed581', '#ba68c8', '#ff8a65', '#90caf9', '#ffcc80'];
+const colorOf = n => COUNT_COLORS[(n - 1) % COUNT_COLORS.length];
+
+const DEFAULT = { theta: 90, person: { r: 1.5, frac: 1 / 3 }, eye: { r: 2.52, frac: 0.767 }, yaw: 150 };
+const state = {
+  thetaDeg: DEFAULT.theta,
+  person: { ...DEFAULT.person, margin: 0.2 },
+  eye: { ...DEFAULT.eye, margin: 0.2 },
+  yaw: deg(DEFAULT.yaw),
+  ray: 'none', construct: true, circle: false, dead: false, labels: true, photon: true, occlusion: true,
+};
+let TH = deg(90);
+let P = new V3(), E = new V3();     // 人偶腳底中心、眼睛位置（由極座標推得）
+let images = [];
+
+// ================= 鏡面幾何 =================
+// A 鏡：沿 φ=0（z=0 平面），鏡前為 z>0；B 鏡：沿 φ=θ，鏡前法向量 (sinθ, 0, −cosθ)。φ = atan2(z, x)
+const RA = new THREE.Matrix4().set(1, 0, 0, 0,  0, 1, 0, 0,  0, 0, -1, 0,  0, 0, 0, 1);
+const RB = new THREE.Matrix4();
+const refl = m => (m === 'A' ? RA : RB);
+const other = m => (m === 'A' ? 'B' : 'A');
+const frontN = m => (m === 'A' ? new V3(0, 0, 1) : new V3(Math.sin(TH), 0, -Math.cos(TH)));
+const mDir = m => (m === 'A' ? new V3(1, 0, 0) : new V3(Math.cos(TH), 0, Math.sin(TH)));
+const distToMirror = (p, m) => (m === 'A' ? p.z : p.x * Math.sin(TH) - p.z * Math.cos(TH));
+const inReal = p => p.z >= -1e-6 && distToMirror(p, 'B') >= -1e-6;
+function mirrorLocal(m) {   // 平面幾何（R×H）放到鏡面上，略往鏡前偏移
+  const a = m === 'A' ? 0 : TH, n = frontN(m);
+  const mat = new THREE.Matrix4().makeRotationY(-a);
+  mat.setPosition(R / 2 * Math.cos(a) + n.x * 0.003, H / 2, R / 2 * Math.sin(a) + n.z * 0.003);
+  return mat;
+}
+
+// 成像列舉：A、B 輪流反射；像位於下一面鏡（整條直線）的鏡前才繼續反射
+function enumerateImages() {
+  const list = [];
+  for (const f of ['A', 'B']) {
+    const p = P.clone(); const M = new THREE.Matrix4(); let seq = '', m = f;
+    for (let i = 0; i < 40; i++) {
+      if (distToMirror(p, m) <= 1e-6) break;
+      p.applyMatrix4(refl(m)); M.premultiply(refl(m)); seq += m;
+      const dup = list.find(e => e.pos.distanceTo(p) < 1e-4);
+      if (dup) dup.names.push(seq);
+      else list.push({ seq, names: [seq], count: seq.length, M: M.clone(), pos: p.clone() });
+      m = other(m);
+    }
+  }
+  list.sort((a, b) => a.count - b.count || (a.seq < b.seq ? -1 : 1));
+  list.forEach(e => { e.name = e.names.join('='); e.color = colorOf(e.count); });
+  return list;
+}
+
+// ================= 場景 =================
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.autoClear = false;
+app.appendChild(renderer.domElement);
+const dom = renderer.domElement;
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 100);
+
+// 光源只放在兩鏡交線上方：對所有鏡面反射都不變，鏡中世界的明暗與真實一致
+function addLights(scene) {
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+  scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x30353c, 0.9));
+  const d = new THREE.DirectionalLight(0xffffff, 1.3); d.position.set(0, 10, 0); scene.add(d);
+  const p = new THREE.PointLight(0xffffff, 9, 0, 2); p.position.set(0, 3.2, 0); scene.add(p);
+}
+const worldScene = new THREE.Scene(); addLights(worldScene);
+const overlayScene = new THREE.Scene(); addLights(overlayScene);
+const worldGroup = new THREE.Group(); worldGroup.matrixAutoUpdate = false; worldScene.add(worldGroup);
+
+// ---------- 人偶（配色沿用最短鏡長問題的人物 A） ----------
+const PCOL = { shirt: 0x3f72b8, pants: 0x283040, hair: 0x24170f, skin: 0xf2c7a1, shoe: 0x4a3326, belt: 0x151515 };
+function buildPerson() {
+  const g = new THREE.Group();
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+  const mShirt = M(PCOL.shirt), mPants = M(PCOL.pants), mSkin = M(PCOL.skin), mHair = M(PCOL.hair),
+        mShoe = M(PCOL.shoe), mBelt = M(PCOL.belt);
+  const mEye = new THREE.MeshBasicMaterial({ color: 0x111111 }), mMouth = new THREE.MeshBasicMaterial({ color: 0x7a3228 });
+  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  // 面向局部 +x；右手邊為局部 +z
+  for (const s of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.11, 0.04, 0.055), mShoe, 0.02, 0.02, s * 0.045);
+    add(new THREE.CapsuleGeometry(0.033, 0.34, 6, 12), mPants, 0, 0.245, s * 0.045);
+  }
+  add(new THREE.CapsuleGeometry(0.08, 0.16, 6, 16), mShirt, 0, 0.585, 0).scale.set(0.72, 1, 1.15);
+  add(new THREE.CylinderGeometry(0.081, 0.081, 0.025, 20), mBelt, 0, 0.46, 0).scale.set(0.72, 1, 1.15);
+  add(new THREE.CylinderGeometry(0.026, 0.028, 0.05, 12), mSkin, 0, 0.765, 0);
+  add(new THREE.SphereGeometry(0.075, 24, 18), mSkin, 0, 0.83, 0);
+  const hair = add(new THREE.SphereGeometry(0.08, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mHair, -0.006, 0.835, 0);
+  hair.rotation.z = 0.4;
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.01, 10, 8), mEye, 0.068, 0.842, s * 0.026);
+  add(new THREE.SphereGeometry(0.012, 10, 8), mSkin, 0.077, 0.825, 0);
+  add(new THREE.BoxGeometry(0.004, 0.006, 0.028), mMouth, 0.071, 0.8, 0);
+  const arm = (side, rotX) => {
+    const a = new THREE.Group(); a.position.set(0, 0.69, side * 0.105); a.rotation.x = rotX; g.add(a);
+    add(new THREE.CapsuleGeometry(0.026, 0.2, 6, 12), mShirt, 0, -0.126, 0, a);
+    add(new THREE.SphereGeometry(0.032, 14, 10), mSkin, 0, -0.27, 0, a);
+  };
+  arm(-1, 0.12);               // 左手自然下垂
+  arm(1, -(Math.PI - 0.3));    // 右手舉高
+  return g;
+}
+function makeBlobTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const blobGeo = new THREE.CircleGeometry(0.2, 32); blobGeo.rotateX(-Math.PI / 2);
+const blobMat = new THREE.MeshBasicMaterial({ map: makeBlobTexture(), transparent: true, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+function buildFigure() {   // 人偶 + 地面陰影
+  const g = new THREE.Group();
+  const person = buildPerson(); g.add(person);
+  const blob = new THREE.Mesh(blobGeo, blobMat); blob.position.y = 0.002; g.add(blob);
+  return { group: g, person };
+}
+
+// ---------- 真實世界（每一層鏡中世界都重畫這一份） ----------
+const tableMat = new THREE.MeshStandardMaterial({ color: 0x9ea4aa, roughness: 0.85 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x5f656b, roughness: 0.7 });
+const tableGeo = new THREE.CircleGeometry(R, 96); tableGeo.rotateX(-Math.PI / 2);
+worldGroup.add(new THREE.Mesh(tableGeo, tableMat));
+const rim = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.12, 96, 1, true), rimMat); rim.position.y = -0.06; worldGroup.add(rim);
+const fig = buildFigure(); worldGroup.add(fig.group);
+
+const barMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, metalness: 0.6, roughness: 0.35 });
+const backMat = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.8 });
+const barTopGeo = new THREE.BoxGeometry(R, 0.04, 0.04), barEndGeo = new THREE.BoxGeometry(0.04, H, 0.04);
+const backGeo = new THREE.BoxGeometry(R, H, 0.04);
+const backPanels = [];
+function buildMirrorFrame(isA) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(barTopGeo, barMat); top.position.set(R / 2, H, 0);
+  const end = new THREE.Mesh(barEndGeo, barMat); end.position.set(R, H / 2, 0);
+  // 局部 +z：A 鏡為鏡前、B 鏡為鏡後；鏡背板放在鏡後
+  const back = new THREE.Mesh(backGeo, backMat); back.position.set(R / 2, H / 2, isA ? -0.021 : 0.021);
+  backPanels.push(back);
+  g.add(top, end, back); return g;
+}
+const frameA = buildMirrorFrame(true); worldGroup.add(frameA);
+const frameB = buildMirrorFrame(false); worldGroup.add(frameB);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, H, 16), barMat); pole.position.y = H / 2; worldGroup.add(pole);
+
+const worldMats = new Set();
+worldGroup.traverse(o => { if (o.material) worldMats.add(o.material); });
+for (const m of worldMats) {
+  m.stencilWrite = true; m.stencilFunc = THREE.EqualStencilFunc; m.stencilRef = 0;
+  m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp;
+}
+const setWorldStencil = ref => { for (const m of worldMats) m.stencilRef = ref; };
+
+// ---------- 鏡中鏡：入口（鏡面）、深度重設、鏡面變暗 ----------
+const mPlaneGeo = new THREE.PlaneGeometry(R, H);
+const portalMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide,
+  stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementStencilOp,
+  stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
+const portalMesh = new THREE.Mesh(mPlaneGeo, portalMat); portalMesh.matrixAutoUpdate = false; portalMesh.frustumCulled = false;
+const portalScene = new THREE.Scene(); portalScene.add(portalMesh);
+
+const tintMat = new THREE.MeshBasicMaterial({ color: 0x0e1c26, transparent: true, depthTest: false, depthWrite: false,
+  side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc });
+const tintMesh = new THREE.Mesh(mPlaneGeo, tintMat); tintMesh.matrixAutoUpdate = false; tintMesh.frustumCulled = false;
+const tintScene = new THREE.Scene(); tintScene.add(tintMesh);
+
+const fsVert = 'void main(){ gl_Position = vec4(position.xy, 0.999999, 1.0); }';
+const fsFrag = 'void main(){ gl_FragColor = vec4(0.0); }';
+const resetMat = new THREE.ShaderMaterial({ vertexShader: fsVert, fragmentShader: fsFrag,
+  depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true,
+  stencilWrite: true, stencilFunc: THREE.EqualStencilFunc,
+  stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp });
+const resetMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), resetMat); resetMesh.frustumCulled = false;
+const resetScene = new THREE.Scene(); resetScene.add(resetMesh);
+// 完成 A 鏈後，把它用過的像素標上最高位元，避免與 B 鏈的模板值混淆
+const markMat = new THREE.ShaderMaterial({ vertexShader: fsVert, fragmentShader: fsFrag,
+  colorWrite: false, depthTest: false, depthWrite: false,
+  stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilWriteMask: 0x80,
+  stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.InvertStencilOp });
+const markMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), markMat); markMesh.frustumCulled = false;
+const markScene = new THREE.Scene(); markScene.add(markMesh);
+
+// ================= 疊加層：眼睛、光路、作圖線、標籤、作圖模式的像 =================
+const virtMats = [];
+function virt(mat) { mat.stencilRef = 0; mat.stencilFunc = THREE.NotEqualStencilFunc; mat.userData.virt = true; virtMats.push(mat); return mat; }
+
+const eyeGroup = new THREE.Group();
+eyeGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.3 })));
+const iris = new THREE.Mesh(new THREE.CircleGeometry(0.065, 24), new THREE.MeshBasicMaterial({ color: 0x2e7d32 })); iris.position.z = 0.1305;
+const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshBasicMaterial({ color: 0x050505 })); pupil.position.z = 0.132;
+eyeGroup.add(iris, pupil); overlayScene.add(eyeGroup);
+
+// 作圖模式（關閉真實遮擋）：直接畫出每個像的人偶與半透明鏡面
+const copyPool = [];
+const copyGroup = new THREE.Group(); overlayScene.add(copyGroup);
+function getCopy(i) {
+  if (!copyPool[i]) {
+    const w = new THREE.Group(); w.matrixAutoUpdate = false;
+    const f = buildFigure(); w.add(f.group); w.userData.fig = f;
+    copyGroup.add(w); copyPool[i] = w;
+  }
+  return copyPool[i];
+}
+const glassMat = new THREE.MeshBasicMaterial({ color: 0xb3dcef, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+const glassA = new THREE.Mesh(mPlaneGeo, glassMat), glassB = new THREE.Mesh(mPlaneGeo, glassMat);
+glassA.matrixAutoUpdate = glassB.matrixAutoUpdate = false; glassA.renderOrder = glassB.renderOrder = 5;
+overlayScene.add(glassA, glassB);
+
+// ---------- 標籤 ----------
+function setLabel(sp, text, color) {
+  if (sp.userData.text === text && sp.userData.color === color) return;
+  sp.userData.text = text; sp.userData.color = color;
+  const { canvas, tex } = sp.userData; const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = 'bold 44px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  const w = Math.min(canvas.width - 8, ctx.measureText(text).width + 28);
+  const x0 = (canvas.width - w) / 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x0, 14, w, 68, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, 50);
+  tex.needsUpdate = true;
+}
+function makeLabel(text, color, scale = 0.05) {   // 固定螢幕大小（不隨遠近縮放）
+  const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 96;
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  sp.renderOrder = 20; sp.userData = { canvas, tex };
+  sp.scale.set(scale * 384 / 96, scale, 1);
+  setLabel(sp, text, color); return sp;
+}
+const labelGroup = new THREE.Group(); overlayScene.add(labelGroup);
+const labObj = makeLabel('人偶', '#ffffff'); labelGroup.add(labObj);
+const labEye = makeLabel('眼睛', '#a5d6a7', 0.044); labelGroup.add(labEye);
+const labA = makeLabel('A 鏡', '#b3e5fc'); labelGroup.add(labA);
+const labB = makeLabel('B 鏡', '#b3e5fc'); labelGroup.add(labB);
+const labImgPool = [];
+function getImgLabel(i) { if (!labImgPool[i]) { labImgPool[i] = makeLabel('', '#fff'); labelGroup.add(labImgPool[i]); } return labImgPool[i]; }
+
+// ---------- 線段工具（細圓柱；虛的部分只在鏡中顯示） ----------
+const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10, 1);
+const unitCone = new THREE.ConeGeometry(1, 1, 14);
+const UP = new V3(0, 1, 0);
+function tube(a, b, r, mat, parent) {
+  const d = new V3().subVectors(b, a); const L = d.length(); if (L < 1e-6) return null;
+  const m = new THREE.Mesh(unitCyl, mat);
+  m.scale.set(r, L, r); m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(UP, d.normalize()); parent.add(m); return m;
+}
+const pick2 = (p, mats) => (inReal(p) ? mats.real : mats.virt);
+function dashed(a, b, r, mats, parent, dash = 0.09, gap = 0.06) {
+  const d = new V3().subVectors(b, a); const L = d.length(); if (L < 1e-6) return;
+  d.normalize();
+  for (let s = 0; s < L; s += dash + gap) {
+    const p0 = a.clone().addScaledVector(d, s), p1 = a.clone().addScaledVector(d, Math.min(s + dash, L));
+    tube(p0, p1, r, pick2(p0.clone().lerp(p1, 0.5), mats), parent);
+  }
+}
+function arrowHead(pos, dir, size, mat, parent) {
+  const m = new THREE.Mesh(unitCone, mat);
+  m.scale.set(size * 0.45, size, size * 0.45);
+  m.position.copy(pos); m.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); parent.add(m);
+}
+function clear(g) { while (g.children.length) g.remove(g.children[0]); }
+const matPair = (color, opts = {}) => ({ real: new THREE.MeshBasicMaterial({ color, ...opts }), virt: virt(new THREE.MeshBasicMaterial({ color, ...opts })) });
+
+// ================= 作圖輔助線、等距圓、鏡後重疊區 =================
+const conGroup = new THREE.Group(); overlayScene.add(conGroup);
+const conMats = matPair(0xcfd8dc);
+const circleMats = matPair(0x80cbc4);
+const ringGeo = new THREE.RingGeometry(0.07, 0.1, 28); ringGeo.rotateX(-Math.PI / 2);
+const ringMatsCache = {};
+const ringMats = c => (ringMatsCache[c] ||= matPair(c, { side: THREE.DoubleSide }));
+const deadMat = virt(new THREE.MeshBasicMaterial({ color: 0xff9800, transparent: true, opacity: 0.18, depthWrite: false,
+  side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+const deadMesh = new THREE.Mesh(new THREE.BufferGeometry(), deadMat); deadMesh.position.y = 0.012; overlayScene.add(deadMesh);
+const labDead = makeLabel('鏡後重疊區', '#ffb74d', 0.042); labelGroup.add(labDead);
+const distPool = [];
+const distInfo = document.getElementById('distInfo');
+
+function ring(p, mats) { const m = new THREE.Mesh(ringGeo, pick2(p, mats)); m.position.copy(p); conGroup.add(m); }
+function rightAngle(mid, toward) {
+  const n = toward.clone().sub(mid).setY(0).normalize();
+  const u = new V3(-n.z, 0, n.x); if (u.x * mid.x + u.z * mid.z < 0) u.negate();
+  const s = 0.13;
+  const p1 = mid.clone().addScaledVector(u, s), p2 = p1.clone().addScaledVector(n, s), p3 = mid.clone().addScaledVector(n, s);
+  tube(p1, p2, 0.006, conMats.real, conGroup); tube(p2, p3, 0.006, conMats.real, conGroup);
+}
+function placeDist(i, pos, text) {
+  if (!distPool[i]) distPool[i] = makeLabel('', '#cfd8dc', 0.038);
+  const sp = distPool[i]; setLabel(sp, text, '#cfd8dc');
+  sp.position.copy(pos).add(new V3(0, 0.16, 0)); conGroup.add(sp);
+}
+function buildConstruction() {
+  clear(conGroup);
+  const Y = 0.018; const flat = p => new V3(p.x, Y, p.z);
+  const dA = distToMirror(P, 'A') * CM_PER_UNIT, dB = distToMirror(P, 'B') * CM_PER_UNIT;
+  distInfo.innerHTML = state.construct
+    ? `人偶到 A 鏡 ${dA.toFixed(1)} cm ＝ 像 A 到 A 鏡 ${dA.toFixed(1)} cm<br>人偶到 B 鏡 ${dB.toFixed(1)} cm ＝ 像 B 到 B 鏡 ${dB.toFixed(1)} cm`
+    : '';
+  if (state.construct) {
+    ring(flat(P), ringMats('#ffffff'));
+    images.forEach(img => ring(flat(img.pos), ringMats(img.color)));
+    // 鏡面延長線（鏡後虛線）
+    for (const m of ['A', 'B']) dashed(new V3(0, Y, 0), mDir(m).multiplyScalar(-R).setY(Y), 0.006, conMats, conGroup, 0.12, 0.1);
+    let li = 0;
+    const byName = {}; images.forEach(img => img.names.forEach(n => (byName[n] = img)));
+    images.forEach(img => {
+      img.names.forEach(nm => {
+        const parentName = nm.slice(0, -1);
+        const a = flat(parentName ? byName[parentName].pos : P), b = flat(img.pos);
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        dashed(a, mid, 0.008, conMats, conGroup); dashed(mid, b, 0.008, conMats, conGroup);
+        if (!parentName) {
+          rightAngle(mid, a);
+          const txt = (a.distanceTo(mid) * CM_PER_UNIT).toFixed(1) + ' cm';
+          placeDist(li++, a.clone().lerp(mid, 0.5), txt);
+          placeDist(li++, mid.clone().lerp(b, 0.5), txt);
+        }
+      });
+    });
+  }
+  if (state.circle) {
+    const r = Math.hypot(P.x, P.z), seg = Math.max(60, Math.round(r * 2 * Math.PI / 0.15));
+    for (let i = 0; i < seg; i += 2) {
+      const a0 = i / seg * 2 * Math.PI, a1 = (i + 1) / seg * 2 * Math.PI;
+      const p0 = new V3(r * Math.cos(a0), Y, r * Math.sin(a0)), p1 = new V3(r * Math.cos(a1), Y, r * Math.sin(a1));
+      tube(p0, p1, 0.007, pick2(p0.clone().lerp(p1, 0.5), circleMats), conGroup);
+    }
+  }
+  deadMesh.visible = labDead.visible = state.dead;
+  if (state.dead) {
+    const pc = Math.PI + TH / 2;
+    labDead.position.set(R * 0.62 * Math.cos(pc), 0.25, R * 0.62 * Math.sin(pc));
+  }
+}
+function rebuildDeadZone() {   // 同時在兩面鏡後的區域：φ ∈ [180°, 180°+θ]
+  deadMesh.geometry.dispose();
+  const g = new THREE.CircleGeometry(R, 64, -Math.PI - TH, TH); g.rotateX(-Math.PI / 2);
+  deadMesh.geometry = g;
+}
+
+// ================= 光路（依反射順序逐面展開） =================
+const rayGroup = new THREE.Group(); overlayScene.add(rayGroup);
+const rayMatsCache = {};
+const rayMats = c => (rayMatsCache[c] ||= { real: new THREE.MeshBasicMaterial({ color: c }),
+  virt: virt(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75 })) });
+const normalMats = matPair(0xeceff1);
+const photonGeo = new THREE.SphereGeometry(0.045, 16, 12);
+const photons = [];
+const rayInfo = document.getElementById('rayInfo');
+const _m3 = new THREE.Matrix3();
+
+// 光行進順序 s1…sk：人偶 → s1 → … → sk → 眼睛。眼睛到像 Q 的直線依序穿過：
+// 入口1 = 真實鏡 sk，入口2 = R(sk)(鏡 s(k-1))，…；各交點摺回真實空間即為反射點
+function computePath(img, seq) {
+  const k = seq.length;
+  const Pt = P.clone().setY(CHEST_Y), Q = Pt.clone().applyMatrix4(img.M);
+  const T = new THREE.Matrix4(); let tPrev = 0, valid = true, firstX = null;
+  const F = [], mirrors = [];
+  for (let j = 1; j <= k; j++) {
+    const m = seq[k - j];
+    const d = mDir(m).applyMatrix3(_m3.setFromMatrix4(T));
+    const n = new V3(-d.z, 0, d.x);
+    const fE = n.dot(E), fQ = n.dot(Q);
+    if (fE * fQ >= 0) { valid = false; break; }
+    const t = fE / (fE - fQ);
+    if (t <= tPrev) { valid = false; break; }
+    tPrev = t;
+    const X = E.clone().lerp(Q, t);
+    if (X.x * d.x + X.z * d.z <= 0 || Math.hypot(X.x, X.z) > R || X.y < 0 || X.y > H) valid = false;
+    if (j === 1) firstX = X;
+    F.push(X.clone().applyMatrix4(T.clone().invert()));
+    mirrors.push(m);
+    T.multiply(refl(m));
+  }
+  const pts = [E, ...F, Pt].reverse();   // 改成光行進方向
+  return { valid, pts, mirrors: mirrors.reverse(), firstX, Q };
+}
+
+function buildRays() {
+  clear(rayGroup); photons.length = 0;
+  const sel = state.ray === 'none' ? [] : state.ray === 'all' ? images : images.filter(i => i.name === state.ray);
+  const infos = [];
+  sel.forEach((img, si) => {
+    const mats = rayMats(img.color);
+    let shown = false;
+    for (const seq of img.names) {          // 重合的像（如 AB=BA）兩條路徑都試，畫得到的就畫
+      const p = computePath(img, seq);
+      if (!p.valid) continue;
+      shown = true;
+      const lens = [];
+      for (let s = 0; s < p.pts.length - 1; s++) {
+        const a = p.pts[s], b = p.pts[s + 1];
+        tube(a, b, 0.013, mats.real, rayGroup);
+        arrowHead(a.clone().lerp(b, 0.5), b.clone().sub(a), 0.1, mats.real, rayGroup);
+        lens.push(a.distanceTo(b));
+      }
+      dashed(p.firstX, p.Q, 0.01, mats, rayGroup, 0.1, 0.07);
+      for (let s = 1; s < p.pts.length - 1; s++) {
+        const Fp = p.pts[s];
+        dashed(Fp, Fp.clone().addScaledVector(frontN(p.mirrors[s - 1]), 0.45), 0.006, normalMats, rayGroup, 0.05, 0.04);
+      }
+      const ph = new THREE.Mesh(photonGeo, new THREE.MeshBasicMaterial({ color: img.color })); rayGroup.add(ph);
+      photons.push({ pts: p.pts, lens, total: lens.reduce((x, y) => x + y, 0), mesh: ph, offset: si * 0.37 });
+      infos.push(`<b style="color:${img.color}">像 ${img.name}</b>：人偶 → ${p.mirrors.map(m => m + ' 鏡').join(' → ')} → 眼睛（反射 ${p.mirrors.length} 次）`);
+    }
+    if (!shown) infos.push(`<b style="color:${img.color}">像 ${img.name}</b>：目前眼睛位置看不到（光線落在鏡面範圍外），請移動眼睛或人偶`);
+  });
+  rayInfo.innerHTML = infos.join('<br>') +
+    (sel.length ? '<div class="note">實線：真實光路；虛線：眼睛看起來光好像從像直線射來；白色短虛線：法線</div>' : '');
+}
+
+// ================= 面板：公式與光路按鍵 =================
+const formulaEl = document.getElementById('formula');
+function updateFormula() {
+  const t = state.thetaDeg, mInt = 360 % t === 0, m = 360 / t;
+  const onBis = Math.abs(state.person.frac - 0.5) < 1e-9 && Math.abs(Math.atan2(P.z, P.x) - TH / 2) < 1e-6;
+  let s = `兩鏡夾角 θ = ${t}°　m = 360°/θ = ${mInt ? m : m.toFixed(2)}<br>`;
+  if (mInt && m % 2 === 0) s += `m 為偶數 → n = m − 1 = ${m - 1}`;
+  else if (mInt) s += onBis ? `m 為奇數，人偶在角平分線上 → n = m − 1 = ${m - 1}`
+                            : `m 為奇數，人偶不在角平分線上 → n = m = ${m}<br><span class="note">把人偶放到角平分線上會少一個像</span>`;
+  else s += `m 不是整數 → 像數隨人偶位置而定`;
+  s += `<br>目前成像數 n = <b>${images.length}</b>`;
+  formulaEl.innerHTML = s;
+}
+const rayBtns = document.getElementById('rayBtns');
+let rayBtnKey = '';
+function updateRayButtons() {
+  const key = images.map(i => i.name).join('|');
+  if (state.ray !== 'none' && state.ray !== 'all' && !images.some(i => i.name === state.ray)) state.ray = 'none';
+  if (key !== rayBtnKey) {
+    rayBtnKey = key;
+    rayBtns.innerHTML = '';
+    const mk = (r, html) => { const b = document.createElement('button'); b.dataset.r = r; b.innerHTML = html;
+      b.addEventListener('click', () => setRay(r)); rayBtns.appendChild(b); };
+    mk('none', '關閉');
+    images.forEach(img => mk(img.name, `<span class="dot" style="background:${img.color}"></span>${img.name}`));
+    mk('all', '全部');
+  }
+  rayBtns.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === state.ray));
+}
+
+// ================= 更新 =================
+function clampWedge(p, m) {
+  const s = Math.sin(TH), c = Math.cos(TH);
+  for (let it = 0; it < 6; it++) {
+    if (p.z < m) p.z = m;
+    const d2 = p.x * s - p.z * c;
+    if (d2 < m) { p.x += (m - d2) * s; p.z -= (m - d2) * c; }
+    const r = Math.hypot(p.x, p.z);
+    if (r > R - m) { p.x *= (R - m) / r; p.z *= (R - m) / r; }
+  }
+}
+function polarPos(o, y) {
+  const phi = o.frac * TH;
+  const p = new V3(o.r * Math.cos(phi), y, o.r * Math.sin(phi));
+  if (!(Math.abs(o.frac - 0.5) < 1e-9)) clampWedge(p, o.margin);
+  else { const rmin = o.margin / Math.sin(TH / 2), rr = THREE.MathUtils.clamp(o.r, rmin, R - o.margin);
+         p.set(rr * Math.cos(phi), y, rr * Math.sin(phi)); }   // 角平分線上只調整距離，保持在平分線上
+  return p;
+}
+function setFromPos(o, p) { o.r = Math.hypot(p.x, p.z); o.frac = Math.atan2(p.z, p.x) / TH; }
+
+function refresh() {
+  P = polarPos(state.person, 0);
+  E = polarPos(state.eye, EYE_Y);
+  fig.group.position.copy(P); fig.person.rotation.y = state.yaw;
+  eyeGroup.position.copy(E); eyeGroup.lookAt(0, E.y, 0);
+  images = enumerateImages();
+
+  // 作圖模式的像
+  copyPool.forEach(c => (c.visible = false));
+  images.forEach((img, i) => {
+    const c = getCopy(i); c.visible = true; c.matrix.copy(img.M); c.matrixWorldNeedsUpdate = true;
+    c.userData.fig.group.position.copy(P); c.userData.fig.person.rotation.y = state.yaw;
+  });
+  // 標籤
+  labObj.position.copy(P).setY(LABEL_Y);
+  labEye.position.copy(E).add(new V3(0, 0.28, 0));
+  labImgPool.forEach(l => (l.visible = false));
+  images.forEach((img, i) => {
+    const l = getImgLabel(i); l.visible = true; setLabel(l, '像 ' + img.name, img.color);
+    l.position.copy(P).setY(LABEL_Y).applyMatrix4(img.M);
+  });
+  buildConstruction();
+  updateRayButtons();
+  buildRays();
+  updateFormula();
+}
+
+function setOcclusion(on) {
+  state.occlusion = on;
+  document.getElementById('cbOcc').checked = on;
+  for (const m of virtMats) m.stencilWrite = on;
+  copyGroup.visible = !on;
+  glassA.visible = glassB.visible = !on;
+  backPanels.forEach(b => (b.visible = on));
+}
+
+const controls = new OrbitControls(camera, dom);   // （拖曳事件於下方先註冊，見 pointerdown）
+function setTheta(t) {
+  state.thetaDeg = t; TH = deg(t);
+  const c2 = Math.cos(2 * TH), s2 = Math.sin(2 * TH);
+  RB.set(c2, 0, s2, 0,  0, 1, 0, 0,  s2, 0, -c2, 0,  0, 0, 0, 1);
+  frameB.rotation.y = -TH;
+  glassA.matrix.copy(mirrorLocal('A')); glassB.matrix.copy(mirrorLocal('B'));
+  glassA.matrixWorldNeedsUpdate = glassB.matrixWorldNeedsUpdate = true;
+  labA.position.set(R * 0.82, H + 0.28, 0);
+  labB.position.set(R * 0.82 * Math.cos(TH), H + 0.28, R * 0.82 * Math.sin(TH));
+  controls.minAzimuthAngle = deg(90 - t + 3);   // 相機限制在兩鏡之間（鏡前）
+  controls.maxAzimuthAngle = deg(87);
+  rebuildDeadZone();
+  document.getElementById('theta').value = t;
+  document.getElementById('thVal').textContent = t + '°';
+  document.querySelectorAll('#thBtns button').forEach(b => b.classList.toggle('on', +b.dataset.t === t));
+  refresh();
+}
+
+// ================= 互動 =================
+const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+let drag = null, downXY = null;
+function setNDC(e) {
+  const r = dom.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+}
+function pick(e) {
+  setNDC(e);
+  const hp = raycaster.intersectObject(fig.person, true);
+  const he = eyeGroup.visible ? raycaster.intersectObject(eyeGroup, true) : [];
+  let best = null;
+  if (hp.length) best = { t: 'person', d: hp[0].distance };
+  if (he.length && (!best || he[0].distance < best.d)) best = { t: 'eye', d: he[0].distance };
+  return best;
+}
+function pickImage(e) {   // 以像的胸口投影位置判斷是否點到
+  const r = dom.getBoundingClientRect(); let best = -1, bd = 40;
+  images.forEach((img, i) => {
+    const q = P.clone().setY(CHEST_Y).applyMatrix4(img.M).project(camera);
+    if (q.z > 1) return;
+    const sx = (q.x + 1) / 2 * r.width + r.left, sy = (1 - q.y) / 2 * r.height + r.top;
+    const d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+// 須在 OrbitControls 的事件之前執行，才能在拖曳物體時先關閉視角旋轉
+dom.addEventListener('pointerdown', e => {
+  downXY = [e.clientX, e.clientY];
+  const p = pick(e); if (!p) return;
+  const obj = p.t === 'person' ? P : E;
+  const plane = new THREE.Plane(new V3(0, 1, 0), -obj.y); const hit = new V3();
+  if (!raycaster.ray.intersectPlane(plane, hit)) return;
+  drag = { t: p.t, plane, off: obj.clone().sub(hit) };
+  controls.enabled = false; dom.setPointerCapture(e.pointerId); dom.style.cursor = 'grabbing';
+}, true);
+dom.addEventListener('pointermove', e => {
+  if (drag) {
+    setNDC(e); const hit = new V3();
+    if (raycaster.ray.intersectPlane(drag.plane, hit)) {
+      const np = hit.add(drag.off); const o = drag.t === 'person' ? state.person : state.eye;
+      clampWedge(np, o.margin); setFromPos(o, np); refresh();
+    }
+    return;
+  }
+  if (e.pointerType === 'mouse' && e.buttons === 0) dom.style.cursor = pick(e) ? 'grab' : (pickImage(e) >= 0 ? 'pointer' : '');
+});
+function endPointer(e) {
+  if (drag) {
+    drag = null; controls.enabled = true; dom.style.cursor = '';
+    try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
+    downXY = null; return;
+  }
+  if (downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) < 6) {
+    const i = pickImage(e); if (i >= 0) setRay(images[i].name);
+  }
+  downXY = null;
+}
+dom.addEventListener('pointerup', endPointer);
+dom.addEventListener('pointercancel', endPointer);
+
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.minPolarAngle = 0;
+controls.maxPolarAngle = deg(88);
+controls.minDistance = 1.2;
+controls.maxDistance = 24;
+
+// ================= 視角 =================
+const fitK = () => THREE.MathUtils.clamp(1.1 / (window.innerWidth / window.innerHeight), 1, 2.3);  // 直式螢幕自動拉遠
+let tween = null;
+function viewPose(v) {
+  const c = TH / 2, k = fitK();
+  if (v === 'obl') return { pos: new V3(6.5 * k * Math.cos(c), 5.3 * k, 6.5 * k * Math.sin(c)), tgt: new V3(0, 0.3, 0) };
+  if (v === 'top') return { pos: new V3(0.01 * Math.cos(c), 9 * k, 0.01 * Math.sin(c)), tgt: new V3(0, 0, 0) };
+  return { pos: E.clone(), tgt: new V3(0, 0.35, 0) };
+}
+function goView(v, instant = false) {
+  const { pos, tgt } = viewPose(v);
+  setOcclusion(v !== 'top');
+  if (instant) { camera.position.copy(pos); controls.target.copy(tgt); controls.update(); }
+  else tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt, start: performance.now(), dur: 900 };
+  document.querySelectorAll('#viewBtns button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+
+// ================= 面板事件 =================
+function setRay(r) { state.ray = r; updateRayButtons(); buildRays(); }
+document.querySelectorAll('#viewBtns button').forEach(b => b.addEventListener('click', () => goView(b.dataset.v)));
+document.getElementById('theta').addEventListener('input', e => setTheta(+e.target.value));
+document.querySelectorAll('#thBtns button').forEach(b => b.addEventListener('click', () => setTheta(+b.dataset.t)));
+document.getElementById('bisect').addEventListener('click', () => { state.person.frac = 0.5; refresh(); });
+const bindCb = (id, key, fn) => document.getElementById(id).addEventListener('change', e => { state[key] = e.target.checked; fn && fn(); });
+bindCb('cbCon', 'construct', buildConstruction);
+bindCb('cbCir', 'circle', buildConstruction);
+bindCb('cbDead', 'dead', buildConstruction);
+bindCb('cbLab', 'labels', () => (labelGroup.visible = state.labels));
+bindCb('cbPho', 'photon');
+document.getElementById('cbOcc').addEventListener('change', e => setOcclusion(e.target.checked));
+const yawEl = document.getElementById('yaw'), yawVal = document.getElementById('yawVal');
+yawEl.addEventListener('input', () => { state.yaw = deg(+yawEl.value); yawVal.textContent = yawEl.value + '°'; refresh(); });
+document.getElementById('reset').addEventListener('click', () => {
+  Object.assign(state.person, DEFAULT.person); Object.assign(state.eye, DEFAULT.eye);
+  state.yaw = deg(DEFAULT.yaw); yawEl.value = DEFAULT.yaw; yawVal.textContent = DEFAULT.yaw + '°';
+  for (const [id, key, v] of [['cbCon', 'construct', true], ['cbCir', 'circle', false], ['cbDead', 'dead', false], ['cbLab', 'labels', true], ['cbPho', 'photon', true]]) {
+    state[key] = v; document.getElementById(id).checked = v;
+  }
+  labelGroup.visible = true; state.ray = 'none';
+  setTheta(DEFAULT.theta); goView('obl');
+});
+const panel = document.getElementById('panel');
+document.getElementById('toggle').addEventListener('click', () => panel.classList.toggle('hide'));
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ================= 繪製：鏡中鏡（模板緩衝逐層） =================
+function setWorldMatrix(M) { worldGroup.matrix.copy(M); worldGroup.matrixWorldNeedsUpdate = true; }
+const _n = new V3();
+function renderChain(first) {
+  const D = Math.min(8, Math.ceil(180 / state.thetaDeg) + 1);
+  const M = new THREE.Matrix4(); let clip = null;
+  for (let k = 1; k <= D; k++) {
+    const m = k % 2 === 1 ? first : other(first);
+    // 1. 鏡面入口：上一層模板值 k−1 → k
+    portalMesh.matrix.multiplyMatrices(M, mirrorLocal(m)); portalMesh.matrixWorldNeedsUpdate = true;
+    renderer.clippingPlanes = clip ? [clip] : [];
+    portalMat.stencilRef = k - 1; renderer.render(portalScene, camera);
+    // 2. 入口範圍內深度重設為最遠、顏色清成背景
+    renderer.clippingPlanes = [];
+    resetMat.stencilRef = k; renderer.render(resetScene, camera);
+    // 3. 畫第 k 層鏡中世界，切掉入口前方（相機側）的部分
+    _n.copy(frontN(m)).applyMatrix3(_m3.setFromMatrix4(M)).negate();
+    clip = new THREE.Plane(_n.clone(), 0);
+    M.multiply(refl(m));
+    setWorldMatrix(M); setWorldStencil(k);
+    renderer.clippingPlanes = [clip]; renderer.render(worldScene, camera);
+    // 4. 每反射一次變暗一些（反射率約 90%）
+    renderer.clippingPlanes = [];
+    tintMesh.matrix.copy(portalMesh.matrix); tintMesh.matrixWorldNeedsUpdate = true;
+    tintMat.stencilRef = k; tintMat.opacity = 1 - Math.pow(0.9, k);
+    renderer.render(tintScene, camera);
+  }
+}
+function renderFrame() {
+  renderer.clear(true, true, true);
+  renderer.clippingPlanes = [];
+  setWorldMatrix(new THREE.Matrix4()); setWorldStencil(0);
+  renderer.render(worldScene, camera);
+  if (state.occlusion) {
+    renderChain('A');
+    renderer.render(markScene, camera);
+    renderChain('B');
+  }
+  renderer.clippingPlanes = [];
+  setWorldMatrix(new THREE.Matrix4()); setWorldStencil(0); worldGroup.updateMatrixWorld(true);
+  renderer.render(overlayScene, camera);
+}
+
+// ================= 動畫迴圈 =================
+const clock = new THREE.Clock();
+const PHOTON_SPEED = 1.6;
+function animate() {
+  requestAnimationFrame(animate);
+  const time = clock.getElapsedTime();
+  if (tween) {
+    const u = Math.min(1, (performance.now() - tween.start) / tween.dur), k = 1 - Math.pow(1 - u, 3);
+    camera.position.lerpVectors(tween.p0, tween.p1, k);
+    controls.target.lerpVectors(tween.t0, tween.t1, k);
+    if (u >= 1) tween = null;
+  }
+  controls.update();
+  eyeGroup.visible = camera.position.distanceTo(E) > 0.35;
+  labEye.visible = eyeGroup.visible;
+  for (const ph of photons) {
+    ph.mesh.visible = state.photon;
+    if (!state.photon || ph.total <= 0) continue;
+    const dur = ph.total / PHOTON_SPEED, cyc = dur + 0.5;
+    const dist = Math.min((time + ph.offset) % cyc, dur) * PHOTON_SPEED;
+    let acc = 0;
+    for (let s = 0; s < ph.lens.length; s++) {
+      if (dist <= acc + ph.lens[s] || s === ph.lens.length - 1) {
+        ph.mesh.position.lerpVectors(ph.pts[s], ph.pts[s + 1], Math.min(1, (dist - acc) / ph.lens[s]));
+        break;
+      }
+      acc += ph.lens[s];
+    }
+  }
+  renderFrame();
+}
+
+if (window.innerWidth <= 760) panel.classList.add('hide');
+setTheta(DEFAULT.theta);
+goView('obl', true);
+animate();
+</script>
+</body>
+</html>
