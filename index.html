@@ -383,6 +383,16 @@
       padding-top:12px;
     }
 
+    /* 電腦版：人像左邊兩排、右邊一排 */
+    @media (min-width: 1101px) {
+      .hero { width: min(1680px, 100%); grid-template-columns: minmax(0, 2fr) minmax(290px, 1.05fr) minmax(0, 1fr); }
+      .left-stack, .right-stack { display: grid; grid-auto-rows: 1fr; align-self: stretch; gap: 18px; }
+      .left-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .teacher-zone { min-height: 520px; }
+      .teacher-zone::before { width: min(100%, 420px); height: auto; aspect-ratio: 1; }
+      .card { align-content: center; }
+    }
+
     @media (max-width: 1100px) {
       .hero { grid-template-columns: 1fr 1fr; grid-template-rows:auto auto auto auto; min-height: auto; padding: 30px 0; }
       .title-block { grid-column:1/3; grid-row:1; }
@@ -457,6 +467,10 @@
           <div class="icon-box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3v8a7 7 0 0 0 14 0V3h-4.5v8a2.5 2.5 0 0 1-5 0V3z" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 7h4.5M14.5 7H19" stroke-width="1.3"/><path d="M12 17.6l-1.3 2h2.6l-1.3 2" stroke-width="1.2"/></svg></div>
           <div class="card-copy"><div class="code">05 / ELECTROMAGNETISM</div><h2>電磁學</h2><p>電場、磁場、電流與電磁感應現象模擬。</p><div class="enter">OPEN SIMULATION →</div></div>
         </a>
+        <a href="modern.html" class="card card-modern">
+          <div class="icon-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.1" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="9" ry="3.5" stroke-width="1.25"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)" stroke-width="1.25"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)" stroke-width="1.25"/></svg></div>
+          <div class="card-copy"><div class="code">06 / MODERN</div><h2>近代物理</h2><p>量子論、波粒二象性與原子模型。</p><div class="enter">OPEN SIMULATION →</div></div>
+        </a>
       </div>
 
       <div class="teacher-zone">
@@ -465,10 +479,6 @@
       </div>
 
       <div class="right-stack">
-        <a href="modern.html" class="card card-modern">
-          <div class="icon-box"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.1" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="9" ry="3.5" stroke-width="1.25"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)" stroke-width="1.25"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)" stroke-width="1.25"/></svg></div>
-          <div class="card-copy"><div class="code">06 / MODERN</div><h2>近代物理</h2><p>量子論、波粒二象性與原子模型。</p><div class="enter">OPEN SIMULATION →</div></div>
-        </a>
         <a href="tools.html" class="card card-tools">
           <div class="icon-box"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="2" stroke-width="1.5"/><path d="M8 9h8M8 13h5M8 16h3" stroke-width="1.35"/></svg></div>
           <div class="card-copy"><div class="code">07 / TOOLS</div><h2>小工具</h2><p>計時器、計算機與課堂教學輔助工具。</p><div class="enter">OPEN TOOLS →</div></div>
