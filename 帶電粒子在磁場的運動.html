@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帶電粒子在均勻磁場中的運動</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #e8e8e8;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
+  #app { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+  #view { position: relative; flex: 1; min-width: 0; background: #000; }
+  #view canvas { display: block; }
+  #labels { position: absolute; top: 0; left: 0; pointer-events: none; }
+  #panel { width: 400px; flex-shrink: 0; overflow-y: auto; background: #0a0a0e;
+    border-left: 1px solid #222; padding: 16px 18px 12px; }
+  h1 { font-size: 20px; margin: 0 0 14px; color: #fff; letter-spacing: 1px; }
+  .sec { margin-bottom: 14px; }
+  .sec-title { font-size: 13px; color: #8a8fa0; margin-bottom: 6px; }
+  .btn { background: #1a1c24; color: #ddd; border: 1px solid #333; border-radius: 6px;
+    padding: 6px 10px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .btn:hover { border-color: #666; }
+  .btn:disabled { opacity: 0.4; cursor: default; border-color: #333; }
+  .btn.on { background: #2b4a7a; border-color: #5b8fd8; color: #fff; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .slider { margin-bottom: 12px; }
+  .slider .lab { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
+  .slider .val { color: #ffd84a; font-family: "Times New Roman", serif; font-size: 17px; }
+  input[type=range] { width: 100%; accent-color: #4f8bff; }
+  .quick { display: flex; gap: 4px; margin-top: 5px; }
+  .quick .btn { padding: 3px 0; font-size: 13px; flex: 1; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; margin-right: 14px; cursor: pointer; }
+  .card { background: #111319; border: 1px solid #262a35; border-radius: 8px; padding: 10px 12px; }
+  .f { font-size: 15px; line-height: 1.4; margin: 6px 0 10px; }
+  .f .name { color: #9fd0ff; display: block; font-size: 14px; }
+  .m { font-family: "Times New Roman", serif; font-size: 18px; }
+  .m b { color: #ffd84a; font-weight: normal; }
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+  .frac > span:first-child { border-bottom: 1px solid #ccc; padding: 0 3px; }
+  .frac > span { padding: 0 3px; }
+  .note { font-size: 14px; color: #c8c8c8; line-height: 1.6; }
+  .note .hl { color: #7ee0ff; }
+  .status { font-size: 14px; color: #aaa; margin-top: 4px; }
+  .status span { color: #fff; font-family: "Times New Roman", serif; font-size: 16px; }
+  footer { margin-top: 12px; font-size: 13px; color: #777; text-align: center; }
+  .overlay { position: absolute; display: flex; gap: 6px; flex-wrap: wrap; z-index: 5; }
+  #viewBtns { top: 10px; left: 10px; }
+  #playBtns { bottom: 10px; left: 10px; }
+  .overlay .btn { background: rgba(20,22,30,0.85); }
+  .lbl { font-family: "Times New Roman", "Microsoft JhengHei", serif; font-size: 19px; font-style: italic;
+    white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; }
+  .lbl sub { font-size: 12px; }
+  .lbl.cn { font-style: normal; font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; font-size: 16px; }
+  @media (max-width: 820px) {
+    #app { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+    #view { flex: none; height: 58vh; width: 100%; }
+    #panel { width: 100%; border-left: none; border-top: 1px solid #222; overflow: visible; }
+    .lbl { font-size: 16px; }
+    .lbl.cn { font-size: 13px; }
+    .overlay .btn { padding: 5px 8px; font-size: 13px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="viewBtns" class="overlay">
+      <button class="btn on" data-view="3d">立體</button>
+      <button class="btn" data-view="side">側視</button>
+      <button class="btn" data-view="top">俯視（沿 B）</button>
+    </div>
+    <div id="playBtns" class="overlay">
+      <button class="btn" id="btnLaunch">🚀 發射</button>
+      <button class="btn" id="btnPause" disabled>⏸ 暫停</button>
+      <button class="btn" id="btnTrack">停止追蹤</button>
+      <button class="btn" data-speed="0.25">×0.25</button>
+      <button class="btn" data-speed="0.5">×0.5</button>
+      <button class="btn on" data-speed="1">×1</button>
+      <button class="btn" data-speed="2">×2</button>
+    </div>
+  </div>
+  <aside id="panel">
+    <h1>帶電粒子在均勻磁場中的運動</h1>
+
+    <div class="sec">
+      <div class="sec-title">電荷</div>
+      <div class="row">
+        <button class="btn on" id="qPos">⊕ 正電荷</button>
+        <button class="btn" id="qNeg">⊖ 負電荷</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="slider">
+        <div class="lab"><span>初速 <i>v</i><sub>0</sub></span><span class="val" id="vV">3.0</span></div>
+        <input type="range" id="sV" min="1" max="5" step="0.1" value="3">
+      </div>
+      <div class="slider">
+        <div class="lab"><span>夾角 <i>θ</i>（<i>v</i><sub>0</sub> 與 <i>B</i>）</span><span class="val" id="vT">60°</span></div>
+        <input type="range" id="sT" min="0" max="180" step="1" value="60">
+        <div class="quick">
+          <button class="btn" data-th="0">0°</button>
+          <button class="btn" data-th="45">45°</button>
+          <button class="btn" data-th="90">90°</button>
+          <button class="btn" data-th="135">135°</button>
+          <button class="btn" data-th="180">180°</button>
+        </div>
+      </div>
+      <div class="slider">
+        <div class="lab"><span>磁場強度 <i>B</i></span><span class="val" id="vB">1.0</span></div>
+        <input type="range" id="sB" min="0.5" max="3" step="0.1" value="1">
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">顯示</div>
+      <label class="chk"><input type="checkbox" id="cComp">速度分量</label>
+      <label class="chk"><input type="checkbox" id="cF">勞侖茲力 <i>F</i></label>
+      <label class="chk"><input type="checkbox" id="cProj">投影圓</label>
+      <label class="chk"><input type="checkbox" id="cRad">投影半徑 <i>r</i></label>
+    </div>
+
+    <div class="sec card">
+      <div class="f"><span class="name">速度分量</span>
+        <span class="m" id="fV"></span></div>
+      <div class="f"><span class="name">迴轉半徑（投影圓半徑）</span>
+        <span class="m"><i>r</i> = <span id="fR"></span></span></div>
+      <div class="f"><span class="name">迴轉週期</span>
+        <span class="m"><i>T</i> = <span id="fT"></span></span></div>
+      <div class="f" style="margin-bottom:4px"><span class="name">軌跡螺距</span>
+        <span class="m"><i>d</i> = <span id="fD"></span></span></div>
+      <div style="font-size:12px;color:#777;">教學單位：<i>m</i> = 1、|<i>q</i>| = 1</div>
+    </div>
+
+    <div class="sec note" id="note"></div>
+    <div class="status">經過時間 <i>t</i> = <span id="stT">0.00</span>　已轉圈數 = <span id="stN">0.00</span></div>
+
+    <footer>臺中二中 阿發老師 設計</footer>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// ================= 物理參數 =================
+const P = { v0: 3, thetaDeg: 60, B: 1, s: 1, m: 1, q: 1 };   // s = 電荷正負號
+let D = {};
+function derive() {
+  const th = P.thetaDeg * Math.PI / 180;
+  let sin = Math.sin(th), cos = Math.cos(th);
+  if (Math.abs(sin) < 1e-9) sin = 0;
+  if (Math.abs(cos) < 1e-9) cos = 0;
+  const vperp = P.v0 * sin, vpar = P.v0 * cos;
+  const w = P.q * P.B / P.m;                 // 角速率 |q|B/m
+  const r = P.m * vperp / (P.q * P.B);       // r = mv0 sinθ / (|q|B)
+  const T = 2 * Math.PI * P.m / (P.q * P.B); // T = 2πm / (|q|B)
+  const d = vpar * T;                        // d = v0 cosθ · T
+  const S = Math.max(1, r / 2.5);            // 視覺尺寸係數
+  D = { th, sin, cos, vperp, vpar, w, r, T, d, S };
+}
+// B 沿 +y；t=0 時粒子在原點，水平速度沿 +x
+// F = q v×B ⇒ 圓心在 z = s·r，位置解析解：
+function posAt(t, out) {
+  return out.set(D.r * Math.sin(D.w * t), D.vpar * t, P.s * D.r * (1 - Math.cos(D.w * t)));
+}
+function velAt(t, out) {
+  return out.set(D.vperp * Math.cos(D.w * t), D.vpar, P.s * D.vperp * Math.sin(D.w * t));
+}
+
+// ================= 場景 =================
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000);
+view.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.id = 'labels';
+view.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 20, 80);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 2000);
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const camLight = new THREE.DirectionalLight(0xffffff, 1.2);
+camLight.position.set(-0.6, 0.6, 1);
+camera.add(camLight);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.1;
+
+const RO = { disk: 1, cyl: 2, trail: 3, trailBack: 4, top: 20 };
+
+// ---------- 磁力線 ----------
+// 俯視時把攝影機附近（上方）的磁力線裁掉，避免箭頭擋住畫面
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e9);
+renderer.localClippingEnabled = true;
+let fieldGroup = null, fieldSpacing = 4, fieldG = 2;
+const FIELD_COLOR = 0x44dd77;   // 綠色系
+function buildField() {
+  if (fieldGroup) {
+    scene.remove(fieldGroup);
+    fieldGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  }
+  fieldGroup = new THREE.Group();
+  const S = D.S;
+  fieldG = Math.max(1.5, Math.max(D.r, 0.6) * 0.9);
+  fieldSpacing = 6 * S;
+  const half = 30 * fieldSpacing;
+  const N = 2, pts = [], cx = 0, cz = P.s * D.r;
+  // 棋盤式取一半格點 ⇒ 磁力線密度減半（範圍不變）
+  const keep = (i, j) => ((i + j) & 1) === 0;
+  for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) {
+    if (!keep(i, j)) continue;
+    const x = cx + i * fieldG, z = cz + j * fieldG;
+    pts.push(x, -half, z, x, half, z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  fieldGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: FIELD_COLOR, clippingPlanes: [clipPlane] })));
+  const nPer = 61, lines = Math.ceil((2 * N + 1) ** 2 / 2);
+  const coneGeo = new THREE.ConeGeometry(0.06 * S + 0.02, 0.26 * S + 0.06, 12);
+  const inst = new THREE.InstancedMesh(coneGeo, new THREE.MeshBasicMaterial({ color: FIELD_COLOR, clippingPlanes: [clipPlane] }), lines * nPer);
+  const mtx = new THREE.Matrix4(); let k = 0;
+  for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) for (let n = 0; n < nPer; n++) {
+    if (!keep(i, j)) continue;
+    mtx.makeTranslation(cx + i * fieldG, -half + n * (2 * half / (nPer - 1)), cz + j * fieldG);
+    inst.setMatrixAt(k++, mtx);
+  }
+  fieldGroup.add(inst);
+  scene.add(fieldGroup);
+}
+
+// ---------- 圓柱、投影圓 ----------
+const cyl = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 1, 96, 1, true),
+  new THREE.MeshPhongMaterial({ color: 0x2a9ad0, emissive: 0x08304a, transparent: true, opacity: 0.22,
+    depthWrite: true, side: THREE.FrontSide, shininess: 50 }));
+cyl.renderOrder = RO.cyl;
+scene.add(cyl);
+
+function diskTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(250,245,160,0.75)');
+  gr.addColorStop(0.55, 'rgba(225,240,150,0.6)');
+  gr.addColorStop(1, 'rgba(80,200,190,0.55)');
+  x.fillStyle = gr; x.beginPath(); x.arc(128, 128, 128, 0, Math.PI * 2); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const diskGeo = new THREE.CircleGeometry(1, 96); diskGeo.rotateX(-Math.PI / 2);
+const disk = new THREE.Mesh(diskGeo, new THREE.MeshBasicMaterial({ map: diskTexture(), transparent: true,
+  depthWrite: false, side: THREE.DoubleSide }));
+disk.renderOrder = RO.disk;
+scene.add(disk);
+
+// ---------- 軌跡 ----------
+const MAX = 12000;
+const tPos = new Float32Array(MAX * 3), tDist = new Float32Array(MAX);
+let tCount = 0;
+const trailGeo = new THREE.BufferGeometry();
+const posAttr = new THREE.BufferAttribute(tPos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
+const distAttr = new THREE.BufferAttribute(tDist, 1); distAttr.setUsage(THREE.DynamicDrawUsage);
+trailGeo.setAttribute('position', posAttr);
+trailGeo.setAttribute('lineDistance', distAttr);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 1 }));
+trail.renderOrder = RO.trail; trail.frustumCulled = false;
+const trailBackMat = new THREE.LineDashedMaterial({ color: 0xff7070, transparent: true, opacity: 0.5,
+  depthTest: false, dashSize: 0.15, gapSize: 0.12 });
+const trailBack = new THREE.Line(trailGeo, trailBackMat);
+trailBack.renderOrder = RO.trailBack; trailBack.frustumCulled = false;
+scene.add(trail, trailBack);
+
+function pushPoint(p) {
+  if (tCount >= MAX) {
+    const half = MAX >> 1;
+    tPos.copyWithin(0, (MAX - half) * 3); tDist.copyWithin(0, MAX - half); tCount = half;
+  }
+  const i = tCount;
+  tPos[i * 3] = p.x; tPos[i * 3 + 1] = p.y; tPos[i * 3 + 2] = p.z;
+  if (i === 0) tDist[0] = 0;
+  else {
+    const dx = p.x - tPos[i * 3 - 3], dy = p.y - tPos[i * 3 - 2], dz = p.z - tPos[i * 3 - 1];
+    tDist[i] = tDist[i - 1] + Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+  tCount++;
+}
+function commitTrail() {
+  posAttr.needsUpdate = true; distAttr.needsUpdate = true;
+  trailGeo.setDrawRange(0, tCount);
+}
+
+// ---------- 粒子 ----------
+function chargeTexture(sign) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = sign > 0 ? '#ffecec' : '#e6f1ff';
+  x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 9; x.strokeStyle = '#111'; x.stroke();
+  x.lineWidth = 11; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(34, 64); x.lineTo(94, 64);
+  if (sign > 0) { x.moveTo(64, 34); x.lineTo(64, 94); }
+  x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const texPos = chargeTexture(1), texNeg = chargeTexture(-1);
+const particle = new THREE.Sprite(new THREE.SpriteMaterial({ map: texPos, depthTest: false, transparent: true, fog: false }));
+particle.renderOrder = RO.top + 5;
+scene.add(particle);
+
+// ---------- 箭頭 ----------
+const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 12); shaftGeo.translate(0, 0.5, 0);
+const headGeo = new THREE.ConeGeometry(1, 1, 16); headGeo.translate(0, 0.5, 0);
+const Y = new THREE.Vector3(0, 1, 0);
+function mkArrow(color) {
+  const mat = new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, fog: false });
+  const g = new THREE.Group();
+  const s = new THREE.Mesh(shaftGeo, mat), h = new THREE.Mesh(headGeo, mat);
+  s.renderOrder = h.renderOrder = RO.top;
+  g.add(s, h); g.userData = { s, h };
+  scene.add(g); return g;
+}
+const _d = new THREE.Vector3();
+function setArrow(a, from, vec, widthScale = 1) {
+  const L = vec.length();
+  if (L < 1e-4) { a.visible = false; return; }
+  a.visible = true;
+  const S = D.S * widthScale;
+  const hl = Math.min(0.3 * S, L * 0.45), hw = Math.min(0.11 * S, hl * 0.45), sw = 0.032 * S;
+  a.position.copy(from);
+  a.quaternion.setFromUnitVectors(Y, _d.copy(vec).divideScalar(L));
+  a.userData.s.scale.set(sw, L - hl, sw);
+  a.userData.h.position.y = L - hl;
+  a.userData.h.scale.set(hw, hl, hw);
+}
+const arV0 = mkArrow(0xffee33), arPar = mkArrow(0xfff3a0), arPerp = mkArrow(0xfff3a0);
+const arR = mkArrow(0x3d7bff), arF = mkArrow(0xff8a2a);
+const arD1 = mkArrow(0xffffff), arD2 = mkArrow(0xffffff);
+
+function mkLine(nPts, mat) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nPts * 3), 3));
+  const l = new THREE.Line(g, mat); l.renderOrder = RO.top; l.frustumCulled = false; scene.add(l); return l;
+}
+function setLine(l, pts) {
+  const a = l.geometry.attributes.position;
+  pts.forEach((p, i) => a.setXYZ(i, p.x, p.y, p.z));
+  a.needsUpdate = true;
+  if (l.material.isLineDashedMaterial) l.computeLineDistances();
+}
+const dotMat = new THREE.LineDashedMaterial({ color: 0xfff3a0, dashSize: 0.06, gapSize: 0.05, depthTest: false, transparent: true, fog: false });
+const dot1 = mkLine(2, dotMat), dot2 = mkLine(2, dotMat);
+const ARC_N = 40;
+const arcLine = mkLine(ARC_N + 1, new THREE.LineBasicMaterial({ color: 0x8fd8ff, depthTest: false, transparent: true, fog: false }));
+const tickMat = new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, fog: false });
+const tick1 = mkLine(2, tickMat), tick2 = mkLine(2, tickMat);
+
+// ---------- 文字標籤 ----------
+function mkLabel(html, color, cn = false) {
+  const el = document.createElement('div');
+  el.className = 'lbl' + (cn ? ' cn' : ''); el.style.color = color; el.innerHTML = html;
+  const o = new CSS2DObject(el); scene.add(o); return o;
+}
+const lbV0 = mkLabel('v<sub>0</sub>', '#ffee33');
+const lbPar = mkLabel('v<sub>0</sub> cosθ', '#fff3a0');
+const lbPerp = mkLabel('v<sub>0</sub> sinθ', '#fff3a0');
+const lbTh = mkLabel('θ', '#8fd8ff');
+const lbR = mkLabel('r', '#6e9dff');
+const lbF = mkLabel('F', '#ff9a40');
+const lbD = mkLabel('螺距 <i>d</i>', '#ffffff', true);
+const lbProj = mkLabel('投影圓', '#e8f0a0', true);
+const lbB = mkLabel('磁場 <i>B</i>', '#7dffa0', true);
+
+// ================= 狀態 =================
+let t = 0, running = false, launched = false, tracking = true, speed = 1, viewMode = '3d';
+const showComp = () => document.getElementById('cComp').checked;
+const showF = () => document.getElementById('cF').checked;
+const showProj = () => document.getElementById('cProj').checked;
+const showRad = () => document.getElementById('cRad').checked;
+const VIEW_DIR = {
+  '3d': new THREE.Vector3(0.75, 0.42, 1).normalize(),
+  'side': new THREE.Vector3(0, 0.04, 1).normalize(),
+  'top': new THREE.Vector3(0, 1, 0.0005).normalize()
+};
+function fitCamera(dir) {
+  const dist = 6 + 2.6 * D.r + 0.9 * Math.min(Math.abs(D.d), 25);
+  const dirV = dir ? dir.clone() : camera.position.clone().sub(controls.target).normalize();
+  controls.target.set(0, posAt(t, new THREE.Vector3()).y, P.s * D.r);
+  camera.position.copy(controls.target).addScaledVector(dirV, dist);
+  controls.update();
+}
+
+// 回到起點等待發射（清除軌跡）
+function toStart() {
+  t = 0; tCount = 0;
+  pushPoint(posAt(0, new THREE.Vector3()));
+  commitTrail();
+  running = false; launched = false;
+  updPauseBtn();
+}
+function resetSim(keepDir = true) {
+  derive();
+  toStart();
+  trailBackMat.dashSize = 0.15 * D.S; trailBackMat.gapSize = 0.12 * D.S;
+  dotMat.dashSize = 0.06 * D.S; dotMat.gapSize = 0.05 * D.S;
+  particle.material.map = P.s > 0 ? texPos : texNeg; particle.material.needsUpdate = true;
+  particle.scale.setScalar(0.42 * D.S);
+  buildField();
+  updFormula();
+  fitCamera(keepDir ? null : VIEW_DIR[viewMode]);
+}
+
+// ================= 每幀更新視覺 =================
+const pP = new THREE.Vector3(), vv = new THREE.Vector3(), h = new THREE.Vector3(), axisP = new THREE.Vector3();
+const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), tmp = new THREE.Vector3();
+const camH = new THREE.Vector3();
+
+function updateVisuals() {
+  const S = D.S;
+  posAt(t, pP); velAt(t, vv);
+  const wt = D.w * t;
+  h.set(Math.cos(wt), 0, P.s * Math.sin(wt));          // 垂直分量方向
+  axisP.set(0, pP.y, P.s * D.r);                        // 軸心（與粒子同高）
+  particle.position.copy(pP);
+
+  const hasCircle = D.r > 0.01;
+  // 圓柱（上下延伸，遠處由霧淡出，不畫端面）
+  cyl.visible = hasCircle;
+  disk.visible = lbProj.visible = hasCircle && showProj();
+  if (hasCircle) {
+    const L = 60 * fieldSpacing;
+    cyl.scale.set(D.r * 0.985, L, D.r * 0.985);
+    cyl.position.set(0, pP.y, P.s * D.r);
+    disk.scale.setScalar(D.r); disk.position.copy(axisP);
+    lbProj.position.copy(axisP).addScaledVector(tmp.copy(axisP).sub(pP), 0.55).add(vA.set(0, -0.3 * S, 0));
+  }
+
+  // 半徑箭頭：軸心 → 粒子
+  if (hasCircle && showRad()) {
+    setArrow(arR, axisP, tmp.copy(pP).sub(axisP), 0.9);
+    lbR.visible = true;
+    lbR.position.copy(axisP).lerp(pP, 0.5).add(tmp.set(0, 0.28 * S, 0));
+  } else { arR.visible = false; lbR.visible = false; }
+
+  // 速度分量
+  const kv = 0.45 * S;
+  const comp = showComp();
+  vA.set(0, D.vpar * kv, 0);                 // v0cosθ
+  vB.copy(h).multiplyScalar(D.vperp * kv);   // v0sinθ
+  vC.copy(vA).add(vB);                       // v0
+  setArrow(arV0, pP, vC);
+  lbV0.visible = arV0.visible;
+  lbV0.position.copy(pP).add(vC).addScaledVector(tmp.copy(vC).normalize(), 0.3 * S);
+  if (comp) {
+    setArrow(arPar, pP, vA, 0.75); setArrow(arPerp, pP, vB, 0.75);
+    const tipA = pP.clone().add(vA), tipB = pP.clone().add(vB), tipC = pP.clone().add(vC);
+    dot1.visible = arPar.visible && arPerp.visible; dot2.visible = dot1.visible;
+    if (dot1.visible) { setLine(dot1, [tipA, tipC]); setLine(dot2, [tipB, tipC]); }
+    lbPar.visible = arPar.visible;
+    lbPar.position.copy(tipA).addScaledVector(h, -0.55 * S);
+    lbPerp.visible = arPerp.visible;
+    lbPerp.position.copy(tipB).add(tmp.set(0, (D.vpar >= 0 ? -0.3 : 0.3) * S, 0));
+    // θ 角弧（從 B 方向轉到 v0）
+    const show = D.th > 0.01 && P.v0 > 0;
+    arcLine.visible = lbTh.visible = show;
+    if (show) {
+      const rho = Math.min(0.45 * S, 0.4 * vC.length());
+      const pts = [];
+      for (let i = 0; i <= ARC_N; i++) {
+        const ph = D.th * i / ARC_N;
+        pts.push(pP.clone().addScaledVector(Y, rho * Math.cos(ph)).addScaledVector(h, rho * Math.sin(ph)));
+      }
+      setLine(arcLine, pts);
+      const ph = D.th / 2, rr = rho + 0.22 * S;
+      lbTh.position.copy(pP).addScaledVector(Y, rr * Math.cos(ph)).addScaledVector(h, rr * Math.sin(ph));
+    }
+  } else {
+    arPar.visible = arPerp.visible = dot1.visible = dot2.visible = arcLine.visible = false;
+    lbPar.visible = lbPerp.visible = lbTh.visible = false;
+  }
+
+  // 勞侖茲力 F = q v × B（B 沿 +y）
+  if (showF() && hasCircle) {
+    const qB = P.s * P.q * P.B;
+    tmp.set(-vv.z * qB, 0, vv.x * qB).multiplyScalar(0.2 * S);
+    setArrow(arF, pP, tmp);
+    lbF.visible = arF.visible;
+    lbF.position.copy(pP).add(tmp).addScaledVector(tmp.clone().normalize(), 0.25 * S).add(vA.set(0, 0.15 * S, 0));
+  } else { arF.visible = false; lbF.visible = false; }
+
+  // 螺距標示：放在圓柱的右側輪廓（隨視角調整）
+  camH.copy(camera.position).sub(axisP); camH.y = 0;
+  const nearTop = camH.length() < 0.25 * camera.position.distanceTo(axisP);
+  const showD = hasCircle && Math.abs(D.d) > 0.05 && !nearTop;
+  arD1.visible = arD2.visible = tick1.visible = tick2.visible = lbD.visible = showD;
+  if (showD) {
+    camH.normalize();
+    camH.set(camH.z, 0, -camH.x);   // 改放在畫面右側輪廓
+    // 粒子相對軸心方向 u = (sin ωt, -s cos ωt)，求 u = camH 的相位 φ0
+    let phi0 = Math.atan2(camH.x, -P.s * camH.z);
+    if (phi0 < 0) phi0 += Math.PI * 2;
+    let k = Math.floor((wt - phi0) / (Math.PI * 2)); if (k < 0) k = 0;
+    const y1 = D.vpar * (phi0 + Math.PI * 2 * k) / D.w, y2 = y1 + D.d;
+    const base = new THREE.Vector3(0, 0, P.s * D.r).addScaledVector(camH, D.r);
+    const out1 = base.clone().addScaledVector(camH, 0.9 * S);
+    setLine(tick1, [base.clone().setY(y1), out1.clone().setY(y1)]);
+    setLine(tick2, [base.clone().setY(y2), out1.clone().setY(y2)]);
+    const mid = base.clone().addScaledVector(camH, 0.6 * S).setY((y1 + y2) / 2);
+    setArrow(arD1, mid, tmp.set(0, y1 - mid.y, 0), 0.7);
+    setArrow(arD2, mid, tmp.set(0, y2 - mid.y, 0), 0.7);
+    lbD.position.copy(mid).addScaledVector(camH, 0.55 * S);
+  }
+
+  // 磁場標籤
+  lbB.position.set(-3 * fieldG, pP.y + fieldSpacing * 0.6, P.s * D.r);
+  if (fieldGroup) fieldGroup.position.y = Math.round(pP.y / fieldSpacing) * fieldSpacing;
+}
+
+// ================= 公式面板 =================
+const $ = id => document.getElementById(id);
+const fmt = (x, n = 2) => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(n);
+const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+function updFormula() {
+  const th = P.thetaDeg, v = P.v0.toFixed(1), B = P.B.toFixed(1);
+  $('fV').innerHTML = `<i>v</i><sub>∥</sub> = <i>v</i><sub>0</sub>cos<i>θ</i> = <b>${fmt(D.vpar)}</b>
+    <i>v</i><sub>⊥</sub> = <i>v</i><sub>0</sub>sin<i>θ</i> = <b>${fmt(D.vperp)}</b>`;
+  $('fR').innerHTML = `${frac('<i>m v</i><sub>0</sub> sin<i>θ</i>', '|<i>q</i>|<i>B</i>')} = ${frac(`1 × ${v} × sin${th}°`, `1 × ${B}`)} = <b>${fmt(D.r)}</b>`;
+  $('fT').innerHTML = `${frac('2π<i>m</i>', '|<i>q</i>|<i>B</i>')} = ${frac('2π × 1', `1 × ${B}`)} = <b>${fmt(D.T)}</b>`;
+  $('fD').innerHTML = `<i>v</i><sub>0</sub>cos<i>θ</i> · <i>T</i> = ${v} × cos${th}° × ${fmt(D.T)} = <b>${fmt(D.d)}</b>`;
+  let s = '';
+  if (D.r === 0) s = `<span class="hl">θ = ${th}°：速度與磁場平行，磁力為零 ⇒ 等速直線運動</span>`;
+  else if (D.d === 0) s = `<span class="hl">θ = 90°：速度與磁場垂直 ⇒ 等速圓周運動（螺距 d = 0）</span>`;
+  else {
+    s = `沿磁場方向：<span class="hl">等速度運動</span>；垂直磁場方向：<span class="hl">等速圓周運動</span> ⇒ 螺旋線運動`;
+    if (th > 90) s += `<br>θ &gt; 90°：粒子沿磁場的<span class="hl">反方向</span>前進（d &lt; 0）`;
+  }
+  if (D.r > 0) s += `<br>由磁場 B 的箭頭端往下俯視：${P.s > 0 ? '正' : '負'}電荷<span class="hl">${P.s > 0 ? '順' : '逆'}時針</span>旋轉`;
+  $('note').innerHTML = s;
+}
+
+// ================= UI =================
+const sV = $('sV'), sT = $('sT'), sB = $('sB');
+function readSliders() {
+  P.v0 = +sV.value; P.thetaDeg = +sT.value; P.B = +sB.value;
+  $('vV').textContent = P.v0.toFixed(1); $('vT').textContent = P.thetaDeg + '°'; $('vB').textContent = P.B.toFixed(1);
+  resetSim();
+}
+[sV, sT, sB].forEach(s => s.addEventListener('input', readSliders));
+document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => { sT.value = b.dataset.th; readSliders(); }));
+function setCharge(s) {
+  P.s = s; $('qPos').classList.toggle('on', s > 0); $('qNeg').classList.toggle('on', s < 0); resetSim();
+}
+$('qPos').onclick = () => setCharge(1);
+$('qNeg').onclick = () => setCharge(-1);
+function updPauseBtn() {
+  const b = $('btnPause');
+  b.disabled = !launched;
+  b.textContent = (!launched || running) ? '⏸ 暫停' : '▶ 繼續';
+}
+$('btnLaunch').onclick = () => { toStart(); launched = true; running = true; updPauseBtn(); };
+$('btnPause').onclick = () => { if (!launched) return; running = !running; updPauseBtn(); };
+$('btnTrack').onclick = () => {
+  tracking = !tracking;
+  $('btnTrack').textContent = tracking ? '停止追蹤' : '恢復追蹤';
+  $('btnTrack').classList.toggle('on', !tracking);
+};
+document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  viewMode = b.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
+  fitCamera(VIEW_DIR[viewMode]);
+}));
+
+function resize() {
+  const w = view.clientWidth, hh = view.clientHeight;
+  renderer.setSize(w, hh); labelRenderer.setSize(w, hh);
+  camera.aspect = w / hh; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+resize();
+
+// ================= 主迴圈 =================
+const clock = new THREE.Clock();
+const follow = new THREE.Vector3();
+function loop() {
+  requestAnimationFrame(loop);
+  const dtR = Math.min(clock.getDelta(), 0.05);
+  if (running) {
+    const dt = dtR * speed;
+    const n = Math.max(1, Math.ceil(D.w * dt / (Math.PI / 90)));   // 每步 ≤ 2°
+    for (let i = 0; i < n; i++) { t += dt / n; pushPoint(posAt(t, tmp)); }
+    commitTrail();
+  }
+  // 攝影機跟隨（跟隨軸心，與粒子同高）；停止追蹤時攝影機固定不動
+  follow.set(0, D.vpar * t, P.s * D.r);
+  if (tracking) {
+    tmp.copy(follow).sub(controls.target);
+    camera.position.add(tmp); controls.target.add(tmp);
+  }
+  controls.update();
+
+  updateVisuals();
+  const cd = camera.position.distanceTo(controls.target);
+  scene.fog.near = cd * 0.9; scene.fog.far = cd * 3;
+  clipPlane.constant = viewMode === 'top' ? controls.target.y + cd * 0.45 : 1e9;
+
+  $('stT').textContent = t.toFixed(2);
+  $('stN').textContent = D.r > 0 ? (t / D.T).toFixed(2) : '—';
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+derive();
+resetSim(false);
+loop();
+</script>
+</body>
+</html>
