@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>發電方式模擬</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#151a22; --ink:#e6edf3; --muted:#9aa4b2;
+    --line:#2b3340; --accent:#7c4dbb; --btn:#1f2630; --btnh:#2a3340;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;letter-spacing:1px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:var(--btn);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tab:disabled{opacity:.5;cursor:not-allowed}
+  main{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+  #viewWrap{position:relative;min-height:0;overflow:hidden}
+  #view{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #caption{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(21,26,34,.93);
+    border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.6;
+    box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  #caption b{color:#c4a5ff}
+  #viewHint{position:absolute;left:12px;top:10px;font-size:12px;color:var(--muted);background:rgba(21,26,34,.8);padding:3px 8px;border-radius:6px}
+  #floatPlay{position:absolute;left:12px;top:42px;z-index:5;font-size:15px;padding:6px 12px;opacity:.92}
+  #chain{position:absolute;left:12px;right:12px;top:84px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;pointer-events:none}
+  .ck{padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:rgba(21,26,34,.85);font-size:13px;color:#6b7280;transition:all .3s}
+  body:not(.tabW) .tW{display:none !important} body:not(.tabH) .tH{display:none !important} body:not(.tabT) .tT{display:none !important} body:not(.tabN) .tN{display:none !important}
+  .ck.on{color:#fff;border-color:#f2b600;box-shadow:0 0 8px rgba(242,182,0,.45)}
+  .ca{color:#4b5563;font-size:14px}
+  .ca.on{color:#f2b600}
+  aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px 12px 16px}
+  section{border-bottom:1px solid var(--line);padding:8px 0 10px}
+  section:last-child{border-bottom:none}
+  section h3{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:600}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  button.btn{border:1px solid var(--line);background:var(--btn);border-radius:7px;padding:6px 10px;font-size:14px;cursor:pointer;color:var(--ink)}
+  button.btn:hover{background:var(--btnh)}
+  button.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  label.chk{font-size:13px;display:inline-flex;align-items:center;gap:4px;margin-right:8px;cursor:pointer}
+  input[type=range]{flex:1}
+  canvas.c2d{width:100%;display:block;background:#0f141b;border:1px solid var(--line);border-radius:8px}
+  #status{font-size:13px;line-height:1.7}
+  #status span.v{font-weight:600}
+  .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:6px}
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:5px;background:var(--panel);border-top:1px solid var(--line)}
+  @media (max-width: 900px){
+    html,body{height:auto}
+    main{display:flex;flex-direction:column}
+    #viewWrap{height:62vh;flex:none}
+    aside{border-left:none;border-top:1px solid var(--line);overflow:visible}
+    #caption{font-size:13px;padding:7px 10px;bottom:8px;left:8px;right:8px}
+    #chain{top:56px}
+    #viewHint{display:none}
+    #floatPlay{top:10px}
+    .ck{font-size:11px;padding:3px 6px}
+    header h1{font-size:17px}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body class="tabW">
+<header>
+  <h1>發電方式模擬</h1>
+  <div class="tabs">
+    <button class="tab active" id="tabWind">① 風力發電</button>
+    <button class="tab" id="tabHydro">② 水力發電</button>
+    <button class="tab" id="tabThermal">③ 火力發電</button>
+    <button class="tab" id="tabNuclear">④ 核能發電</button>
+  </div>
+</header>
+
+<main>
+  <div id="viewWrap">
+    <canvas id="view"></canvas>
+    <div id="viewHint">拖曳旋轉視角．滾輪縮放　｜　<span id="hintTxt">機艙為透明，可看到內部的齒輪箱與發電機</span></div>
+    <button class="btn" id="floatPlay">⏸ 暫停</button>
+    <div id="chain">
+      <span class="ck" id="ck0">風的動能</span><span class="ca" id="ca0">➜</span>
+      <span class="ck" id="ck1">葉片轉動的動能</span><span class="ca" id="ca1">➜</span>
+      <span class="ck" id="ck2">齒輪箱增速</span><span class="ca" id="ca2">➜</span>
+      <span class="ck" id="ck3">發電機（電磁感應）</span><span class="ca" id="ca3">➜</span>
+      <span class="ck" id="ck4">電能</span>
+    </div>
+    <div id="caption"></div>
+  </div>
+
+  <aside>
+    <section>
+      <h3>播放控制</h3>
+      <div class="row"><button class="btn" id="btnPlay">⏸ 暫停</button></div>
+    </section>
+
+    <section class="tH">
+      <h3>閘門開度（控制流量 Q）</h3>
+      <div class="row">
+        <input type="range" id="gate" min="0" max="100" step="1" value="60">
+        <span id="gateVal" style="font-size:14px;width:70px;text-align:right;font-weight:600"></span>
+      </div>
+      <h3 style="margin-top:10px">水位落差 h（水庫水面到下游水面）</h3>
+      <div class="row">
+        <input type="range" id="head" min="40" max="100" step="1" value="80">
+        <span id="headVal" style="font-size:14px;width:70px;text-align:right;font-weight:600"></span>
+      </div>
+      <div class="note">這裡模擬發電機單獨供電給燈泡：輸出功率越大，轉速越快。實際併入電網的大型機組轉速固定，由閘門調整輸出功率。</div>
+    </section>
+
+    <section class="tN">
+      <h3>控制棒插入深度</h3>
+      <div class="row">
+        <input type="range" id="rods" min="0" max="100" step="1" value="30">
+        <span id="rodsVal" style="font-size:14px;width:70px;text-align:right;font-weight:600"></span>
+      </div>
+      <div class="note">控制棒吸收中子：插得越深，連鎖反應越慢，產生的熱越少；完全插入時反應爐停機。沸水式反應爐的控制棒由爐心<b>下方</b>往上插入。</div>
+    </section>
+
+    <section class="tT">
+      <h3>燃料供給量</h3>
+      <div class="row">
+        <input type="range" id="fuel" min="0" max="100" step="1" value="70">
+        <span id="fuelVal" style="font-size:14px;width:70px;text-align:right;font-weight:600"></span>
+      </div>
+      <div class="note">燃料越多，鍋爐產生的蒸氣越多，汽輪機轉得越快。鍋爐加熱與冷卻需要時間，改變供給量後會慢慢反應。</div>
+    </section>
+
+    <section class="tW">
+      <h3>風速</h3>
+      <div class="row">
+        <input type="range" id="wind" min="0" max="30" step="0.5" value="8">
+        <span id="windVal" style="font-size:14px;width:70px;text-align:right;font-weight:600"></span>
+      </div>
+      <div class="note">啟動風速約 3.5 m/s、額定風速約 13 m/s、停機風速約 25 m/s（一般大型風機的典型值）。</div>
+    </section>
+
+    <section>
+      <h3>發電機構造</h3>
+      <div class="row">
+        <button class="btn on" id="genA">課本模型（轉動線圈）</button>
+        <button class="btn" id="genB">實際構造（轉動磁鐵）</button>
+      </div>
+      <div class="note" id="genNote"></div>
+    </section>
+
+    <section>
+      <h3>視角</h3>
+      <div class="row tW">
+        <button class="btn" id="camAll">整體</button>
+        <button class="btn" id="camNacelle">機艙內部</button>
+        <button class="btn" id="camFront">迎風面</button>
+      </div>
+      <div class="row tN">
+        <button class="btn" id="camNAll">整體</button>
+        <button class="btn" id="camNCore">反應爐</button>
+        <button class="btn" id="camNTurb">汽輪機與發電機</button>
+      </div>
+      <div class="row tT">
+        <button class="btn" id="camTAll">整體</button>
+        <button class="btn" id="camTTurb">汽輪機與發電機</button>
+        <button class="btn" id="camTBoil">鍋爐</button>
+      </div>
+      <div class="row tH">
+        <button class="btn" id="camHAll">整體</button>
+        <button class="btn" id="camHHouse">發電廠房</button>
+        <button class="btn" id="camHTop">水輪機特寫</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>顯示</h3>
+      <label class="chk"><input type="checkbox" id="showName" checked>名稱標示</label>
+      <label class="chk tW"><input type="checkbox" id="showWind" checked>風的流動</label>
+      <label class="chk tH"><input type="checkbox" id="showWater" checked>水的流動</label>
+      <label class="chk tT"><input type="checkbox" id="showSteam" checked>蒸氣與水的流動</label>
+      <label class="chk tN"><input type="checkbox" id="showSteamN" checked>蒸氣與水的流動</label>
+      <label class="chk tN"><input type="checkbox" id="showNeut" checked>中子與核分裂</label>
+    </section>
+
+    <section class="tN">
+      <h3>能量去向（核能電廠典型值）</h3>
+      <canvas class="c2d" id="nbar" width="660" height="300"></canvas>
+      <div class="note">核能電廠的熱效率約三分之一，與燃煤電廠相近；但沒有燃燒，不排放煙道廢氣，幾乎所有廢熱都由冷凝器的冷卻水帶走。後半段的蒸氣循環與火力發電完全相同。</div>
+    </section>
+
+    <section class="tT">
+      <h3>能量去向（燃煤電廠典型值）</h3>
+      <canvas class="c2d" id="tbar" width="660" height="300"></canvas>
+      <div class="note">燃料的化學能只有約三分之一變成電能。熱機不可能把熱全部變成功（熱力學第二定律），大部分廢熱在冷凝器被冷卻水帶走，另有一部分隨煙道廢氣排出。</div>
+    </section>
+
+    <section class="tH">
+      <h3>輸出功率 P = ηρgQh 對 落差 h</h3>
+      <canvas class="c2d" id="hcurve" width="660" height="330"></canvas>
+      <div class="note">流量 Q 固定時，功率與落差 h 成正比；落差固定時，功率與流量 Q 成正比。各線為不同閘門開度，亮綠色為目前開度。水力發電的整體效率 η 約 80～90%，是各種發電方式中最高的。</div>
+    </section>
+
+    <section class="tW">
+      <h3>功率曲線（輸出功率 對 風速）</h3>
+      <canvas class="c2d" id="pcurve" width="660" height="330"></canvas>
+      <div class="note">啟動風速到額定風速之間，風的功率與 v³ 成正比，輸出功率隨風速急遽增加；超過額定風速後，以調整葉片角度（變槳）維持額定功率。</div>
+    </section>
+
+    <section>
+      <h3>發電機的感應電動勢 ε（時間）</h3>
+      <canvas class="c2d" id="scope" width="660" height="260"></canvas>
+      <div class="note">轉得越快，ε 的振幅越大、變化越快（頻率越高）。<span class="tW">以額定轉速時的最大值為 1。</span><span class="tH">以最大功率時的最大值為 1。</span><span class="tT">以最大功率時的最大值為 1。</span><span class="tN">以最大功率時的最大值為 1。</span></div>
+    </section>
+
+    <section>
+      <h3>即時狀態</h3>
+      <div id="status"></div>
+    </section>
+  </aside>
+</main>
+<footer>臺中二中 阿發老師 設計</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DEG = Math.PI/180;
+const $ = id => document.getElementById(id);
+
+/* ================= 風機參數（典型值） ================= */
+const V_IN = 3.5, V_R = 13, V_OUT = 25;
+const OMEGA_R = 0.22;       // 額定時葉片轉速（轉/秒，動畫用）
+const GEAR = 3;             // 齒輪箱增速比（動畫示意；實際約 1:100）
+// 輸出功率（以額定功率為 1）
+function powerRel(v){
+  if(v < V_IN || v >= V_OUT) return 0;
+  if(v >= V_R) return 1;
+  return (v**3 - V_IN**3)/(V_R**3 - V_IN**3);
+}
+// 葉片轉速（轉/秒）：啟動後約與風速成正比，額定後維持定值
+function bladeSpeed(v){
+  if(v < V_IN || v >= V_OUT) return 0;
+  return OMEGA_R * Math.min(v, V_R)/V_R;
+}
+// 葉片變槳角：額定以下 0°，額定至停機逐漸增加，停機時順槳 85°
+function pitchTarget(v){
+  if(v >= V_OUT) return 85*DEG;
+  if(v <= V_R) return 0;
+  return 25*DEG*(v-V_R)/(V_OUT-V_R);
+}
+
+let TAB = 'W';   // W 風力、H 水力
+const S = { v: 8, playing: true, gen: 'A', phiB: 0, wB: 0, pitch: 0, thG: 0, t: 0 };
+const scopeBuf = [];
+
+/* ================= 場景 ================= */
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0e14);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(-5, 9, 8); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffffff, 0.5); dl2.position.set(6, -3, 6); scene.add(dl2);
+
+const CAMS = {
+  all:     {pos:[8.5, 3.6, 22.0], tgt:[0.3, -0.5, 0]},
+  nacelle: {pos:[3.9, 6.3, 10.8], tgt:[0.4, 2.8, 0]},
+  front:   {pos:[-15, 3.5, 6.5],  tgt:[-1.5, 1.5, 0]},
+};
+function setCam(k){ camera.position.set(...CAMS[k].pos); controls.target.set(...CAMS[k].tgt); controls.update(); }
+setCam('all');
+
+/* ---------- 工具 ---------- */
+const mat = (color, opt={}) => new THREE.MeshStandardMaterial({color, roughness:.45, metalness:.15, ...opt});
+const Yaxis = new THREE.Vector3(0,1,0);
+function seg(a, b, r, material){
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = new THREE.Vector3().subVectors(B,A); const L = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,12), material);
+  m.position.copy(A).addScaledVector(d,.5);
+  m.quaternion.setFromUnitVectors(Yaxis, d.normalize());
+  return m;
+}
+function joint(p, r, material){ const s = new THREE.Mesh(new THREE.SphereGeometry(r,12,10), material); s.position.set(...p); return s; }
+function polyline(group, pts, r, material){
+  for(let i=0;i<pts.length-1;i++) group.add(seg(pts[i],pts[i+1],r,material));
+  for(let i=1;i<pts.length-1;i++) group.add(joint(pts[i],r,material));
+}
+function makeLabel(text, color, size=0.55){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = 'bold italic 84px "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth = 10; g.strokeStyle='rgba(0,0,0,.85)'; g.strokeText(text,64,68);
+  g.fillStyle = color; g.fillText(text,64,68);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(size,size,1); sp.renderOrder = 10; return sp;
+}
+function makeName(text, h=0.4){
+  const c = document.createElement('canvas'); const fs = 56;
+  const g0 = c.getContext('2d'); g0.font = `bold ${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  c.width = Math.ceil(g0.measureText(text).width)+24; c.height = fs+24;
+  const g = c.getContext('2d');
+  g.font = `bold ${fs}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth = 9; g.strokeStyle='rgba(0,0,0,.9)'; g.strokeText(text, c.width/2, c.height/2+2);
+  g.fillStyle = '#e6edf3'; g.fillText(text, c.width/2, c.height/2+2);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(h*c.width/c.height, h, 1); sp.renderOrder = 11; return sp;
+}
+function gearGeom(r, n, depth){
+  const sh = new THREE.Shape(), tooth = 0.09, N = n*4;
+  for(let i=0;i<=N;i++){
+    const a = i/N*2*Math.PI, rr = (i%4===1 || i%4===2) ? r+tooth : r;
+    i===0 ? sh.moveTo(rr*Math.cos(a), rr*Math.sin(a)) : sh.lineTo(rr*Math.cos(a), rr*Math.sin(a));
+  }
+  const hole = new THREE.Path(); hole.absarc(0,0,r*0.25,0,2*Math.PI,true); sh.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled:false});
+  g.translate(0,0,-depth/2); g.rotateY(Math.PI/2);   // 齒輪面在 yz 平面，軸沿 x
+  return g;
+}
+
+/* ================= 幾何配置 =================
+   風由 −x 吹向 +x。葉片在 x = XH 的 yz 平面上繞 x 軸轉動。
+   低速軸（y = Y0）→ 大齒輪 → 小齒輪 → 高速軸（y = Y1）→ 發電機（軸沿 x）。 */
+const YG = -4.0;                 // 地面
+const Y0 = 2.2, Y1 = Y0 + 1.05;  // 低速軸、高速軸高度
+const XH = -3.4;                 // 輪轂位置
+const XGEAR = -1.3;              // 齒輪位置
+const XGEN = 0.9;                // 發電機中心 x
+const NAC = {x0:-2.9, x1:3.3, y0:0.95, y1:4.75, z:1.75};
+const XT = 0.6;                  // 塔架 x
+
+/* ---------- 地面、塔架 ---------- */
+{
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(14, 48), mat(0x1a2230,{roughness:.95}));
+  ground.rotation.x = -Math.PI/2; ground.position.y = YG; scene.add(ground);
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, NAC.y0-YG, 32), mat(0xd9dde3,{roughness:.5}));
+  tower.position.set(XT, (NAC.y0+YG)/2, 0); scene.add(tower);
+}
+
+/* ---------- 機艙（透明外殼） ---------- */
+{
+  const geo = new THREE.BoxGeometry(NAC.x1-NAC.x0, NAC.y1-NAC.y0, 2*NAC.z);
+  const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xcfd6e0, transparent:true, opacity:.1, depthWrite:false, side:THREE.DoubleSide}));
+  shell.position.set((NAC.x0+NAC.x1)/2, (NAC.y0+NAC.y1)/2, 0); scene.add(shell);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x8b95a5}));
+  edges.position.copy(shell.position); scene.add(edges);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(NAC.x1-NAC.x0, 0.08, 2*NAC.z), mat(0x4a525e));
+  floor.position.set((NAC.x0+NAC.x1)/2, NAC.y0+0.04, 0); scene.add(floor);
+}
+
+/* ---------- 葉片與輪轂（低速轉子） ---------- */
+const bladeRotor = new THREE.Group(); bladeRotor.position.set(XH, Y0, 0); scene.add(bladeRotor);
+const bladePitch = [];
+{
+  const white = mat(0xeef1f5,{roughness:.5});
+  const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 32), white);
+  spinner.rotation.z = Math.PI/2; spinner.position.x = -0.45; bladeRotor.add(spinner);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.5,32), white);
+  hub.rotation.z = Math.PI/2; hub.position.x = 0.2; bladeRotor.add(hub);
+  for(let k=0;k<3;k++){
+    const arm = new THREE.Group(); arm.rotation.x = k*120*DEG; bladeRotor.add(arm);
+    const pg = new THREE.Group(); pg.position.y = 0.35; arm.add(pg);   // 變槳：繞葉片長軸（局部 y）轉
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.12,0); sh.lineTo(0.30,0.15); sh.lineTo(0.18,3.4); sh.lineTo(0.02,3.6); sh.lineTo(-0.08,3.4); sh.lineTo(-0.16,0.2); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, {depth:0.06, bevelEnabled:true, bevelSize:.02, bevelThickness:.02, bevelSegments:1});
+    g.translate(0,0,-0.03);
+    const blade = new THREE.Mesh(g, white);
+    blade.rotation.y = -Math.PI/2;   // 弦向朝 z、厚度朝 x，迎風
+    blade.rotation.order = 'YXZ';
+    pg.add(blade); bladePitch.push(pg);
+  }
+}
+
+/* ---------- 傳動：低速軸、齒輪箱、高速軸 ---------- */
+const shaftMat = mat(0xd5dae2,{metalness:.35, roughness:.3});
+const lowShaft = new THREE.Group(); lowShaft.position.set(0, Y0, 0); scene.add(lowShaft);
+{
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(.13,.13, XGEAR-XH+0.1, 20), shaftMat);
+  s.rotation.z = Math.PI/2; s.position.x = (XH+XGEAR)/2; lowShaft.add(s);
+  const gear = new THREE.Mesh(gearGeom(0.78, 30, 0.22), mat(0x8f99a8,{metalness:.6,roughness:.35}));
+  gear.position.x = XGEAR; lowShaft.add(gear);
+  // 標記，看得出轉動
+  const mk = new THREE.Mesh(new THREE.BoxGeometry(.24,.5,.08), mat(0xf2b600)); mk.position.set(XGEAR-0.05, 0.4, 0); lowShaft.add(mk);
+}
+const highShaft = new THREE.Group(); highShaft.position.set(0, Y1, 0); scene.add(highShaft);
+{
+  const gear = new THREE.Mesh(gearGeom(0.26, 10, 0.22), mat(0x8f99a8,{metalness:.6,roughness:.35}));
+  gear.position.x = XGEAR; highShaft.add(gear);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(.08,.08, (XGEN-1.15)-XGEAR, 16), shaftMat);
+  s.rotation.z = Math.PI/2; s.position.x = (XGEAR + XGEN-1.15)/2; highShaft.add(s);
+}
+// 齒輪箱外框（透明）與軸承座
+{
+  const gb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.3, 2.0), new THREE.MeshStandardMaterial({color:0x5b6573, transparent:true, opacity:.18, depthWrite:false}));
+  gb.position.set(XGEAR, (Y0+Y1)/2, 0); scene.add(gb);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(gb.geometry), new THREE.LineBasicMaterial({color:0x6b7685})); e.position.copy(gb.position); scene.add(e);
+  const sm = mat(0x6b7280,{metalness:.5});
+  const b = new THREE.Mesh(new THREE.TorusGeometry(.2,.07,10,24), sm); b.rotation.y = Math.PI/2; b.position.set(-2.4, Y0, 0); scene.add(b);
+  scene.add(seg([-2.4, Y0-0.25, 0],[-2.4, NAC.y0, 0], .07, sm));
+}
+
+/* ---------- 發電機（局部座標：軸沿 z，最後轉成沿 +x） ---------- */
+const genGroup = new THREE.Group(); genGroup.position.set(XGEN, Y1, 0); genGroup.rotation.y = Math.PI/2; scene.add(genGroup);
+const GL = 1.0;   // 發電機半長（局部 z）
+// (A) 課本模型：磁鐵上下、線圈轉動、集電環
+const genA = new THREE.Group(), genB = new THREE.Group(); genGroup.add(genA, genB);
+const cyanMat = mat(0x1fbfdc,{roughness:.3, metalness:.3}), orangeMat = mat(0xf08c28,{roughness:.3, metalness:.3});
+function arcMagnet(c, color, ri=0.95, ro=1.2){
+  const sh = new THREE.Shape(), sp = 50*DEG;
+  sh.absarc(0,0,ro,c-sp,c+sp,false); sh.absarc(0,0,ri,c+sp,c-sp,true);
+  const g = new THREE.ExtrudeGeometry(sh,{depth:2*GL, bevelEnabled:false, curveSegments:32}); g.translate(0,0,-GL);
+  return new THREE.Mesh(g, mat(color,{roughness:.35}));
+}
+genA.add(arcMagnet(90*DEG, 0xd23a3a), arcMagnet(270*DEG, 0x2f62b8));
+const coilA = new THREE.Group(); genA.add(coilA);
+{
+  const r = 0.72, zf = GL-0.1, zb = -GL+0.1, L = 0.08;
+  polyline(coilA, [[L,0,zf],[r,0,zf],[r,0,zb],[0,0,zb]], 0.04, cyanMat);
+  polyline(coilA, [[-L,0,zf],[-r,0,zf],[-r,0,zb],[0,0,zb]], 0.04, orangeMat);
+  const z1 = GL+0.35, z2 = GL+0.75, RR = 0.26;
+  polyline(coilA, [[L,0,zf],[L,0,z1-0.25],[RR-0.03,0,z1-0.08]], 0.025, cyanMat);
+  polyline(coilA, [[-L,0,zf],[-L,0,z2-0.25],[-(RR-0.03),0,z2-0.08]], 0.025, orangeMat);
+  for(const [z,m] of [[z1,cyanMat],[z2,orangeMat]]){
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(RR,RR,0.16,32,1,true), mat(m.color.getHex(),{metalness:.6,roughness:.25,side:THREE.DoubleSide}));
+    ring.rotation.x = Math.PI/2; ring.position.z = z; coilA.add(ring);
+  }
+  const shA = new THREE.Mesh(new THREE.CylinderGeometry(.08,.08, 2*GL+0.2, 16), shaftMat); shA.rotation.x = Math.PI/2; coilA.add(shA);
+  for(const z of [z1,z2]){ const b = new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.14), mat(0x3c3f45)); b.position.set(0,-0.26-0.08,z); genA.add(b); }
+}
+// (B) 實際構造：磁鐵（轉子）轉動、線圈（定子）固定
+/* 共用：建立實際構造發電機。局部座標軸沿 z；轉子磁鐵沿局部 x（N 在 +x）；
+   axis = 'x' 或 'y'：兩組定子線圈所在的方向（±x 或 ±y）。 */
+const wireMat = mat(0xb87333,{metalness:.5, roughness:.35});
+/* 發電機輸出接線端子：局部 (0, −0.75, GL+0.35)（青）與 (0, −0.75, GL+0.75)（橙）
+   課本模型由碳刷往下接到端子；實際構造由定子線圈接到端子；外電路一律從端子接出。 */
+function addTerminals(root, genA, GL){
+  for(const z of [GL+0.35, GL+0.75]){
+    const t = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14), mat(0x2a2f38)); t.position.set(0,-0.75,z); root.add(t);
+    genA.add(seg([0,-0.42,z],[0,-0.75,z], 0.03, wireMat));
+  }
+}
+function buildRealGen(genB, rotorB, GL, axis){
+  genB.add(rotorB);
+  // 轉子：永久磁鐵（N 紅、S 藍）
+  const n = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.46, 1.6), mat(0xd23a3a,{roughness:.4})); n.position.x = 0.4; rotorB.add(n);
+  const sM = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.46, 1.6), mat(0x2f62b8,{roughness:.4})); sM.position.x = -0.4; rotorB.add(sM);
+  const ln = makeLabel('N','#ff8a8a',0.4); ln.position.set(0.55,0,0.95); rotorB.add(ln);
+  const ls = makeLabel('S','#8ab8ff',0.4); ls.position.set(-0.55,0,0.95); rotorB.add(ls);
+  const shB = new THREE.Mesh(new THREE.CylinderGeometry(.08,.08, 2*GL+0.4, 16), shaftMat); shB.rotation.x = Math.PI/2; rotorB.add(shB);
+  // 定子：外殼、兩個磁極與繞在上面的線圈（固定不動）
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,2*GL,48,1,true), new THREE.MeshStandardMaterial({color:0x7d8794, transparent:true, opacity:.22, side:THREE.DoubleSide, depthWrite:false}));
+  shell.rotation.x = Math.PI/2; genB.add(shell);
+  const dir = axis==='x' ? [1,0] : [0,1], tan = axis==='x' ? [0,1] : [-1,0];
+  for(const [sg, m] of [[1, cyanMat],[-1, orangeMat]]){
+    const d = [dir[0]*sg, dir[1]*sg];
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?0.42:0.42, 0.42, 1.6), mat(0x8f99a8,{metalness:.5}));
+    pole.position.set(d[0]*1.03, d[1]*1.03, 0); genB.add(pole);
+    for(const r of [0.86, 0.92, 0.98, 1.04]){         // 4 匝線圈繞在定子磁極上
+      const P = (tt, zz) => [d[0]*r + tan[0]*tt, d[1]*r + tan[1]*tt, zz];
+      const w = 0.27, h = 0.86;
+      polyline(genB, [P(w,h), P(-w,h), P(-w,-h), P(w,-h), P(w,h)], 0.026, m);
+    }
+  }
+  // 標示放在發電機前方（朝觀看者）：風機的局部 −x、其他分頁的局部 −y 對應世界 +z
+  const front = axis==='x' ? [0,-1] : [-1,0];
+  const nm = makeName('定子線圈（固定）', 0.26);
+  nm.position.set(dir[0]*1.2 + front[0]*1.45, dir[1]*1.2 + front[1]*1.45, 0.3); genB.add(nm);
+  const nr = makeName('轉子（磁鐵）', 0.24);
+  nr.position.set(-dir[0]*0.25 + front[0]*1.45, -dir[1]*0.25 + front[1]*1.45, -0.5); genB.add(nr);
+  // 輸出引線（由定子線圈接出）
+  polyline(genB, [[dir[0]*1.04, dir[1]*1.04, GL-0.05],[dir[0]*1.04, dir[1]*1.04, GL+0.35],[0, -0.75, GL+0.35]], 0.03, cyanMat);
+  polyline(genB, [[-dir[0]*1.04, -dir[1]*1.04, GL-0.05],[-dir[0]*1.04, -dir[1]*1.04, GL+0.75],[0, -0.75, GL+0.75]], 0.03, orangeMat);
+}
+const rotorB = new THREE.Group();
+buildRealGen(genB, rotorB, GL, 'y');
+addTerminals(genGroup, genA, GL);
+
+/* ---------- 輸出電纜、燈泡、檢流計 ---------- */
+const XO = XGEN + GL + 0.55;     // 發電機輸出端（世界 x）
+const YO = Y1 - 0.4;
+{
+  const zc = 0.45;
+  const T1x = XGEN+GL+0.35, T2x = XGEN+GL+0.75, Ty = Y1-0.75, Ya = NAC.y0+0.1;
+  polyline(scene, [[T1x,Ty,0],[T1x,Ya,0],[T1x,Ya,0.6],[XT+0.1,Ya,0.6],[XT+0.1,Ya,zc],[XT+0.1,YG+0.04,zc]], 0.035, wireMat);
+  polyline(scene, [[T2x,Ty,0],[T2x,Ya+0.15,0],[T2x,Ya+0.15,0.3],[XT-0.1,Ya+0.15,0.3],[XT-0.1,Ya+0.15,zc],[XT-0.1,YG+0.04,zc]], 0.035, wireMat);
+}
+const ZG = 3.0, XGV = 1.8, XBU = 3.6;
+// 檢流計
+const galvo = new THREE.Group(); galvo.position.set(XGV, YG, ZG); scene.add(galvo);
+let needle;
+{
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,.75,.32), mat(0x2a2f38,{roughness:.6})); body.position.y = 0.38;
+  const fc = document.createElement('canvas'); fc.width=440; fc.height=300;
+  const g = fc.getContext('2d');
+  g.fillStyle='#f4f1e8'; g.fillRect(0,0,440,300); g.strokeStyle='#222'; g.lineWidth=4;
+  const px=220, py=260, rr=190;
+  g.beginPath(); g.arc(px,py,rr,-Math.PI/2-55*DEG,-Math.PI/2+55*DEG); g.stroke();
+  for(let i=-5;i<=5;i++){ const a=-Math.PI/2+i*11*DEG, l=i%5===0?30:16;
+    g.beginPath(); g.moveTo(px+rr*Math.cos(a),py+rr*Math.sin(a)); g.lineTo(px+(rr-l)*Math.cos(a),py+(rr-l)*Math.sin(a)); g.stroke(); }
+  g.fillStyle='#222'; g.font='bold 34px sans-serif'; g.textAlign='center';
+  g.fillText('0',px,py-rr+62); g.fillText('−',px-rr*0.86,py-rr*0.42); g.fillText('+',px+rr*0.86,py-rr*0.42);
+  g.font='bold 46px serif'; g.fillText('G',px,py-28);
+  const tex = new THREE.CanvasTexture(fc); tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0,.68), new THREE.MeshBasicMaterial({map:tex})); face.position.set(0,0.38,0.165);
+  needle = new THREE.Group(); needle.position.set(0, 0.38-0.34+0.68*(1-260/300), 0.17);
+  const nm = new THREE.Mesh(new THREE.BoxGeometry(.018,.42,.01), new THREE.MeshBasicMaterial({color:0xd62828})); nm.position.y = 0.21; needle.add(nm);
+  galvo.add(body, face, needle);
+  for(const [x,col] of [[0.38,0xd62828],[-0.38,0x222222]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.14,16), mat(col)); p.position.set(x,0.82,0); galvo.add(p); }
+}
+// 燈泡
+const bulb = new THREE.Group(); bulb.position.set(XBU, YG, ZG); scene.add(bulb);
+const glassMat = new THREE.MeshStandardMaterial({color:0xfff3d0, emissive:0xffd27a, emissiveIntensity:0, transparent:true, opacity:.4, roughness:.1});
+const filaMat = new THREE.MeshStandardMaterial({color:0x775533, emissive:0xffb347, emissiveIntensity:0});
+{
+  const sock = new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.32,24), mat(0x8d939c,{metalness:.7,roughness:.3})); sock.position.y = 0.16;
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(.34,32,24), glassMat); glass.position.y = 0.62;
+  const fila = new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI), filaMat); fila.position.y = 0.6;
+  bulb.add(sock, glass, fila, seg([-.09,.32,0],[-.09,.6,0],.008,filaMat), seg([.09,.32,0],[.09,.6,0],.008,filaMat));
+}
+const bulbLight = new THREE.PointLight(0xffc870, 0, 7, 1.2); bulbLight.position.set(XBU, YG+0.62, ZG); scene.add(bulbLight);
+const halo = (()=>{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,'rgba(255,250,220,1)'); gr.addColorStop(0.18,'rgba(255,225,140,.85)');
+  gr.addColorStop(0.45,'rgba(255,190,80,.3)'); gr.addColorStop(1,'rgba(255,170,60,0)');
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending}));
+  sp.position.set(XBU, YG+0.62, ZG); sp.renderOrder = 12; scene.add(sp); return sp;
+})();
+// 地面電路：塔底 → 檢流計（＋柱右）→ 燈泡 → 回塔底
+{
+  const y = YG+0.04;
+  polyline(scene, [[XT+0.1,y,0.45],[XGV+0.38,y,0.45],[XGV+0.38,y,ZG],[XGV+0.38,YG+0.89,ZG]], 0.035, wireMat);
+  polyline(scene, [[XGV-0.38,YG+0.89,ZG],[XGV-0.68,YG+0.89,ZG],[XGV-0.68,y,ZG],[XGV-0.68,y,ZG+0.8],[XBU,y,ZG+0.8],[XBU,y,ZG]], 0.035, wireMat);
+  polyline(scene, [[XBU,y,ZG],[XBU+0.6,y,ZG],[XBU+0.6,y,-0.3],[XT-0.1,y,-0.3],[XT-0.1,y,0.45]], 0.035, wireMat);
+}
+
+/* ---------- 風的流動 ---------- */
+const NW = 170;
+const windParts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.025, 0.025), new THREE.MeshBasicMaterial({color:0x9fd8ff, transparent:true, opacity:.75}), NW);
+scene.add(windParts);
+const WX0 = -11, WX1 = 7;
+const wp = Array.from({length:NW}, () => ({ x: WX0 + Math.random()*(WX1-WX0), y: -1.6 + Math.random()*7.4, z: -3.8 + Math.random()*7.6 }));
+const dummy = new THREE.Object3D();
+
+/* ---------- 名稱標示 ---------- */
+const names = new THREE.Group(); scene.add(names);
+{
+  const add = (t,x,y,z) => { const s = makeName(t); s.position.set(x,y,z); names.add(s); };
+  add('葉片', XH-1.1, Y0-2.0, 1.0);
+  add('低速軸', -2.3, Y0-0.55, 1.2);
+  add('齒輪箱', XGEAR, NAC.y1+0.35, 0.6);
+  add('高速軸', -0.25, Y1+0.5, 0.9);
+  add('發電機', XGEN, NAC.y1+0.35, 0.6);
+  add('機艙', NAC.x1-0.6, NAC.y0+0.45, NAC.z+0.2);
+  add('塔架', XT+0.9, -1.2, 0.5);
+  add('檢流計', XGV, YG+1.45, ZG);
+  add('燈泡', XBU+0.75, YG+0.65, ZG);
+}
+
+/* ================= 更新 ================= */
+function update(dt){
+  const v = S.v;
+  // 葉片轉速趨近目標（有慣性，看起來較自然）
+  const wT = bladeSpeed(v);
+  S.wB += (wT - S.wB) * Math.min(1, dt*2.0);
+  if(Math.abs(S.wB) < 1e-4) S.wB = 0;
+  S.pitch += (pitchTarget(v) - S.pitch) * Math.min(1, dt*1.5);
+  if(S.playing){
+    S.phiB += S.wB*2*Math.PI*dt;
+    S.thG  += S.wB*GEAR*2*Math.PI*dt;
+    S.t += dt;
+  }
+  bladeRotor.rotation.x = S.phiB;
+  bladePitch.forEach(p => p.rotation.y = S.pitch);
+  lowShaft.rotation.x = S.phiB;
+  highShaft.rotation.x = -GEAR*S.phiB;                 // 小齒輪反向、轉速為 GEAR 倍
+  const thGen = -GEAR*S.phiB;
+  coilA.rotation.z = rotorB.rotation.z = thGen;        // genGroup 繞 y 轉 90°，局部 z 軸 = 世界 +x 軸，與高速軸同角度
+  genA.visible = S.gen==='A'; genB.visible = S.gen==='B';
+  // 感應電動勢（以額定轉速時的最大值為 1）
+  const wRel = S.wB/OMEGA_R;
+  const e = wRel*Math.sin(GEAR*S.phiB);
+  if(S.playing){ scopeBuf.push([S.t, e]); while(scopeBuf.length && S.t - scopeBuf[0][0] > 4) scopeBuf.shift(); }
+  needle.rotation.z = -Math.max(-1, Math.min(1, e)) * 55*DEG;
+  // 燈泡：依輸出功率（以額定為 1；起動時隨轉速逐漸增加）
+  const P = powerRel(v) * Math.min(1, (S.wB/Math.max(1e-6,bladeSpeed(v)||1)));
+  const b = Math.max(0, Math.min(1, P));
+  glassMat.emissiveIntensity = 3.5*b; glassMat.opacity = 0.4+0.5*b; filaMat.emissiveIntensity = 0.15+6*b;
+  bulbLight.intensity = 25*b; halo.material.opacity = Math.min(1,1.2*b); halo.scale.setScalar(0.6+2.6*b);
+  // 風
+  windParts.visible = $('showWind').checked && v > 0;
+  const sp = 0.55*v;
+  for(let i=0;i<NW;i++){
+    const q = wp[i];
+    const slow = (q.x > XH && Math.hypot(q.y-Y0, q.z) < 3.8) ? 0.6 : 1;   // 通過葉片後風速變慢（能量被擷取）
+    if(S.playing) q.x += sp*slow*dt;
+    if(q.x > WX1){ q.x = WX0; q.y = -1.6 + Math.random()*7.4; q.z = -3.8 + Math.random()*7.6; }
+    const inside = q.x > NAC.x0-0.1 && q.x < NAC.x1+0.1 && q.y > NAC.y0-0.1 && q.y < NAC.y1+0.1 && Math.abs(q.z) < NAC.z+0.1;
+    dummy.position.set(q.x, q.y, q.z); dummy.scale.set(inside ? 0 : 0.6+0.08*v, inside ? 0 : 1, inside ? 0 : 1);   // 不畫在機艙內
+    dummy.updateMatrix(); windParts.setMatrixAt(i, dummy.matrix);
+  }
+  windParts.instanceMatrix.needsUpdate = true;
+  names.visible = $('showName').checked;
+  // 能量轉換鏈
+  const run = S.wB > 0.005;
+  ['ck0','ca0'].forEach(id=>$(id).classList.toggle('on', v>0));
+  ['ck1','ca1','ck2','ca2','ck3','ca3','ck4'].forEach(id=>$(id).classList.toggle('on', run));
+  return {e, P:b};
+}
+
+/* ---------- 說明 ---------- */
+function updateCaption(){
+  const v = S.v; let t;
+  if(v < V_IN) t = `<b>風速低於啟動風速（約 ${V_IN} m/s）</b>：風對葉片產生的力矩不足以帶動轉子與發電機，葉片不轉，不發電。`;
+  else if(v < V_R) t = `<b>風推動葉片轉動</b>：葉片把風的動能轉成轉動的動能，經<b>齒輪箱增速</b>後帶動發電機，使線圈內的磁通量不斷變化而產生感應電流。此區間輸出功率約與 <b>v³</b> 成正比。`;
+  else if(v < V_OUT) t = `<b>已達額定功率</b>：控制系統調整葉片角度（<b>變槳</b>），讓葉片少擷取一些風能，使轉速與輸出功率維持在額定值，避免發電機過載。`;
+  else t = `<b>風速過大（超過約 ${V_OUT} m/s）</b>：葉片轉到與風平行（<b>順槳</b>）並煞車停機，避免結構受損，此時不發電。`;
+  $('caption').innerHTML = t;
+}
+function updateStatus(r){
+  const v = S.v;
+  const state = v < V_IN ? '未達啟動風速' : (v < V_R ? '發電中（功率 ∝ v³）' : (v < V_OUT ? '額定運轉（變槳控制）' : '停機保護（順槳）'));
+  $('status').innerHTML =
+    `風速：<span class="v">${v.toFixed(1)} m/s</span>　狀態：<span class="v">${state}</span><br>`+
+    `葉片轉速：<span class="v">${(S.wB/OMEGA_R*100).toFixed(0)}%</span>（以額定轉速為 100%）<br>`+
+    `發電機轉速：<span class="v">葉片的 ${GEAR} 倍</span>（動畫示意；實際約 100 倍）<br>`+
+    `葉片變槳角：<span class="v">${(S.pitch/DEG).toFixed(0)}°</span><br>`+
+    `輸出功率：<span class="v" style="color:#5fd17a">${(r.P*100).toFixed(0)}%</span>（以額定功率為 100%）`;
+}
+function updateGenNote(){
+  $('genNote').innerHTML = S.gen==='A'
+    ? '課本模型：線圈在磁鐵之間轉動，感應電流經<b>集電環</b>與碳刷輸出。'
+    : '實際發電機：<b>磁鐵（轉子）轉動、線圈（定子）固定</b>。轉子的磁場隨轉子轉動，N 極一下朝向青色線圈、一下朝向橙色線圈，使固定線圈內的磁通量不斷改變而產生感應電流；輸出電流直接從固定的定子線圈接出，不必經過集電環。電磁感應只看線圈與磁場的<b>相對運動</b>，與課本模型等效。（大型發電機的轉子是通直流電的電磁鐵，這裡以永久磁鐵表示。）';
+  $('genA').classList.toggle('on', S.gen==='A'); $('genB').classList.toggle('on', S.gen==='B');
+}
+
+/* ---------- 圖表 ---------- */
+const pctx = $('pcurve').getContext('2d');
+function drawPCurve(){
+  const c=pctx, W=660, H=330, L=60, Rm=16, T=20, B=50, pw=W-L-Rm, ph=H-T-B;
+  c.clearRect(0,0,W,H);
+  const X = v => L + pw*v/30, Y = p => T + ph*(1-p/1.15);
+  c.fillStyle='rgba(248,113,113,.10)'; c.fillRect(X(0),T,X(V_IN)-X(0),ph); c.fillRect(X(V_OUT),T,X(30)-X(V_OUT),ph);
+  c.strokeStyle='#262d38'; c.lineWidth=1;
+  for(let v=0; v<=30; v+=5){ c.beginPath(); c.moveTo(X(v),T); c.lineTo(X(v),T+ph); c.stroke(); }
+  c.strokeStyle='#5b6573'; c.beginPath(); c.moveTo(L,T); c.lineTo(L,T+ph); c.lineTo(L+pw,T+ph); c.stroke();
+  c.fillStyle='#c9d1d9'; c.font='15px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  for(let v=0; v<=30; v+=5) c.fillText(v, X(v), T+ph+16);
+  c.fillText('風速（m/s）', L+pw/2, H-10);
+  c.textAlign='right'; c.fillText('100%', L-6, Y(1)); c.fillText('0', L-6, Y(0));
+  c.strokeStyle='#3ccf63'; c.lineWidth=3; c.beginPath();
+  for(let v=0; v<=30; v+=0.05){ const x=X(v), y=Y(powerRel(v)); v===0?c.moveTo(x,y):c.lineTo(x,y); }
+  c.stroke();
+  c.fillStyle='#9aa4b2'; c.font='13px "Noto Sans TC",sans-serif'; c.textAlign='center';
+  c.fillText('啟動', X(V_IN), Y(1.08)); c.fillText('額定', X(V_R), Y(1.08)); c.fillText('停機', X(V_OUT), Y(1.08));
+  c.setLineDash([4,4]); c.strokeStyle='#5b6573';
+  for(const v of [V_IN,V_R,V_OUT]){ c.beginPath(); c.moveTo(X(v),Y(1.03)); c.lineTo(X(v),T+ph); c.stroke(); }
+  c.setLineDash([]);
+  c.fillStyle='#f2b600'; c.beginPath(); c.arc(X(S.v), Y(powerRel(S.v)), 7, 0, 7); c.fill();
+}
+const sctx = $('scope').getContext('2d');
+function drawScope(){
+  const c=sctx, W=660, H=260, L=40, Rm=12, pw=W-L-Rm, mid=H/2, amp=(H-30)/2/1.15;
+  c.clearRect(0,0,W,H);
+  c.strokeStyle='#262d38'; c.lineWidth=1;
+  for(let i=0;i<=4;i++){ const x=L+pw*i/4; c.beginPath(); c.moveTo(x,10); c.lineTo(x,H-10); c.stroke(); }
+  c.strokeStyle='#5b6573'; c.beginPath(); c.moveTo(L,mid); c.lineTo(L+pw,mid); c.stroke();
+  c.fillStyle='#8b949e'; c.font='13px sans-serif'; c.textAlign='right'; c.textBaseline='middle';
+  c.fillText('+1', L-6, mid-amp); c.fillText('−1', L-6, mid+amp); c.fillText('ε', L-6, mid);
+  c.textAlign='center'; c.fillText('← 過去 4 秒', L+pw/2, H-6);
+  if(scopeBuf.length<2) return;
+  const tN = scopeBuf[scopeBuf.length-1][0];
+  c.strokeStyle='#ff5c93'; c.lineWidth=2.5; c.beginPath();
+  scopeBuf.forEach(([t,e],i)=>{ const x = L + pw*(1-(tN-t)/4), y = mid - e*amp; i===0?c.moveTo(x,y):c.lineTo(x,y); });
+  c.stroke();
+}
+
+/* =====================================================================
+   分頁 2：水力發電
+   水庫 → 閘門 → 壓力鋼管 → 蝸殼 → 水輪機（立軸）→ 同軸發電機 → 尾水
+   ===================================================================== */
+const sceneH = new THREE.Scene();
+sceneH.background = new THREE.Color(0x0b0e14);
+sceneH.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.0));
+{ const a = new THREE.DirectionalLight(0xffffff,1.4); a.position.set(-5,9,8); sceneH.add(a);
+  const b = new THREE.DirectionalLight(0xffffff,.5); b.position.set(6,-3,6); sceneH.add(b); }
+
+const H = { h: 80, gate: 0.6, w: 0, th: 0 };
+const HY = {
+  YT: -5.0,                // 下游（尾水）水面
+  FLOOR: -3.3,             // 水庫底
+  YLOW: -6.2,              // 河谷地面
+  XD0: -4.3, XD1: -2.6,    // 壩體上游面、下游壩趾 x
+  YI: -2.7, ZP: 0.95,      // 進水口高度、壓力鋼管 z
+  XTU: 1.6, YRU: -4.4,     // 水輪機轉輪中心
+  YGEN: -2.0,              // 發電機中心
+  SCALE: 0.07,             // 落差（m）→ 場景長度
+};
+const surfY = h => HY.YT + HY.SCALE*h;
+const powerH = () => H.gate * (H.h/100);          // P = ηρgQh（以最大流量、最大落差為 1）
+const omegaH = () => Math.sqrt(powerH());          // 發電機接定值負載：P ∝ ω²
+const OMEGA_H = 0.6;                               // 最大功率時的轉速（轉/秒，動畫用）
+
+/* ---------- 地形、水庫、壩、尾水 ---------- */
+{
+  const rock = mat(0x3a4250, {roughness:.95});
+  const up = new THREE.Mesh(new THREE.BoxGeometry(9.5, 2.0, 7), rock); up.position.set(-12+4.75, HY.FLOOR-1.0, 0); sceneH.add(up);
+  const low = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 7), rock); low.position.set(0, HY.YLOW-0.6, 0); sceneH.add(low);
+  // 壩體（梯形斷面）
+  const sh = new THREE.Shape();
+  sh.moveTo(HY.XD0, HY.YLOW); sh.lineTo(HY.XD1, HY.YLOW); sh.lineTo(-3.55, 2.6); sh.lineTo(HY.XD0, 2.6); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, {depth:6, bevelEnabled:false}); g.translate(0,0,-3);
+  sceneH.add(new THREE.Mesh(g, mat(0x9aa1ab, {roughness:.85})));
+  // 尾水池（右下）
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(8.5, HY.YT-HY.YLOW, 6), new THREE.MeshStandardMaterial({color:0x2f7fd0, transparent:true, opacity:.55, depthWrite:false}));
+  tail.position.set(3.9+4.25, (HY.YT+HY.YLOW)/2, 0); sceneH.add(tail);
+}
+const resWater = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1, 5.6), new THREE.MeshStandardMaterial({color:0x2f7fd0, transparent:true, opacity:.5, depthWrite:false}));
+sceneH.add(resWater);
+function updateReservoir(){
+  const ys = surfY(H.h), hh = ys - HY.FLOOR;
+  resWater.scale.y = hh; resWater.position.set(HY.XD0-3.8, HY.FLOOR + hh/2, 0);
+}
+
+/* ---------- 閘門、壓力鋼管、蝸殼、尾水管 ---------- */
+const pipeMat = new THREE.MeshStandardMaterial({color:0xaab4c4, transparent:true, opacity:.28, depthWrite:false, side:THREE.DoubleSide, metalness:.3});
+function tubeAlong(pts, r, m){
+  const curve = new THREE.CurvePath();
+  for(let i=0;i<pts.length-1;i++) curve.add(new THREE.LineCurve3(pts[i], pts[i+1]));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8,pts.length*10), r, 20, false), m);
+}
+const V3 = (x,y,z)=>new THREE.Vector3(x,y,z);
+// 水流路徑（世界座標）
+const PEN = [V3(HY.XD0-0.6,HY.YI,HY.ZP), V3(-2.75,HY.YI,HY.ZP), V3(-0.9,HY.YRU,HY.ZP), V3(HY.XTU,HY.YRU,HY.ZP)];
+const SPIRAL = [];
+for(let i=0;i<=48;i++){
+  const b = i/48*2*Math.PI, r = 0.95 - 0.55*i/48;     // 由外向內，逆時針（由上往下看）
+  SPIRAL.push(V3(HY.XTU + r*Math.sin(b), HY.YRU, r*Math.cos(b)));
+}
+const DRAFT = [V3(HY.XTU, HY.YRU-0.1, 0), V3(HY.XTU, -5.55, 0), V3(3.3, -5.55, 0), V3(4.6, -5.35, 0), V3(11.5, -5.35, 0)];
+sceneH.add(tubeAlong(PEN, 0.27, pipeMat));
+{
+  const curve = new THREE.CatmullRomCurve3(SPIRAL);
+  sceneH.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.24, 16, false), pipeMat));
+  sceneH.add(tubeAlong(DRAFT.slice(0,4), 0.3, pipeMat));
+}
+// 閘門（上游壩面，開度越大升得越高）
+const gatePlate = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.8), mat(0x6b7280, {metalness:.5}));
+gatePlate.position.set(HY.XD0-0.08, HY.YI, HY.ZP); sceneH.add(gatePlate);
+{
+  const fr = mat(0x4b5563);
+  sceneH.add(seg([HY.XD0-0.08, HY.YI-0.45, HY.ZP-0.48],[HY.XD0-0.08, HY.YI+1.4, HY.ZP-0.48], .04, fr));
+  sceneH.add(seg([HY.XD0-0.08, HY.YI-0.45, HY.ZP+0.48],[HY.XD0-0.08, HY.YI+1.4, HY.ZP+0.48], .04, fr));
+}
+
+/* ---------- 水輪機（立軸法蘭西斯式轉輪） ---------- */
+const runner = new THREE.Group(); runner.position.set(HY.XTU, HY.YRU, 0); sceneH.add(runner);
+{
+  const steel = mat(0xc2c9d3, {metalness:.55, roughness:.3});
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.45, 24), steel); runner.add(hub);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 32), steel); crown.position.y = 0.22; runner.add(crown);
+  for(let k=0;k<12;k++){
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.4, 0.035), mat(0xf2b600, {metalness:.4, roughness:.35}));
+    const a = k*30*DEG;
+    bl.position.set(0.42*Math.cos(a), 0, -0.42*Math.sin(a));
+    bl.rotation.y = a + 35*DEG;                    // 葉片斜向，承接旋轉水流
+    runner.add(bl);
+  }
+}
+// 主軸（水輪機與發電機同軸）
+const shaftH = new THREE.Mesh(new THREE.CylinderGeometry(.09,.09, (HY.YGEN-0.9)-(HY.YRU+0.2), 16), shaftMat);
+shaftH.position.set(HY.XTU, ((HY.YGEN-0.9)+(HY.YRU+0.2))/2, 0); sceneH.add(shaftH);
+const shaftMark = new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.22), mat(0xf2b600)); shaftMark.position.set(0.1, 0, 0);
+const shaftMarkG = new THREE.Group(); shaftMarkG.position.set(HY.XTU, -3.3, 0); shaftMarkG.add(shaftMark); sceneH.add(shaftMarkG);
+
+/* ---------- 發電機（立軸；兩種構造） ---------- */
+function buildGenerator(parent){
+  // 局部座標：軸沿 z；磁極／定子線圈在 ±x（世界的左右）
+  const G = { root:new THREE.Group(), genA:new THREE.Group(), genB:new THREE.Group(), coilA:new THREE.Group(), rotorB:new THREE.Group() };
+  const GL = 0.9;
+  G.root.add(G.genA, G.genB); parent.add(G.root);
+  const arc = (c, color) => {
+    const sh = new THREE.Shape(), sp = 50*DEG, ri=0.95, ro=1.2;
+    sh.absarc(0,0,ro,c-sp,c+sp,false); sh.absarc(0,0,ri,c+sp,c-sp,true);
+    const g = new THREE.ExtrudeGeometry(sh,{depth:2*GL, bevelEnabled:false, curveSegments:32}); g.translate(0,0,-GL);
+    return new THREE.Mesh(g, mat(color,{roughness:.35}));
+  };
+  // (A) 課本模型
+  G.genA.add(arc(0, 0xd23a3a), arc(Math.PI, 0x2f62b8), G.coilA);
+  const r = 0.72, zf = GL-0.1, zb = -GL+0.1, L = 0.08, z1 = GL+0.35, z2 = GL+0.75, RR = 0.26;
+  polyline(G.coilA, [[L,0,zf],[r,0,zf],[r,0,zb],[0,0,zb]], 0.04, cyanMat);
+  polyline(G.coilA, [[-L,0,zf],[-r,0,zf],[-r,0,zb],[0,0,zb]], 0.04, orangeMat);
+  polyline(G.coilA, [[L,0,zf],[L,0,z1-0.25],[RR-0.03,0,z1-0.08]], 0.025, cyanMat);
+  polyline(G.coilA, [[-L,0,zf],[-L,0,z2-0.25],[-(RR-0.03),0,z2-0.08]], 0.025, orangeMat);
+  for(const [z,m] of [[z1,cyanMat],[z2,orangeMat]]){
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(RR,RR,0.16,32,1,true), mat(m.color.getHex(),{metalness:.6,roughness:.25,side:THREE.DoubleSide}));
+    ring.rotation.x = Math.PI/2; ring.position.z = z; G.coilA.add(ring);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.14), mat(0x3c3f45)); b.position.set(0,-RR-0.08,z); G.genA.add(b);
+  }
+  const shA = new THREE.Mesh(new THREE.CylinderGeometry(.08,.08, 2*GL+0.2, 16), shaftMat); shA.rotation.x = Math.PI/2; G.coilA.add(shA);
+  // (B) 實際構造：磁鐵轉動、定子線圈（±x）固定
+  buildRealGen(G.genB, G.rotorB, GL, 'x');
+  addTerminals(G.root, G.genA, GL);
+  return G;
+}
+const genH = buildGenerator(sceneH);
+genH.root.position.set(HY.XTU, HY.YGEN, 0);
+genH.root.rotation.x = -Math.PI/2;      // 局部 z → 世界 +y（立軸）；局部 −y → 世界 +z（碳刷在前側）
+
+/* ---------- 發電廠房（透明）與屋頂上的檢流計、燈泡 ---------- */
+const ROOF = 0.0;
+{
+  const geo = new THREE.BoxGeometry(4.0, ROOF-HY.YLOW, 3.4);
+  const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xcfd6e0, transparent:true, opacity:.08, depthWrite:false, side:THREE.DoubleSide}));
+  shell.position.set(HY.XTU+0.1, (ROOF+HY.YLOW)/2, 0); sceneH.add(shell);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x8b95a5})); e.position.copy(shell.position); sceneH.add(e);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 3.4), mat(0x4a525e)); roof.position.set(HY.XTU+0.1, ROOF, 0); sceneH.add(roof);
+}
+function buildGalvo(parent, x, y, z){
+  const g = new THREE.Group(); g.position.set(x,y,z); parent.add(g);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,.75,.32), mat(0x2a2f38,{roughness:.6})); body.position.y = 0.38;
+  const fc = document.createElement('canvas'); fc.width=440; fc.height=300;
+  const c = fc.getContext('2d');
+  c.fillStyle='#f4f1e8'; c.fillRect(0,0,440,300); c.strokeStyle='#222'; c.lineWidth=4;
+  const px=220, py=260, rr=190;
+  c.beginPath(); c.arc(px,py,rr,-Math.PI/2-55*DEG,-Math.PI/2+55*DEG); c.stroke();
+  for(let i=-5;i<=5;i++){ const a=-Math.PI/2+i*11*DEG, l=i%5===0?30:16;
+    c.beginPath(); c.moveTo(px+rr*Math.cos(a),py+rr*Math.sin(a)); c.lineTo(px+(rr-l)*Math.cos(a),py+(rr-l)*Math.sin(a)); c.stroke(); }
+  c.fillStyle='#222'; c.font='bold 34px sans-serif'; c.textAlign='center';
+  c.fillText('0',px,py-rr+62); c.fillText('−',px-rr*0.86,py-rr*0.42); c.fillText('+',px+rr*0.86,py-rr*0.42);
+  c.font='bold 46px serif'; c.fillText('G',px,py-28);
+  const tex = new THREE.CanvasTexture(fc); tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.0,.68), new THREE.MeshBasicMaterial({map:tex})); face.position.set(0,0.38,0.165);
+  const nd = new THREE.Group(); nd.position.set(0, 0.38-0.34+0.68*(1-260/300), 0.17);
+  const nm = new THREE.Mesh(new THREE.BoxGeometry(.018,.42,.01), new THREE.MeshBasicMaterial({color:0xd62828})); nm.position.y = 0.21; nd.add(nm);
+  g.add(body, face, nd);
+  for(const [px2,col] of [[0.38,0xd62828],[-0.38,0x222222]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.14,16), mat(col)); p.position.set(px2,0.82,0); g.add(p); }
+  return nd;
+}
+function buildBulb(parent, x, y, z){
+  const B = {};
+  const g = new THREE.Group(); g.position.set(x,y,z); parent.add(g);
+  B.glass = new THREE.MeshStandardMaterial({color:0xfff3d0, emissive:0xffd27a, emissiveIntensity:0, transparent:true, opacity:.4, roughness:.1});
+  B.fila = new THREE.MeshStandardMaterial({color:0x775533, emissive:0xffb347, emissiveIntensity:0});
+  const sock = new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,.32,24), mat(0x8d939c,{metalness:.7,roughness:.3})); sock.position.y = 0.16;
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(.34,32,24), B.glass); glass.position.y = 0.62;
+  const fila = new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI), B.fila); fila.position.y = 0.6;
+  g.add(sock, glass, fila, seg([-.09,.32,0],[-.09,.6,0],.008,B.fila), seg([.09,.32,0],[.09,.6,0],.008,B.fila));
+  B.light = new THREE.PointLight(0xffc870, 0, 7, 1.2); B.light.position.set(x, y+0.62, z); parent.add(B.light);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const cx = c.getContext('2d'), gr = cx.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,'rgba(255,250,220,1)'); gr.addColorStop(0.18,'rgba(255,225,140,.85)');
+  gr.addColorStop(0.45,'rgba(255,190,80,.3)'); gr.addColorStop(1,'rgba(255,170,60,0)');
+  cx.fillStyle = gr; cx.fillRect(0,0,256,256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  B.halo = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending}));
+  B.halo.position.set(x, y+0.62, z); B.halo.renderOrder = 12; parent.add(B.halo);
+  B.set = b => { B.glass.emissiveIntensity = 3.5*b; B.glass.opacity = 0.4+0.5*b; B.fila.emissiveIntensity = 0.15+6*b;
+    B.light.intensity = 25*b; B.halo.material.opacity = Math.min(1,1.2*b); B.halo.scale.setScalar(0.6+2.6*b); };
+  return B;
+}
+const XGH = HY.XTU+0.6, XBH = HY.XTU+1.9, ZOUT = 0.9;
+const needleH = buildGalvo(sceneH, XGH, ROOF+0.04, ZOUT);
+const bulbH = buildBulb(sceneH, XBH, ROOF+0.04, ZOUT);
+{
+  // 發電機輸出端（集電環碳刷在前側上方）→ 穿出屋頂 → 檢流計 ＋ 柱 → 燈泡 → 回到 − 柱
+  const yo = HY.YGEN + 0.9 + 0.55, x0 = HY.XTU;
+  const T1y = HY.YGEN+0.9+0.35, T2y = HY.YGEN+0.9+0.75;
+  polyline(sceneH, [[x0, T1y, 0.75],[x0+0.25, T1y, 0.75],[x0+0.25, ROOF+0.04, 0.75],[XGH+0.38, ROOF+0.04, 0.75],[XGH+0.38, ROOF+0.04, ZOUT],[XGH+0.38, ROOF+0.89, ZOUT]], 0.03, wireMat);
+  polyline(sceneH, [[XGH-0.38, ROOF+0.89, ZOUT],[XGH-0.68, ROOF+0.89, ZOUT],[XGH-0.68, ROOF+0.04, ZOUT],[XGH-0.68, ROOF+0.04, ZOUT+0.7],[XBH, ROOF+0.04, ZOUT+0.7],[XBH, ROOF+0.04, ZOUT]], 0.03, wireMat);
+  polyline(sceneH, [[XBH, ROOF+0.04, ZOUT],[XBH+0.55, ROOF+0.04, ZOUT],[XBH+0.55, ROOF+0.04, 0.2],[x0-0.25, ROOF+0.04, 0.2],[x0-0.25, ROOF+0.04, 0.75],[x0-0.25, T2y, 0.75],[x0, T2y, 0.75]], 0.03, wireMat);
+}
+
+/* ---------- 落差標示 h ---------- */
+const hMark = new THREE.Group(); sceneH.add(hMark);
+const hLineTop = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(HY.XD0,0,2.9), V3(-0.4,0,2.9)]), new THREE.LineDashedMaterial({color:0x9fd8ff, dashSize:.2, gapSize:.12}));
+hLineTop.computeLineDistances(); hMark.add(hLineTop);
+{
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(-0.9,HY.YT,2.9), V3(5,HY.YT,2.9)]), new THREE.LineDashedMaterial({color:0x9fd8ff, dashSize:.2, gapSize:.12}));
+  l.computeLineDistances(); sceneH.add(l);
+}
+const hArrow = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,8), new THREE.MeshBasicMaterial({color:0x9fd8ff})); sceneH.add(hArrow);
+const hHeadU = new THREE.Mesh(new THREE.ConeGeometry(.1,.25,12), new THREE.MeshBasicMaterial({color:0x9fd8ff})); sceneH.add(hHeadU);
+const hHeadD = hHeadU.clone(); hHeadD.rotation.z = Math.PI; sceneH.add(hHeadD);
+const hLab = makeLabel('h','#9fd8ff',0.6); sceneH.add(hLab);
+function updateHMark(){
+  const ys = surfY(H.h), x = -0.65, z = 2.9;
+  hLineTop.position.y = ys;
+  hArrow.scale.y = ys-HY.YT-0.5; hArrow.position.set(x, (ys+HY.YT)/2, z);
+  hHeadU.position.set(x, ys-0.13, z); hHeadD.position.set(x, HY.YT+0.13, z);
+  hLab.position.set(x-0.35, (ys+HY.YT)/2, z);
+}
+
+/* ---------- 水的流動 ---------- */
+const WPATH = [...PEN, ...SPIRAL, ...DRAFT];
+const wcum = [0]; for(let i=1;i<WPATH.length;i++) wcum.push(wcum[i-1]+WPATH[i].distanceTo(WPATH[i-1]));
+const WLEN = wcum[wcum.length-1];
+const NWH = 220;
+const waterParts = new THREE.InstancedMesh(new THREE.SphereGeometry(.055,8,6), new THREE.MeshBasicMaterial({color:0x7cc7ff}), NWH);
+sceneH.add(waterParts);
+const wS = Array.from({length:NWH}, (_,i)=>i/NWH);
+const wOff = Array.from({length:NWH}, ()=>[ (Math.random()-.5)*0.28, (Math.random()-.5)*0.28 ]);
+
+/* ---------- 名稱標示 ---------- */
+const namesH = new THREE.Group(); sceneH.add(namesH);
+{
+  const add = (t,x,y,z) => { const s = makeName(t); s.position.set(x,y,z); namesH.add(s); };
+  add('水庫', -8.2, 0.6, 0.5);
+  add('水壩', -3.6, 3.1, 0.5);
+  add('閘門', HY.XD0-0.7, HY.YI+1.2, HY.ZP+0.5);
+  add('壓力鋼管', -1.8, -3.0, 1.6);
+  add('水輪機', HY.XTU-1.3, HY.YRU-0.2, 1.6);
+  add('發電機', HY.XTU-1.7, HY.YGEN, 0.6);
+  add('發電廠房', HY.XTU+0.1, -6.55, 1.8);
+  add('尾水', 7.5, -4.6, 1.5);
+  add('檢流計', XGH, ROOF+1.4, ZOUT);
+  add('燈泡', XBH+0.75, ROOF+0.65, ZOUT);
+}
+
+/* ---------- 每幀更新 ---------- */
+function updateHydro(dt){
+  const wT = omegaH()*OMEGA_H;
+  H.w += (wT - H.w) * Math.min(1, dt*1.5);
+  if(H.w < 1e-4 && wT === 0) H.w = 0;
+  if(S.playing){ H.th += H.w*2*Math.PI*dt; S.t += dt; }
+  runner.rotation.y = H.th; shaftMarkG.rotation.y = H.th;
+  genH.coilA.rotation.z = genH.rotorB.rotation.z = H.th;   // 局部 z = 世界 +y，與轉輪同角度
+  genH.genA.visible = S.gen==='A'; genH.genB.visible = S.gen==='B';
+  gatePlate.position.y = HY.YI + H.gate*0.78;
+  updateReservoir(); updateHMark();
+  const wRel = H.w/OMEGA_H;
+  const e = wRel*Math.sin(H.th);
+  if(S.playing){ scopeBuf.push([S.t, e]); while(scopeBuf.length && S.t - scopeBuf[0][0] > 4) scopeBuf.shift(); }
+  needleH.rotation.z = -Math.max(-1, Math.min(1, e)) * 55*DEG;
+  const P = wRel*wRel;      // 接定值負載：P ∝ ω²
+  bulbH.set(Math.min(1, P));
+  // 水流：速度 ∝ 流量 Q
+  const flow = H.gate;
+  waterParts.visible = $('showWater').checked;
+  const tmp = new THREE.Vector3();
+  for(let i=0;i<NWH;i++){
+    if(S.playing) wS[i] = (wS[i] + flow*3.2/WLEN*dt) % 1;
+    const d = wS[i]*WLEN; let j=1; while(j<wcum.length-1 && wcum[j]<d) j++;
+    const t = (d-wcum[j-1])/(wcum[j]-wcum[j-1]||1);
+    tmp.lerpVectors(WPATH[j-1], WPATH[j], t);
+    dummy.position.set(tmp.x, tmp.y + wOff[i][0], tmp.z + wOff[i][1]);
+    dummy.scale.setScalar(1); dummy.updateMatrix(); waterParts.setMatrixAt(i, dummy.matrix);
+  }
+  waterParts.instanceMatrix.needsUpdate = true;
+  waterParts.material.color.setHex(flow > 0 ? 0x7cc7ff : 0x4a6a8a);
+  namesH.visible = $('showName').checked;
+  const run = H.w > 0.03;
+  ['ck0','ca0'].forEach(id=>$(id).classList.toggle('on', true));
+  ['ck1','ca1'].forEach(id=>$(id).classList.toggle('on', flow > 0));
+  ['ck2','ca2','ck3','ca3','ck4'].forEach(id=>$(id).classList.toggle('on', run));
+  return {e, P:Math.min(1,P)};
+}
+
+/* ---------- 說明、狀態、圖表 ---------- */
+function updateCaptionH(){
+  $('caption').innerHTML = H.gate <= 0
+    ? '<b>閘門關閉</b>：水留在水庫中，具有<b>重力位能</b>，但沒有流動，水輪機不轉，不發電。'
+    : '水庫的水經閘門流入<b>壓力鋼管</b>，下降時<b>重力位能轉為動能</b>；高速水流沿<b>蝸殼</b>旋轉衝擊<b>水輪機</b>的葉片使其轉動。水輪機與發電機<b>同軸直接相連</b>，帶動發電機產生感應電流。輸出功率 <b>P = ηρgQh</b>：落差 h 越大、流量 Q 越大，功率越大。';
+}
+function updateStatusH(r){
+  const v = Math.sqrt(2*9.8*H.h);
+  $('status').innerHTML =
+    `水位落差 h：<span class="v">${H.h.toFixed(0)} m</span>　閘門開度（流量 Q）：<span class="v">${(H.gate*100).toFixed(0)}%</span><br>`+
+    `水的功率 ∝ Qh：<span class="v" style="color:#5fd17a">${(powerH()*100).toFixed(0)}%</span>（以最大流量、最大落差為 100%）<br>`+
+    `水輪機（＝發電機）轉速：<span class="v">${(H.w/OMEGA_H*100).toFixed(0)}%</span><br>`+
+    `理想流速 √(2gh)：<span class="v">${v.toFixed(1)} m/s</span>（忽略摩擦，水從水面落下 h 後的速率）`;
+}
+const hctx = $('hcurve').getContext('2d');
+function drawHCurve(){
+  const c=hctx, W=660, H2=330, L=60, Rm=16, T=20, B=50, pw=W-L-Rm, ph=H2-T-B;
+  c.clearRect(0,0,W,H2);
+  const X = h => L + pw*h/100, Y = p => T + ph*(1-p/1.1);
+  c.strokeStyle='#262d38'; c.lineWidth=1;
+  for(let h=0; h<=100; h+=20){ c.beginPath(); c.moveTo(X(h),T); c.lineTo(X(h),T+ph); c.stroke(); }
+  c.fillStyle='rgba(120,130,150,.10)'; c.fillRect(X(0),T,X(40)-X(0),ph);
+  c.strokeStyle='#5b6573'; c.beginPath(); c.moveTo(L,T); c.lineTo(L,T+ph); c.lineTo(L+pw,T+ph); c.stroke();
+  c.fillStyle='#c9d1d9'; c.font='15px sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  for(let h=0; h<=100; h+=20) c.fillText(h, X(h), T+ph+16);
+  c.fillText('落差 h（m）', L+pw/2, H2-10);
+  c.textAlign='right'; c.fillText('100%', L-6, Y(1)); c.fillText('0', L-6, Y(0));
+  for(const q of [0.25,0.5,0.75,1]){
+    c.strokeStyle='rgba(95,209,122,.28)'; c.lineWidth=1.5; c.beginPath(); c.moveTo(X(0),Y(0)); c.lineTo(X(100),Y(q)); c.stroke();
+    c.fillStyle='#6b7280'; c.font='12px sans-serif'; c.textAlign='left'; c.fillText(`Q ${q*100}%`, X(100)-46, Y(q)-9);
+  }
+  c.strokeStyle='#3ccf63'; c.lineWidth=3; c.beginPath(); c.moveTo(X(0),Y(0)); c.lineTo(X(100),Y(H.gate)); c.stroke();
+  c.fillStyle='#f2b600'; c.beginPath(); c.arc(X(H.h), Y(powerH()), 7, 0, 7); c.fill();
+}
+
+/* ---------- 互動 ---------- */
+const gs = $('gate'), hs = $('head');
+const onH = ()=>{ H.gate = +gs.value/100; H.h = +hs.value;
+  $('gateVal').textContent = gs.value+'%'; $('headVal').textContent = hs.value+' m'; if(TAB==='H') updateCaptionH(); };
+gs.oninput = hs.oninput = onH; onH();
+H.w = omegaH()*OMEGA_H;
+const CAMS_H = {
+  all:   {pos:[2.5, 3.5, 23], tgt:[-0.8, -2.0, 0]},
+  house: {pos:[7.8, 1.2, 12.5], tgt:[1.6, -2.6, 0]},
+  top:   {pos:[4.4, -3.9, 5.2], tgt:[1.6, -4.45, 0]},
+};
+function setCamH(k){ camera.position.set(...CAMS_H[k].pos); controls.target.set(...CAMS_H[k].tgt); controls.update(); }
+$('camHAll').onclick = ()=>setCamH('all');
+$('camHHouse').onclick = ()=>setCamH('house');
+$('camHTop').onclick = ()=>setCamH('top');
+
+/* =====================================================================
+   分頁 3：火力發電（蒸氣循環：鍋爐 → 汽輪機 → 冷凝器 → 給水泵 → 鍋爐）
+   蒸氣循環部分寫成共用函式，核能分頁將沿用，只更換熱源。
+   ===================================================================== */
+function newScene(){
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x0b0e14);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.0));
+  const a = new THREE.DirectionalLight(0xffffff,1.4); a.position.set(-5,9,8); sc.add(a);
+  const b = new THREE.DirectionalLight(0xffffff,.5); b.position.set(6,-3,6); sc.add(b);
+  return sc;
+}
+// 局部 z → 世界 +x、局部 −y → 世界 +z（碳刷在前側）的發電機方向
+const QGEN_X = new THREE.Quaternion().setFromRotationMatrix(
+  new THREE.Matrix4().makeBasis(new THREE.Vector3(0,-1,0), new THREE.Vector3(0,0,-1), new THREE.Vector3(1,0,0)));
+
+function buildSteamCycle(sc, opt){
+  /* opt.steamOut：熱源蒸氣出口（世界座標點陣列的起點路徑）
+     opt.feedIn：  給水回到熱源的路徑終點 */
+  const C = { th:0, w:0, sc };
+  const YA = -1.0;                       // 汽輪機與發電機軸高度
+  const XT0 = -3.0, XT1 = 0.6;           // 汽輪機前後端
+  const XGc = 2.7;                        // 發電機中心
+  const YF = -4.2;                        // 地面
+  C.YF = YF;
+  // 地面
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(26, 0.3, 9), mat(0x1a2230,{roughness:.95})); fl.position.set(-1.5, YF-0.15, 0); sc.add(fl);
+  // 汽輪機外殼（入口小、出口大：蒸氣膨脹）
+  const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.15, XT1-XT0, 40, 1, true),
+    new THREE.MeshStandardMaterial({color:0xaab4c4, transparent:true, opacity:.22, side:THREE.DoubleSide, depthWrite:false, metalness:.3}));
+  casing.rotation.z = Math.PI/2; casing.position.set((XT0+XT1)/2, YA, 0); sc.add(casing);   // 頂面半徑 0.6 → x 負側
+  { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(0.6,1.15,XT1-XT0,16,1,true)), new THREE.LineBasicMaterial({color:0x6b7685}));
+    e.rotation.z = Math.PI/2; e.position.copy(casing.position); sc.add(e); }
+  // 轉子：多級葉片
+  C.rotor = new THREE.Group(); C.rotor.position.set(0, YA, 0); sc.add(C.rotor);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(.1,.1, (XGc-1.15)-(XT0-0.4), 16), shaftMat);
+  sh.rotation.z = Math.PI/2; sh.position.x = ((XGc-1.15)+(XT0-0.4))/2; C.rotor.add(sh);
+  const bladeM = mat(0xf2b600,{metalness:.45, roughness:.35});
+  const NST = 6;
+  for(let k=0;k<NST;k++){
+    const x = XT0 + 0.35 + k*(XT1-XT0-0.6)/(NST-1);
+    const rr = 0.42 + 0.5*k/(NST-1);
+    const disc = new THREE.Group(); disc.position.x = x; C.rotor.add(disc);
+    const nb = 14;
+    for(let b=0;b<nb;b++){
+      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.05, rr-0.12, 0.13), bladeM);
+      const a = b/nb*2*Math.PI;
+      bl.position.set(0, (0.12+rr)/2*Math.cos(a), (0.12+rr)/2*Math.sin(a));
+      bl.rotation.x = -a; bl.rotateY(30*DEG);
+      disc.add(bl);
+    }
+  }
+  const mk = new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.24), mat(0xff5c93)); mk.position.set(1.15, 0.1, 0); C.rotor.add(mk);
+  // 發電機
+  C.gen = buildGenerator(sc);
+  C.gen.root.position.set(XGc, YA, 0); C.gen.root.quaternion.copy(QGEN_X);
+  // 冷凝器（汽輪機出口下方）
+  const CX0 = -1.6, CX1 = 1.0, CY0 = YF, CY1 = -2.5;
+  const cond = new THREE.Mesh(new THREE.BoxGeometry(CX1-CX0, CY1-CY0, 2.4),
+    new THREE.MeshStandardMaterial({color:0x8fa3b8, transparent:true, opacity:.2, depthWrite:false, side:THREE.DoubleSide}));
+  cond.position.set((CX0+CX1)/2, (CY0+CY1)/2, 0); sc.add(cond);
+  { const e = new THREE.LineSegments(new THREE.EdgesGeometry(cond.geometry), new THREE.LineBasicMaterial({color:0x6b7685})); e.position.copy(cond.position); sc.add(e); }
+  // 冷凝器內的冷卻水管（沿 z）
+  const coolM = mat(0x3a86d0,{metalness:.3});
+  for(let i=0;i<4;i++) for(let j=0;j<2;j++){
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.6,10), coolM);
+    t.rotation.x = Math.PI/2; t.position.set(CX0+0.4+i*0.55, CY0+0.5+j*0.45, -0.4); sc.add(t);
+  }
+  // 汽輪機出口 → 冷凝器 的排氣管
+  sc.add(tubeAlong([V3(XT1-0.3,YA-0.9,0), V3(XT1-0.3,CY1,0)], 0.42, pipeMat));
+  // 給水泵
+  const pump = new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.5,24), mat(0x5b8bd0,{metalness:.5}));
+  pump.rotation.x = Math.PI/2; pump.position.set(-3.3, YF+0.35, 0); sc.add(pump);
+  C.pumpImp = new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.06), mat(0xe6edf3)); C.pumpImp.position.set(-3.3, YF+0.35, 0.27); sc.add(C.pumpImp);
+  // 蒸氣與給水路徑
+  C.STEAM = [...opt.steamOut, V3(XT0-0.2, YA, 0), V3(XT1-0.3, YA, 0), V3(XT1-0.3, CY1-0.2, 0), V3(-0.3, CY0+0.7, 0)];
+  C.FEED  = [V3(-0.3, CY0+0.7, 0), V3(CX0+0.1, CY0+0.25, 0), V3(-3.3, YF+0.35, 0), ...opt.feedIn];
+  sc.add(tubeAlong(C.STEAM.slice(0, opt.steamOut.length+1), 0.2, pipeMat));
+  sc.add(tubeAlong([V3(CX0+0.1, CY0+0.25, 0), V3(-3.3, YF+0.35, 0), ...opt.feedIn], 0.14, pipeMat));
+  // 冷卻水進出（往後方：海水或冷卻塔）
+  sc.add(tubeAlong([V3(CX0+0.4, CY0+0.5, -1.2), V3(CX0+0.4, CY0+0.5, -3.6), V3(CX0+0.4, CY0+0.5, -4.2)], 0.12, pipeMat));
+  C.COOLIN  = [V3(CX0+0.9, CY0+0.5, -4.2), V3(CX0+0.9, CY0+0.5, 1.2)];
+  C.COOLOUT = [V3(CX0+1.9, CY0+0.95, 1.2), V3(CX0+1.9, CY0+0.95, -4.2)];
+  // 粒子
+  const mkP = (n, col, r) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r,8,6), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.9}), n); sc.add(m); return m; };
+  C.pSteam = mkP(150, 0xf0f4f8, .075); C.pFeed = mkP(60, 0x7cc7ff, .06);
+  C.pCoolI = mkP(24, 0x4aa3ff, .06);   C.pCoolO = mkP(24, 0xff9a5a, .06);
+  const prep = P => { const c=[0]; for(let i=1;i<P.length;i++) c.push(c[i-1]+P[i].distanceTo(P[i-1])); return c; };
+  C.off = Array.from({length:150}, ()=>[(Math.random()-.5)*0.3, (Math.random()-.5)*0.3]);
+  C.paths = [[C.STEAM, prep(C.STEAM), C.pSteam, Array.from({length:150},(_,i)=>i/150), 4.0],
+             [C.FEED,  prep(C.FEED),  C.pFeed,  Array.from({length:60}, (_,i)=>i/60),  1.6],
+             [C.COOLIN, prep(C.COOLIN), C.pCoolI, Array.from({length:24},(_,i)=>i/24), 2.0],
+             [C.COOLOUT,prep(C.COOLOUT),C.pCoolO, Array.from({length:24},(_,i)=>i/24), 2.0]];
+  // 檢流計、燈泡、輸出導線
+  const XGv = 5.0, XBb = 6.4, ZO = 1.6;
+  C.needle = buildGalvo(sc, XGv, YF, ZO);
+  C.bulb = buildBulb(sc, XBb, YF, ZO);
+  const xo = XGc + 0.9 + 0.55, yb = YF+0.04;
+  const T1x = XGc+0.9+0.35, T2x = XGc+0.9+0.75;
+  polyline(sc, [[T1x, YA, 0.75],[T1x, yb, 0.75],[XGv+0.38, yb, 0.75],[XGv+0.38, yb, ZO],[XGv+0.38, YF+0.89, ZO]], 0.03, wireMat);
+  polyline(sc, [[XGv-0.38, YF+0.89, ZO],[XGv-0.68, YF+0.89, ZO],[XGv-0.68, yb, ZO],[XGv-0.68, yb, ZO+0.7],[XBb, yb, ZO+0.7],[XBb, yb, ZO]], 0.03, wireMat);
+  polyline(sc, [[XBb, yb, ZO],[XBb+0.55, yb, ZO],[XBb+0.55, yb, 0.2],[T2x, yb, 0.2],[T2x, YA-0.6, 0.2],[T2x, YA-0.6, 0.75],[T2x, YA, 0.75]], 0.03, wireMat);
+  C.names = new THREE.Group(); sc.add(C.names);
+  const add = (t,x,y,z) => { const s = makeName(t); s.position.set(x,y,z); C.names.add(s); };
+  add('汽輪機', (XT0+XT1)/2, YA+1.6, 0.6);
+  add('發電機', XGc, YA+1.75, 0.6);
+  add('冷凝器', (CX0+CX1)/2, CY1+0.35, 1.5);
+  add('給水泵', -3.3, YF+1.0, 0.6);
+  add('冷卻水', CX0+1.4, CY0+0.6, -3.6);
+  add('檢流計', XGv, YF+1.45, ZO);
+  add('燈泡', XBb+0.75, YF+0.65, ZO);
+  // 每幀更新：Q 為熱源輸出（0～1）
+  C.update = (dt, Q, showFlow) => {
+    const wT = Math.sqrt(Math.max(0,Q))*0.6;          // 接定值負載：P ∝ ω²
+    C.w += (wT - C.w)*Math.min(1, dt*1.5); if(C.w < 1e-4 && wT===0) C.w = 0;
+    if(S.playing){ C.th += C.w*2*Math.PI*dt; }
+    C.rotor.rotation.x = C.th;
+    C.gen.coilA.rotation.z = C.gen.rotorB.rotation.z = C.th;
+    C.gen.genA.visible = S.gen==='A'; C.gen.genB.visible = S.gen==='B';
+    C.pumpImp.rotation.z = C.th*1.5;
+    const wRel = C.w/0.6, e = wRel*Math.sin(C.th);
+    C.needle.rotation.z = -Math.max(-1, Math.min(1, e))*55*DEG;
+    C.bulb.set(Math.min(1, wRel*wRel));
+    const tmp = new THREE.Vector3();
+    for(const [P, cum, mesh, sArr, sp] of C.paths){
+      mesh.visible = showFlow;
+      const Lt = cum[cum.length-1];
+      for(let i=0;i<sArr.length;i++){
+        if(S.playing) sArr[i] = (sArr[i] + Q*sp/Lt*dt) % 1;
+        const d = sArr[i]*Lt; let j=1; while(j<cum.length-1 && cum[j]<d) j++;
+        tmp.lerpVectors(P[j-1], P[j], (d-cum[j-1])/(cum[j]-cum[j-1]||1));
+        dummy.position.copy(tmp);
+        if(mesh === C.pSteam){ dummy.position.y += C.off[i][0]; dummy.position.z += C.off[i][1]; }
+        dummy.scale.setScalar(1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    // 蒸氣顏色：高溫（白）→ 進冷凝器後漸淡
+    C.pSteam.material.opacity = 0.35 + 0.6*Math.min(1,Q);
+    return { e, wRel };
+  };
+  return C;
+}
+
+/* ---------- 火力：鍋爐、爐火、煙囪 ---------- */
+const sceneT = newScene();
+const BX0 = -8.6, BX1 = -5.4, BY1 = 2.6;
+const TH = { fuel: 0.7, Q: 0.7 };
+const steamOutT = [V3(-7.0, 2.1, 0), V3(-7.0, 3.0, 0), V3(-3.6, 3.0, 0), V3(-3.6, -1.0, 0)];
+const feedInT   = [V3(-5.4, -3.6, 0), V3(-6.0, -3.6, 0.9), V3(-6.0, 1.6, 0.9), V3(-7.0, 1.6, 0)];
+const cycT = buildSteamCycle(sceneT, { steamOut: steamOutT, feedIn: feedInT });
+{
+  const geo = new THREE.BoxGeometry(BX1-BX0, BY1-cycT.YF, 3.2);
+  const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0xb9a48f, transparent:true, opacity:.14, depthWrite:false, side:THREE.DoubleSide}));
+  shell.position.set((BX0+BX1)/2, (BY1+cycT.YF)/2, 0); sceneT.add(shell);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x8b7d6e})); e.position.copy(shell.position); sceneT.add(e);
+  // 水牆管（爐壁上的豎直水管）
+  const tubeM = mat(0x5b8bd0,{metalness:.4});
+  for(let i=0;i<7;i++){ const t = seg([BX0+0.35+i*0.42, -3.6, -1.35],[BX0+0.35+i*0.42, 1.7, -1.35], .06, tubeM); sceneT.add(t); }
+  sceneT.add(seg([BX0+0.35, -3.6, -1.35],[BX1-0.3, -3.6, -1.35], .08, tubeM));
+  // 汽包
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2.8,24), mat(0x8f99a8,{metalness:.5}));
+  drum.rotation.x = Math.PI/2; drum.position.set(-7.0, 1.7, 0); sceneT.add(drum);
+  // 燃燒器入口與燃料（煤）輸送
+  const coal = mat(0x222222);
+  sceneT.add(seg([BX0-1.6, -2.4, 0.5],[BX0, -2.9, 0.5], .16, mat(0x4b5563)));
+  const hopper = new THREE.Mesh(new THREE.CylinderGeometry(.6,.2,1.0,16), mat(0x4b5563)); hopper.position.set(BX0-1.8, -1.8, 0.5); sceneT.add(hopper);
+  for(let i=0;i<6;i++){ const c = new THREE.Mesh(new THREE.DodecahedronGeometry(.13), coal); c.position.set(BX0-1.8+(i%3-1)*0.2, -1.35+Math.floor(i/3)*0.12, 0.5+(i%2)*0.15); sceneT.add(c); }
+  // 煙道與煙囪
+  const brick = mat(0x9a6b5a,{roughness:.8});
+  const stack = new THREE.Mesh(new THREE.CylinderGeometry(.45,.65,7.6,24), brick); stack.position.set(-10.4, cycT.YF+3.8, -2.4); sceneT.add(stack);
+  sceneT.add(tubeAlong([V3(-7.4, BY1, -1.0), V3(-7.4, BY1+0.8, -1.0), V3(-10.4, BY1+0.8, -2.4)], 0.3, new THREE.MeshStandardMaterial({color:0x6b6b6b, transparent:true, opacity:.5})));
+}
+// 爐火
+const flames = [];
+const flameLight = new THREE.PointLight(0xff7a20, 0, 8, 1.5); flameLight.position.set(-7.0, -2.8, 0.3); sceneT.add(flameLight);
+for(let i=0;i<9;i++){
+  const m = new THREE.MeshBasicMaterial({color: i%3===0 ? 0xffd04a : 0xff7a1a, transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending});
+  const f = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.4, 12), m);
+  f.position.set(BX0+0.5+(i%5)*0.55, -3.5, -0.6+Math.floor(i/5)*0.9); sceneT.add(f);
+  flames.push({mesh:f, ph:Math.random()*6.28, x:f.position.x});
+}
+// 煙
+const NSM = 60;
+const smoke = new THREE.InstancedMesh(new THREE.SphereGeometry(.28,10,8), new THREE.MeshBasicMaterial({color:0x8b8f96, transparent:true, opacity:.35, depthWrite:false}), NSM);
+sceneT.add(smoke);
+const smk = Array.from({length:NSM}, ()=>({t:Math.random(), dx:(Math.random()-.5)*0.4, dz:(Math.random()-.5)*0.4}));
+{
+  const add = (t,x,y,z) => { const s = makeName(t); s.position.set(x,y,z); cycT.names.add(s); };
+  add('鍋爐', (BX0+BX1)/2, BY1+0.45, 1.0);
+  add('汽包', -7.0, 1.0, 1.7);
+  add('燃燒室', -7.0, -2.0, 1.9);
+  add('燃料（煤）', BX0-1.9, -0.9, 0.6);
+  add('煙囪', -9.4, 2.6, -2.0);
+  add('高壓蒸氣', -5.0, 3.5, 0.4);
+}
+
+function updateThermal(dt){
+  TH.Q += (TH.fuel - TH.Q)*Math.min(1, dt*0.45);       // 鍋爐升溫／降溫需時間
+  if(TH.Q < 0.002 && TH.fuel===0) TH.Q = 0;
+  const r = cycT.update(dt, TH.Q, $('showSteam').checked);
+  // 爐火與燈光
+  const tt = performance.now()/1000;
+  for(const f of flames){
+    const s = TH.fuel * (0.75 + 0.25*Math.sin(tt*9 + f.ph));
+    f.mesh.scale.set(0.6+0.6*TH.fuel, Math.max(0.001, s*1.4), 0.6+0.6*TH.fuel);
+    f.mesh.position.y = -3.6 + 0.7*s;
+    f.mesh.visible = TH.fuel > 0.01;
+  }
+  flameLight.intensity = 30*TH.fuel;
+  // 煙
+  for(let i=0;i<NSM;i++){
+    const p = smk[i];
+    if(S.playing) p.t = (p.t + dt*0.25) % 1;
+    dummy.position.set(-10.4 + p.dx + p.t*1.5, cycT.YF+7.8 + p.t*2.6, -2.4 + p.dz);
+    dummy.scale.setScalar((0.4 + 1.4*p.t) * (TH.Q > 0.02 ? 1 : 0) * Math.sqrt(TH.Q));
+    dummy.updateMatrix(); smoke.setMatrixAt(i, dummy.matrix);
+  }
+  smoke.instanceMatrix.needsUpdate = true;
+  if(S.playing){ S.t += dt; scopeBuf.push([S.t, r.e]); while(scopeBuf.length && S.t - scopeBuf[0][0] > 4) scopeBuf.shift(); }
+  cycT.names.visible = $('showName').checked;
+  const run = cycT.w > 0.03;
+  ['ck0','ca0','ck1','ca1'].forEach(id=>$(id).classList.toggle('on', TH.fuel > 0));
+  ['ck2','ca2'].forEach(id=>$(id).classList.toggle('on', TH.Q > 0.03));
+  ['ck3','ca3','ck4','ca4','ck5'].forEach(id=>$(id).classList.toggle('on', run));
+  return { P: Math.min(1, r.wRel*r.wRel) };
+}
+function updateCaptionT(){
+  $('caption').innerHTML = TH.fuel <= 0
+    ? '<b>停止供給燃料</b>：鍋爐逐漸降溫，不再產生高壓蒸氣，汽輪機與發電機慢慢停止。'
+    : '燃料在鍋爐中燃燒，<b>化學能轉為熱能</b>，把水管中的水加熱成<b>高溫高壓蒸氣</b>。蒸氣衝入<b>汽輪機</b>，膨脹時推動一級級葉片轉動，汽輪機與發電機<b>同軸</b>。做完功的低壓蒸氣進入<b>冷凝器</b>，熱量被冷卻水帶走而凝結成水，再由<b>給水泵</b>送回鍋爐循環使用。';
+}
+function updateStatusT(r){
+  $('status').innerHTML =
+    `燃料供給量：<span class="v">${(TH.fuel*100).toFixed(0)}%</span><br>`+
+    `鍋爐產生的蒸氣量：<span class="v">${(TH.Q*100).toFixed(0)}%</span>（隨鍋爐溫度慢慢跟上燃料量）<br>`+
+    `汽輪機（＝發電機）轉速：<span class="v">${(cycT.w/0.6*100).toFixed(0)}%</span><br>`+
+    `輸出功率：<span class="v" style="color:#5fd17a">${(r.P*100).toFixed(0)}%</span>（約為燃料化學能的 35%）`;
+}
+const tbctx = $('tbar').getContext('2d');
+function drawEnergyBar(parts, title, ctx){
+  const c = ctx || tbctx, W=660, H2=300; c.clearRect(0,0,W,H2);
+  c.fillStyle='#c9d1d9'; c.font='bold 16px "Noto Sans TC",sans-serif'; c.textAlign='left'; c.textBaseline='middle';
+  c.fillText(title, 16, 22);
+  const x0=16, w=W-32, y=48, h=46;
+  c.fillStyle='#b45309'; c.fillRect(x0, y, w, h);
+  c.fillStyle='#fff'; c.font='bold 16px "Noto Sans TC",sans-serif'; c.textAlign='center'; c.fillText('輸入的能量 100%', x0+w/2, y+h/2);
+  let x = x0; const y2 = 150;
+  for(const [name, pct, col] of parts){
+    const ww = w*pct/100;
+    c.fillStyle = col; c.fillRect(x, y2, ww-2, h);
+    c.globalAlpha = .25; c.beginPath(); c.moveTo(x0 + (x-x0), y+h); c.lineTo(x0+(x-x0)+ww-2, y+h); c.lineTo(x+ww-2, y2); c.lineTo(x, y2); c.closePath(); c.fill(); c.globalAlpha = 1;
+    c.fillStyle='#0b0e14'; c.font='bold 18px "Noto Sans TC",sans-serif'; c.textAlign='center';
+    if(ww > 70) c.fillText(`${pct}%`, x+ww/2, y2+h/2);
+    c.fillStyle='#c9d1d9'; c.font='17px "Noto Sans TC",sans-serif';
+    c.save(); c.translate(x+ww/2, y2+h+18); if(ww < 90){ c.rotate(0.5); c.textAlign='left'; }
+    c.fillText(ww>=70 ? name : `${name} ${pct}%`, 0, 0); c.restore();
+    x += ww;
+  }
+}
+// 互動
+const fs = $('fuel');
+const onFuel = ()=>{ TH.fuel = +fs.value/100; $('fuelVal').textContent = fs.value+'%'; if(TAB==='T') updateCaptionT(); };
+fs.oninput = onFuel; onFuel();
+TH.Q = TH.fuel; cycT.w = Math.sqrt(TH.Q)*0.6;
+const CAMS_T = {
+  all:  {pos:[-1.5, 4.0, 23.5], tgt:[-2.0, -0.2, 0]},
+  turb: {pos:[2.0, 1.8, 10.5], tgt:[0.2, -1.3, 0]},
+  boil: {pos:[-3.0, 1.8, 14.5], tgt:[-7.2, -0.8, 0]},
+};
+function setCamT(k){ camera.position.set(...CAMS_T[k].pos); controls.target.set(...CAMS_T[k].tgt); controls.update(); }
+$('camTAll').onclick = ()=>setCamT('all');
+$('camTTurb').onclick = ()=>setCamT('turb');
+$('camTBoil').onclick = ()=>setCamT('boil');
+
+/* =====================================================================
+   分頁 4：核能發電（沸水式 BWR）
+   反應爐直接把水煮成蒸氣 → 與火力相同的蒸氣循環（共用 buildSteamCycle）
+   ===================================================================== */
+const sceneN = newScene();
+const NU = { ins: 0.3, Q: 0.7, XR: -7.0, RV: 1.2, Y0: -2.6, Y1: 2.2, CY0: -2.0, CY1: 0.2, WL: 0.9 };
+const steamOutN = [V3(NU.XR, 3.4, 0), V3(NU.XR, 3.9, 0), V3(-3.6, 3.9, 0), V3(-3.6, -1.0, 0)];
+const feedInN   = [V3(-5.3, -3.6, 0), V3(-5.3, -0.6, 0), V3(NU.XR+NU.RV-0.05, -0.6, 0)];
+const cycN = buildSteamCycle(sceneN, { steamOut: steamOutN, feedIn: feedInN });
+
+/* ---------- 圍阻體與反應爐壓力槽 ---------- */
+{
+  const cont = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 6.2, 48, 1, true),
+    new THREE.MeshStandardMaterial({color:0xc8ccd2, transparent:true, opacity:.1, depthWrite:false, side:THREE.DoubleSide}));
+  cont.position.set(NU.XR, cycN.YF+3.1, 0); sceneN.add(cont);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 48, 16, 0, Math.PI*2, 0, Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0xc8ccd2, transparent:true, opacity:.1, depthWrite:false, side:THREE.DoubleSide}));
+  dome.position.set(NU.XR, cycN.YF+6.2, 0); sceneN.add(dome);
+  for(const g of [cont, dome]){ const e = new THREE.LineSegments(new THREE.EdgesGeometry(g.geometry, 30), new THREE.LineBasicMaterial({color:0x7b8594})); e.position.copy(g.position); sceneN.add(e); }
+  // 壓力槽
+  const vm = new THREE.MeshStandardMaterial({color:0x9aa4b2, transparent:true, opacity:.22, depthWrite:false, side:THREE.DoubleSide, metalness:.4});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(NU.RV, NU.RV, NU.Y1-NU.Y0, 40, 1, true), vm);
+  body.position.set(NU.XR, (NU.Y0+NU.Y1)/2, 0); sceneN.add(body);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(NU.RV, 40, 12, 0, Math.PI*2, 0, Math.PI/2), vm); top.position.set(NU.XR, NU.Y1, 0); sceneN.add(top);
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(NU.RV, 40, 12, 0, Math.PI*2, Math.PI/2, Math.PI/2), vm); bot.position.set(NU.XR, NU.Y0, 0); sceneN.add(bot);
+  // 爐水（水位以下）
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(NU.RV-0.05, NU.RV-0.05, NU.WL-NU.Y0, 40),
+    new THREE.MeshStandardMaterial({color:0x2f7fd0, transparent:true, opacity:.22, depthWrite:false}));
+  water.position.set(NU.XR, (NU.WL+NU.Y0)/2, 0); sceneN.add(water);
+  // 汽水分離器（水面上方）
+  for(const dz of [-0.45, 0, 0.45]){
+    const sep = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,0.9,16), mat(0x8f99a8,{metalness:.5}));
+    sep.position.set(NU.XR, NU.WL+0.65, dz); sceneN.add(sep);
+  }
+}
+/* ---------- 燃料棒與控制棒 ---------- */
+const fuelMat = new THREE.MeshStandardMaterial({color:0xb0b7c2, emissive:0xff8a3a, emissiveIntensity:0, metalness:.4, roughness:.4});
+const fuelPos = [];
+for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++){
+  const x = NU.XR + i*0.32, z = j*0.32;
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(.065,.065, NU.CY1-NU.CY0, 12), fuelMat);
+  r.position.set(x, (NU.CY0+NU.CY1)/2, z); sceneN.add(r); fuelPos.push([x,z]);
+}
+const rodGroup = new THREE.Group(); sceneN.add(rodGroup);
+{
+  const rm = mat(0x3d4654,{metalness:.3, roughness:.5, emissive:0x10202e});
+  const L = NU.CY1-NU.CY0;
+  for(const [i,j] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]]){
+    const cross = new THREE.Group();
+    cross.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, L, 0.05), rm));
+    cross.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, L, 0.42), rm));
+    cross.position.set(NU.XR + i*0.64, 0, j*0.64); rodGroup.add(cross);
+    const drive = seg([NU.XR + i*0.64, -L/2, j*0.64], [NU.XR + i*0.64, -L/2-2.2, j*0.64], .03, mat(0x6b7280)); rodGroup.add(drive);
+  }
+}
+const coreLight = new THREE.PointLight(0x6fb7ff, 0, 4, 1.5); coreLight.position.set(NU.XR, (NU.CY0+NU.CY1)/2, 0.6); sceneN.add(coreLight);
+/* ---------- 中子、核分裂閃光、氣泡 ---------- */
+const NNE = 40;
+const neut = new THREE.InstancedMesh(new THREE.SphereGeometry(.035,8,6), new THREE.MeshBasicMaterial({color:0xe6f3ff}), NNE); sceneN.add(neut);
+const nP = Array.from({length:NNE}, ()=>({p:V3(NU.XR+(Math.random()-.5)*1.4, NU.CY0+Math.random()*(NU.CY1-NU.CY0), (Math.random()-.5)*1.4),
+  v:V3(Math.random()-.5, Math.random()-.5, Math.random()-.5).normalize().multiplyScalar(1.6)}));
+const NFL = 14;
+const flashTex = (()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,230,1)'); gr.addColorStop(.3,'rgba(255,200,90,.8)'); gr.addColorStop(1,'rgba(255,140,40,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const flashes = Array.from({length:NFL}, ()=>{ const s = new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending}));
+  s.scale.setScalar(0.5); sceneN.add(s); return {s, life:0}; });
+const NBU = 70;
+const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(.05,8,6), new THREE.MeshBasicMaterial({color:0xdff1ff, transparent:true, opacity:.8}), NBU); sceneN.add(bubbles);
+const bP = Array.from({length:NBU}, ()=>({t:Math.random(), x:(Math.random()-.5)*1.6, z:(Math.random()-.5)*1.6}));
+{
+  const add = (t,x,y,z) => { const s = makeName(t); s.position.set(x,y,z); cycN.names.add(s); };
+  add('圍阻體', NU.XR-1.9, cycN.YF+8.9, 1.0);
+  add('反應爐', NU.XR+0.2, NU.Y1+1.0, 1.4);
+  add('燃料棒（鈾）', NU.XR-2.2, NU.CY1-0.4, 1.4);
+  add('控制棒', NU.XR-1.9, NU.CY0-0.7, 1.4);
+  add('汽水分離器', NU.XR+2.4, NU.WL+0.9, 1.0);
+  add('高壓蒸氣', -5.0, 3.7, 0.4);
+}
+
+function updateNuclear(dt){
+  const tgt = 1 - NU.ins;
+  NU.Q += (tgt - NU.Q)*Math.min(1, dt*0.5);
+  if(NU.Q < 0.002 && tgt===0) NU.Q = 0;
+  const r = cycN.update(dt, NU.Q, $('showSteamN').checked);
+  // 控制棒位置：插入深度 0 → 棒頂在爐心底部；1 → 完全覆蓋爐心
+  const L = NU.CY1-NU.CY0;
+  rodGroup.position.y = NU.CY0 - L/2 + L*NU.ins;
+  fuelMat.emissiveIntensity = 0.9*NU.Q;
+  coreLight.intensity = 6*NU.Q;
+  const show = $('showNeut').checked;
+  // 中子：在爐心內飛行（數量 ∝ 功率）
+  const nVis = Math.round(NNE*Math.min(1, NU.Q*1.2));
+  for(let i=0;i<NNE;i++){
+    const q = nP[i];
+    if(S.playing){
+      q.p.addScaledVector(q.v, dt);
+      if(Math.abs(q.p.x-NU.XR) > 0.75) q.v.x *= -1;
+      if(q.p.y < NU.CY0 || q.p.y > NU.CY1) q.v.y *= -1;
+      if(Math.abs(q.p.z) > 0.75) q.v.z *= -1;
+    }
+    dummy.position.copy(q.p); dummy.scale.setScalar(show && i < nVis ? 1 : 0);
+    dummy.updateMatrix(); neut.setMatrixAt(i, dummy.matrix);
+  }
+  neut.instanceMatrix.needsUpdate = true;
+  // 核分裂閃光（頻率 ∝ 功率）
+  for(const f of flashes){
+    if(S.playing){
+      f.life -= dt*2.5;
+      if(f.life <= 0 && Math.random() < NU.Q*dt*3){
+        const [x,z] = fuelPos[Math.floor(Math.random()*fuelPos.length)];
+        f.s.position.set(x, NU.CY0 + 0.2 + Math.random()*(L-0.4), z + 0.07); f.life = 1;
+      }
+    }
+    f.s.material.opacity = show ? Math.max(0, f.life) : 0;
+    f.s.scale.setScalar(0.25 + 0.35*Math.max(0,f.life));
+  }
+  // 沸騰氣泡：從爐心上升到水面
+  for(let i=0;i<NBU;i++){
+    const b = bP[i];
+    if(S.playing) b.t = (b.t + dt*0.6*(0.3+NU.Q)) % 1;
+    dummy.position.set(NU.XR + b.x*0.7, NU.CY0 + b.t*(NU.WL-NU.CY0), b.z*0.7);
+    dummy.scale.setScalar(i < NBU*NU.Q ? 0.6 + b.t : 0);
+    dummy.updateMatrix(); bubbles.setMatrixAt(i, dummy.matrix);
+  }
+  bubbles.instanceMatrix.needsUpdate = true;
+  if(S.playing){ S.t += dt; scopeBuf.push([S.t, r.e]); while(scopeBuf.length && S.t - scopeBuf[0][0] > 4) scopeBuf.shift(); }
+  cycN.names.visible = $('showName').checked;
+  const run = cycN.w > 0.03;
+  ['ck0','ca0','ck1','ca1'].forEach(id=>$(id).classList.toggle('on', NU.Q > 0.03));
+  ['ck2','ca2'].forEach(id=>$(id).classList.toggle('on', NU.Q > 0.03));
+  ['ck3','ca3','ck4','ca4','ck5'].forEach(id=>$(id).classList.toggle('on', run));
+  return { P: Math.min(1, r.wRel*r.wRel) };
+}
+function updateCaptionN(){
+  $('caption').innerHTML = NU.ins >= 1
+    ? '<b>控制棒完全插入</b>：中子被吸收，連鎖反應停止，反應爐停機，汽輪機逐漸停止。注意：停機後燃料仍會因放射性衰變持續放熱（<b>衰變熱</b>），所以仍需持續冷卻。'
+    : '<b>鈾-235</b> 吸收中子後<b>分裂</b>成兩個較小的原子核，放出大量能量與 2～3 個中子，引發<b>連鎖反應</b>；<b>控制棒</b>吸收中子以控制反應速率。核分裂產生的熱直接把爐心的水<b>煮沸</b>（沸水式），蒸氣經汽水分離器從反應爐頂部送往<b>汽輪機</b>。之後的過程與火力發電相同：汽輪機帶動發電機，蒸氣在冷凝器凝結成水，再送回反應爐。';
+}
+function updateStatusN(r){
+  $('status').innerHTML =
+    `控制棒插入深度：<span class="v">${(NU.ins*100).toFixed(0)}%</span><br>`+
+    `反應爐熱功率：<span class="v">${(NU.Q*100).toFixed(0)}%</span>（隨控制棒位置慢慢變化）<br>`+
+    `汽輪機（＝發電機）轉速：<span class="v">${(cycN.w/0.6*100).toFixed(0)}%</span><br>`+
+    `輸出功率：<span class="v" style="color:#5fd17a">${(r.P*100).toFixed(0)}%</span>（約為核分裂釋放熱量的 33%）`;
+}
+const nbctx = $('nbar').getContext('2d');
+const ENERGY_N = [['電能',33,'#3ccf63'],['冷凝器排熱（冷卻水帶走）',67,'#3a86d0']];
+const rs = $('rods');
+const onRods = ()=>{ NU.ins = +rs.value/100; $('rodsVal').textContent = rs.value+'%'; if(TAB==='N') updateCaptionN(); };
+rs.oninput = onRods; onRods();
+NU.Q = 1-NU.ins; cycN.w = Math.sqrt(NU.Q)*0.6;
+const CAMS_N = {
+  all:  {pos:[-1.5, 4.5, 24], tgt:[-2.0, 0.0, 0]},
+  core: {pos:[-2.4, 1.2, 10.5], tgt:[-7.0, -0.8, 0]},
+  turb: {pos:[2.0, 1.8, 10.5], tgt:[0.2, -1.3, 0]},
+};
+function setCamN(k){ camera.position.set(...CAMS_N[k].pos); controls.target.set(...CAMS_N[k].tgt); controls.update(); }
+$('camNAll').onclick = ()=>setCamN('all');
+$('camNCore').onclick = ()=>setCamN('core');
+$('camNTurb').onclick = ()=>setCamN('turb');
+
+/* ---------- 分頁切換 ---------- */
+const CHAIN = {
+  W: ['風的動能','葉片轉動的動能','齒輪箱增速','發電機（電磁感應）','電能'],
+  H: ['水的重力位能','水的動能','水輪機轉動的動能','發電機（電磁感應）','電能'],
+  T: ['燃料的化學能','熱能（燃燒）','高溫高壓蒸氣','汽輪機轉動的動能','發電機（電磁感應）','電能'],
+  N: ['鈾的核能','熱能（核分裂）','高溫高壓蒸氣','汽輪機轉動的動能','發電機（電磁感應）','電能'],
+};
+function setChain(arr){
+  $('chain').innerHTML = arr.map((x,i)=>`<span class="ck" id="ck${i}">${x}</span>` + (i<arr.length-1 ? `<span class="ca" id="ca${i}">➜</span>` : '')).join('');
+}
+const HINT = { W:'機艙為透明，可看到內部的齒輪箱與發電機', H:'發電廠房為透明，可看到水輪機與同軸的發電機', T:'鍋爐、汽輪機、冷凝器外殼為透明，可看到內部的蒸氣循環', N:'圍阻體與反應爐為透明，可看到爐心的燃料棒與控制棒' };
+function setTab(t){
+  TAB = t;
+  document.body.className = 'tab'+t;
+  $('tabWind').classList.toggle('active', t==='W'); $('tabHydro').classList.toggle('active', t==='H'); $('tabThermal').classList.toggle('active', t==='T'); $('tabNuclear').classList.toggle('active', t==='N');
+  setChain(CHAIN[t]);
+  $('hintTxt').textContent = HINT[t];
+  scopeBuf.length = 0;
+  if(t==='W'){ setCam('all'); updateCaption(); }
+  else if(t==='H'){ setCamH('all'); updateCaptionH(); }
+  else if(t==='T'){ setCamT('all'); updateCaptionT(); }
+  else { setCamN('all'); updateCaptionN(); }
+}
+$('tabWind').onclick = ()=>setTab('W');
+$('tabHydro').onclick = ()=>setTab('H');
+$('tabThermal').onclick = ()=>setTab('T');
+$('tabNuclear').onclick = ()=>setTab('N');
+const ENERGY_T = [['電能',35,'#3ccf63'],['冷凝器排熱（冷卻水帶走）',50,'#3a86d0'],['煙道廢氣',12,'#8b8f96'],['其他',3,'#6b7280']];
+
+/* ================= 互動 ================= */
+function setPlaying(v){ S.playing = v; $('btnPlay').textContent = $('floatPlay').textContent = v ? '⏸ 暫停' : '▶ 播放'; }
+$('btnPlay').onclick = $('floatPlay').onclick = ()=> setPlaying(!S.playing);
+const ws = $('wind');
+const showWind = ()=>{ S.v = +ws.value; $('windVal').textContent = S.v.toFixed(1)+' m/s'; updateCaption(); };
+ws.oninput = showWind; showWind();
+$('genA').onclick = ()=>{ S.gen='A'; updateGenNote(); };
+$('genB').onclick = ()=>{ S.gen='B'; updateGenNote(); };
+updateGenNote();
+$('camAll').onclick = ()=>setCam('all');
+$('camNacelle').onclick = ()=>setCam('nacelle');
+$('camFront').onclick = ()=>setCam('front');
+S.wB = bladeSpeed(S.v); S.pitch = pitchTarget(S.v);
+
+/* ================= 迴圈 ================= */
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h; camera.fov = w/h < 0.9 ? 58 : 40; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(TAB==='W'){ const r = update(dt); drawPCurve(); updateStatus(r); }
+  else if(TAB==='H'){ const r = updateHydro(dt); drawHCurve(); updateStatusH(r); }
+  else if(TAB==='T'){ const r = updateThermal(dt); drawEnergyBar(ENERGY_T, '燃料化學能的去向'); updateStatusT(r); }
+  else { const r = updateNuclear(dt); drawEnergyBar(ENERGY_N, '核分裂釋放熱量的去向', nbctx); updateStatusN(r); }
+  drawScope();
+  controls.update(); renderer.render(({W:scene, H:sceneH, T:sceneT, N:sceneN})[TAB], camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
