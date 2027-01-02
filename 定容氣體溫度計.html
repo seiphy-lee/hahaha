@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>定容氣體溫度計</title>
+<style>
+:root{--bg:#06080c;--pn:#10151d;--ln:#273140;--tx:#e9eef5;--mu:#9fb0c4;--hg:#ff4d4d;--S:#4db8ff;--ok:#4ade80;--h:#ff8ad0;--ye:#ffd166}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:17px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px 20px;padding:8px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+h1{font-size:21px;margin:0;white-space:nowrap}
+nav{display:flex;gap:6px}
+button{font:inherit;color:var(--tx);background:#1b2431;border:1px solid #37465a;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:40px}
+button:hover{background:#253246}
+button:focus-visible,input:focus-visible{outline:2px solid var(--S);outline-offset:2px}
+button.on{background:#1b5f94;border-color:#4db8ff}
+button:disabled{opacity:.4;cursor:default}
+main{flex:1;display:flex;min-height:0}
+#view{flex:1;position:relative;min-width:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-size:16px;text-shadow:0 0 4px #000,0 0 4px #000,0 0 8px #000}
+#mag{position:absolute;left:12px;top:12px;width:290px;height:190px;border:1px solid var(--ln);border-radius:10px;background:#0b0f15;pointer-events:none}
+#front{position:absolute;right:10px;bottom:10px;font-size:14px;padding:4px 10px;min-height:34px;opacity:.85}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#3a2c07;border:1px solid var(--ye);color:#ffe6a8;padding:6px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;font-size:15px;max-width:80%}
+#toast.s{opacity:1}
+aside{width:430px;overflow-y:auto;border-left:1px solid var(--ln);background:var(--pn);padding:14px 16px}
+.pg{display:none}.pg.on{display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.steps button{flex:1;padding:6px 4px}
+.msg{margin:8px 0;min-height:54px}
+.sl{display:flex;gap:8px;align-items:center;margin:10px 0}
+.sl label{width:82px;flex:none}
+.sl input{flex:1;min-width:0;height:28px;accent-color:var(--S)}
+.sl output{width:78px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.sl button{padding:0;width:38px;flex:none}
+#lamp{display:flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid var(--ln);border-radius:8px;margin:8px 0}
+#lamp i{width:14px;height:14px;border-radius:50%;background:#56616f;flex:none}
+#lamp.ok{border-color:var(--ok);color:var(--ok)}#lamp.ok i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}
+td,th{padding:3px 6px;border-bottom:1px solid var(--ln);text-align:right;font-weight:400}
+td:first-child,th:first-child{text-align:left}th{color:var(--mu)}
+.fm{text-align:center;padding:10px 4px;margin:10px 0;border:1px solid var(--ln);border-radius:8px;font-size:18px}
+.fr{display:inline-block;vertical-align:middle;text-align:center;line-height:1.35;margin:0 3px}
+.fr b{display:block;font-weight:400;border-bottom:1px solid var(--tx);padding:0 5px}.fr span{display:block;padding:0 5px}
+.res{color:var(--ok);margin-top:6px}.wait{color:var(--mu);margin-top:6px;font-size:16px}
+.bad{border:1px solid #c2763a;background:#24170c;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:16px}
+canvas.ch{width:100%;display:block;margin-top:8px}
+.in{display:flex;gap:8px;align-items:center;margin:8px 0}.in label{flex:1}
+.in input{width:110px;font:inherit;background:#080b10;color:var(--tx);border:1px solid #4a5b72;border-radius:6px;padding:5px 8px;text-align:right}
+#fb{margin:8px 0;min-height:27px}
+.scroll{overflow-x:auto}
+details{margin:14px 0 4px;color:var(--mu);font-size:15px}details ul{padding-left:20px;margin:6px 0}
+footer{color:var(--mu);font-size:14px;text-align:center;padding-top:10px}
+var{font-family:"Times New Roman",serif}
+@media(max-width:820px){
+ body{font-size:16px}header{padding:6px 10px}h1{font-size:18px}
+ nav{width:100%}nav button{flex:1;padding:4px 2px;font-size:15px}
+ main{flex-direction:column}#view{flex:none;height:50vh}
+ aside{width:auto;flex:1;border-left:0;border-top:1px solid var(--ln);padding:10px 12px}
+ #mag{width:158px;height:128px;left:6px;top:6px}.lb{font-size:13px}.lb.opt{display:none}
+}
+</style>
+</head>
+<body>
+<header><h1>定容氣體溫度計</h1>
+<nav><button data-tab="1">操作原理</button><button data-tab="2">測量未知溫度</button><button data-tab="3">外推絕對零度</button></nav></header>
+<main>
+<div id="view"><canvas id="gl"></canvas><canvas id="mag"></canvas><button id="front">正面視角</button><div id="toast" role="status"></div></div>
+<aside>
+ <section class="pg" id="p1">
+  <div class="row steps"><button data-step="1">步驟一</button><button data-step="2">步驟二</button><button data-step="3">步驟三</button></div>
+  <div class="msg" id="m1"></div>
+  <div class="sl"><label for="t1">待測 <var>T</var>₂</label><input id="t1" type="range" min="-20" max="100" step="1" value="100"><output id="o1"></output></div>
+ </section>
+ <section class="pg" id="p2">
+  <div class="sl"><label for="p0">大氣壓 <var>P</var>₀</label><input id="p0" type="range" min="70" max="78" step="0.1" value="76"><output id="op"></output></div>
+  <div class="row steps"><button id="ice">冰水定標</button><button id="unk">放入待測物</button><button id="new">換待測物</button></div>
+  <div class="msg" id="m2"></div>
+ </section>
+ <section class="pg" id="p3">
+  <div class="row steps"><button data-f="0.8">氣體量 0.8<var>n</var>₀</button><button data-f="1">1.0<var>n</var>₀</button><button data-f="1.2">1.2<var>n</var>₀</button></div>
+  <div class="sl"><label for="t3">溫度 <var>t</var></label><input id="t3" type="range" min="-20" max="100" step="1" value="0"><output id="o3"></output></div>
+ </section>
+ <div class="sl"><label for="dd">右管升降</label><button id="dn" aria-label="降低右管 0.1 公分">−</button><input id="dd" type="range" step="0.05"><button id="up" aria-label="提高右管 0.1 公分">+</button></div>
+ <div id="lamp"><i></i><span></span></div>
+ <section class="pg" id="q1">
+  <div class="row"><button id="auto1">自動調回 S</button><button id="wrong" aria-pressed="false">錯誤示範：沒調回就讀數</button></div>
+  <div class="bad" id="bad" hidden></div>
+  <table id="ro"></table>
+  <div class="fm" id="fm"></div>
+  <canvas class="ch" id="c1" style="height:250px"></canvas>
+ </section>
+ <section class="pg" id="q2">
+  <div class="fm"><span class="fr"><b><var>P</var>₀</b><span>273.15 + <var>T</var>₁</span></span> = <span class="fr"><b><var>P</var>₀ + <var>h</var></b><span>273.15 + <var>T</var>₂</span></span><div class="wait"><var>T</var>₁ = 0 °C，壓力單位 cmHg</div></div>
+  <div class="in"><label for="ih">讀得 <var>h</var>（cm，右管較低時填負值）</label><input id="ih" inputmode="text" autocomplete="off"></div>
+  <div class="in"><label for="it">算出 <var>T</var>₂（°C）</label><input id="it" inputmode="text" autocomplete="off"></div>
+  <button id="chk">核對</button><div id="fb" role="status"></div>
+  <div class="scroll"><table id="rec"></table></div>
+ </section>
+ <section class="pg" id="q3">
+  <div class="row"><button id="auto3">自動調回 S</button><button id="add">記錄這一點</button><button id="five">自動測 5 點</button></div>
+  <table id="ro3"></table>
+  <canvas class="ch" id="c3" style="height:330px"></canvas>
+  <div class="row"><button id="ext">延長直線</button><button id="clr">清除數據</button></div>
+  <div id="fit"></div>
+ </section>
+ <details><summary>模型說明</summary><ul>
+  <li>水銀面在 S 時，氣體體積 100 mL；兩管截面積皆 0.5 cm²，水銀總體積不變。</li>
+  <li>高度依比例繪製，燒瓶與管徑為放大示意。水銀以紅色表示，與課本圖一致。</li>
+  <li>假設氣體為理想氣體、溫度均勻，忽略玻璃與水銀的熱膨脹。</li>
+  <li>第三頁的大氣壓固定為 76 cmHg；記錄的壓力取到 0.1 cmHg。</li></ul></details>
+ <footer>臺中二中 阿發老師 設計</footer>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), all=s=>[...document.querySelectorAll(s)], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const num=(v,n=1)=>{const s=v.toFixed(n);return (+s===0?(0).toFixed(n):s).replace('-','−')};
+
+/* ========== 物理模型：壓力 cmHg、體積 mL、長度 cm、溫度 °C ========== */
+const K0=273.15, V0=100, A=0.5, XMIN=-12, XMAX=20, TOL=0.05;
+const S={tab:1,step:1,T:0,Tt:0,d:0,dt:null,P0:76,f:1,x:0,unknown:null,wrong:false};
+const LIM={1:[-12,32],2:[-12,32],3:[-22,52]};
+const KT=()=>S.f*S.P0*V0*(K0+S.T)/K0;                 // PV 值
+const dFor=x=>KT()/(V0+A*x)-S.P0-2*x;                 // 左管水銀面低於 S 距離 x 時，右管的提高量
+function solveX(d){                                   // (P0+d+2x)(V0+Ax)=KT
+  const a=2*A,b=2*V0+A*(S.P0+d),c=V0*(S.P0+d)-KT();
+  return (-b+Math.sqrt(b*b-4*a*c))/(2*a);
+}
+const yL=()=>-S.x, yR=()=>S.x+S.d, H=()=>yR()-yL(), P=()=>S.P0+H(), V=()=>V0+A*S.x;
+const settled=()=>Math.abs(S.T-S.Tt)<0.02;
+const aligned=()=>settled()&&Math.abs(S.x)<=TOL;
+function bounds(){const[l,h]=LIM[S.tab];return[Math.max(l,dFor(XMAX)),Math.min(h,dFor(XMIN))]}
+function setD(d,warn){
+  const[l,h]=bounds(), c=clamp(d,l,h);
+  if(warn&&d>c+0.3&&h<LIM[S.tab][1])toast('再提高，水銀會流進燒瓶');
+  S.d=c;S.x=solveX(c);
+}
+function tick(dt){
+  if(S.T!==S.Tt){S.T+=(S.Tt-S.T)*(1-Math.exp(-dt/0.45));if(Math.abs(S.T-S.Tt)<0.01)S.T=S.Tt}
+  let d=S.d;
+  if(S.dt!==null){
+    const g=S.dt==='S'?dFor(0):S.dt;
+    d+=(g-d)*(1-Math.exp(-dt/0.3));
+    if(Math.abs(g-d)<0.01){d=g;if(S.T===S.Tt)S.dt=null}
+  }
+  const[,h]=bounds();
+  if(d>h+0.01&&S.dt===null)toast('已自動降低右管，避免水銀流進燒瓶');
+  setD(d);
+}
+
+/* ========== 3D 場景 ========== */
+const view=$('view'), R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x06080c);
+const cam=new THREE.PerspectiveCamera(20,1,1,3000);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(-40,60,100);scene.add(sun);
+const XR=20, XF=-24, YF=-22, RF=9, YB=-26;
+const phong=(c,o={})=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:60},o));
+const glass=(c=0xa9d4f5,lo=0.05,hi=0.8)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  uniforms:{c:{value:new THREE.Color(c)},lo:{value:lo},hi:{value:hi}},
+  vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+  fragmentShader:'varying vec3 n,v;uniform vec3 c;uniform float lo,hi;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,mix(lo,hi,pow(f,2.2)));}'});
+const mesh=(g,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const cyl=(r,h,open=false)=>new THREE.CylinderGeometry(r,r,h,40,1,open);
+const v3=(x,y,z=0)=>new THREE.Vector3(x,y,z);
+
+// 左管＋玻璃彎管
+const path=new THREE.CurvePath();
+path.add(new THREE.LineCurve3(v3(0,YB),v3(0,13)));
+path.add(new THREE.QuadraticBezierCurve3(v3(0,13),v3(0,17.5),v3(-4.5,17.5)));
+path.add(new THREE.LineCurve3(v3(-4.5,17.5),v3(XF+4.5,17.5)));
+path.add(new THREE.QuadraticBezierCurve3(v3(XF+4.5,17.5),v3(XF,17.5),v3(XF,13)));
+path.add(new THREE.LineCurve3(v3(XF,13),v3(XF,YF+RF-0.3)));
+const pathLen=path.getLength();
+mesh(new THREE.TubeGeometry(path,260,1.3,28),glass()).renderOrder=5;
+mesh(new THREE.SphereGeometry(RF,48,36),glass(),XF,YF).renderOrder=5;
+// 燒杯與浴液
+mesh(cyl(13,28,true),glass(0xc7d8e8,0.03,0.6),XF,-22).renderOrder=7;
+mesh(new THREE.TorusGeometry(13,0.25,10,60),phong(0xa9bccd),XF,-8).rotation.x=Math.PI/2;
+mesh(cyl(13,0.5),phong(0x51606f),XF,-36.2);
+mesh(new THREE.BoxGeometry(32,2,28),phong(0x2b3440),XF,-37.5);
+const bathM=new THREE.MeshPhongMaterial({color:0x3c8fd0,transparent:true,opacity:0.22,depthWrite:false,shininess:20});
+mesh(cyl(12.7,25),bathM,XF,-23.4).renderOrder=6;
+const ice=new THREE.Group();scene.add(ice);
+for(let i=0;i<13;i++){const a=i*2.4,r=i%3===0?4.6:10.4;
+  const m=mesh(new THREE.BoxGeometry(3,2.4,3),phong(0xdff3ff,{transparent:true,opacity:0.6}),XF+r*Math.cos(a),-11.2-(i%2)*1.2,r*Math.sin(a),ice);m.rotation.set(i,a,i*0.7)}
+const bub=new THREE.Group();scene.add(bub);
+for(let i=0;i<22;i++){const a=i*2.4;const m=mesh(new THREE.SphereGeometry(0.35+0.25*(i%3)/2,10,8),phong(0xffffff,{transparent:true,opacity:0.55}),XF+10.9*Math.cos(a),-34,10.9*Math.sin(a),bub);m.userData.p=i/22}
+// 右管（整組可升降）
+const right=new THREE.Group();right.position.x=XR;scene.add(right);
+mesh(cyl(1.3,48,true),glass(),0,-2,0,right).renderOrder=5;
+const clampM=phong(0xb5784f), gripM=phong(0x2f8fd6,{emissive:0x0b3354});
+mesh(cyl(1.9,3),clampM,0,YB-0.5,0,right);mesh(cyl(1.9,3),clampM,0,YB-0.5);
+mesh(cyl(2.3,3.4),gripM,0,YB+5,0,right);
+mesh(new THREE.BoxGeometry(2,2,5),gripM,0,YB+5,-3,right);
+for(const s of[1,-1]){const c=mesh(new THREE.ConeGeometry(1.5,2.4,24),new THREE.MeshBasicMaterial({color:0x7cc8ff}),4.4,YB+5+s*1.9,0,right);if(s<0)c.rotation.x=Math.PI}
+const pick=mesh(new THREE.CylinderGeometry(5,5,56,12),new THREE.MeshBasicMaterial({visible:false}),0,-4,0,right);
+mesh(cyl(0.6,140),phong(0x66717e),XR,10,-5.5);
+// 水銀柱（水銀面中央略凸，以最高點為液面）
+const hgM=phong(0xe02424,{emissive:0x4a0505,shininess:110});
+function column(p){const c=mesh(cyl(1.0,1),hgM,0,0,0,p),t=mesh(new THREE.SphereGeometry(1.0,28,14,0,Math.PI*2,0,Math.PI/2),hgM,0,0,0,p);t.scale.y=0.3;
+  return y=>{const h=y-0.3-YB;c.scale.y=h;c.position.y=YB+h/2;t.position.y=y-0.3}}
+const setL=column(scene), setRt=column(right);
+// 軟橡皮管：長度固定
+const hoseM=phong(0xa8693f,{shininess:25});let hose=null,hoseKey='';
+function hoseCurve(d,k){return new THREE.CubicBezierCurve3(v3(0,YB-1.5),v3(0,YB-1.5-k),v3(XR,YB-1.5+d-k),v3(XR,YB-1.5+d))}
+function updHose(){
+  const L=S.tab===3?59:45,key=S.d.toFixed(2)+L;if(key===hoseKey)return;hoseKey=key;
+  let a=0,b=80;for(let i=0;i<22;i++){const m=(a+b)/2;hoseCurve(S.d,m).getLength()<L?a=m:b=m}
+  const g=new THREE.TubeGeometry(hoseCurve(S.d,a),60,1.35,18);
+  if(hose){hose.geometry.dispose();hose.geometry=g}else hose=mesh(g,hoseM);
+}
+// 直尺：0 刻度在 S
+{const c=document.createElement('canvas');c.width=192;c.height=4096;const g=c.getContext('2d'),top=62,span=92,px=4096/span;
+ g.fillStyle='#d9c48f';g.fillRect(0,0,192,4096);g.fillStyle='#1a1408';g.textAlign='center';g.textBaseline='middle';
+ for(let y=-29;y<=61;y++){const q=(top-y)*px,w=y%10===0?50:y%5===0?38:22,t=y%5===0?9:5;
+  g.fillRect(0,q-t/2,w,t);g.fillRect(192-w,q-t/2,w,t);
+  if(y%10===0){g.font='bold 82px Arial';g.fillText(String(y).replace('-','−'),96,q,104)}}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();
+ mesh(new THREE.BoxGeometry(5,92,0.5),[0,0,0,0,1,1].map(i=>i?new THREE.MeshBasicMaterial({map:t,color:0xbdbdbd}):phong(0x8a7850)),10,16,-2.2)}
+// 輔助線
+const lineM=(c,dash)=>dash?new THREE.LineDashedMaterial({color:c,dashSize:1.2,gapSize:0.8}):new THREE.LineBasicMaterial({color:c});
+const mkLine=(pts,c,dash)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),lineM(c,dash));if(dash)l.computeLineDistances();scene.add(l);return l};
+mkLine([v3(-3,0,1.5),v3(29,0,1.5)],0x4db8ff,true);
+mesh(new THREE.TorusGeometry(1.42,0.2,10,40),new THREE.MeshBasicMaterial({color:0x4db8ff}),0,0).rotation.x=Math.PI/2;
+const lvL=mkLine([v3(1.5,0,1.5),v3(29,0,1.5)],0xff8a8a,true), lvR=mkLine([v3(XR+1.5,0,1.5),v3(29,0,1.5)],0xff8a8a,true);
+const hM=new THREE.MeshBasicMaterial({color:0xff8ad0}), hBar=mesh(cyl(0.16,1),hM,27,0,1.5), hU=mesh(new THREE.ConeGeometry(0.7,1.8,16),hM,27,0,1.5), hD=mesh(new THREE.ConeGeometry(0.7,1.8,16),hM,27,0,1.5);
+// 氣體分子（示意）
+const NB=110,NT=46,pos=new Float32Array((NB+NT)*3),mol=[];
+const rnd=()=>Math.random()*2-1;
+for(let i=0;i<NB;i++){let p;do p=v3(rnd(),rnd(),rnd());while(p.length()>1);mol.push({p:p.multiplyScalar(RF-0.6),v:v3(rnd(),rnd(),rnd()).normalize()})}
+const tubeMol=[...Array(NT)].map(()=>({u:Math.random(),s:rnd(),a:rnd()*0.8,b:rnd()*0.8}));
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffe08a,size:1.15}));pts.frustumCulled=false;scene.add(pts);
+function updMol(dt){
+  const sp=9*Math.sqrt((K0+S.T)/K0);
+  mol.forEach((m,i)=>{m.p.addScaledVector(m.v,sp*dt);const r=m.p.length();
+    if(r>RF-0.5){const n=m.p.clone().divideScalar(r);if(m.v.dot(n)>0)m.v.addScaledVector(n,-2*m.v.dot(n));m.p.setLength(RF-0.5)}
+    pos[i*3]=m.p.x+XF;pos[i*3+1]=m.p.y+YF;pos[i*3+2]=m.p.z});
+  const u0=(yL()-YB+0.6)/pathLen;
+  tubeMol.forEach((m,i)=>{m.u+=m.s*sp*dt/pathLen;if(m.u>1){m.u=1;m.s*=-1}if(m.u<0){m.u=0;m.s*=-1}
+    const q=path.getPointAt(clamp(u0+m.u*(1-u0),0,1)),j=(NB+i)*3;pos[j]=q.x+m.a;pos[j+1]=q.y+(q.y>14?m.b:0);pos[j+2]=m.b});
+  pg.attributes.position.needsUpdate=true;
+}
+
+/* ========== 視角與標籤 ========== */
+let yaw=0,pitch=0,unit=0.1;
+function fit(){
+  const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+  R.setSize(w,h,false);cam.aspect=w/h;
+  const[y0,y1]=S.tab===3?[-69,76]:[-50,56],tan=Math.tan(cam.fov*Math.PI/360);
+  const D=Math.max((y1-y0)/2/tan,37/tan/cam.aspect)+10,c=v3(-4,(y0+y1)/2);
+  unit=2*tan*D/h;
+  cam.position.set(c.x+D*Math.sin(yaw)*Math.cos(pitch),c.y+D*Math.sin(pitch),D*Math.cos(yaw)*Math.cos(pitch));
+  cam.lookAt(c);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+}
+new ResizeObserver(fit).observe(view);
+const LB={};
+function label(k,html,x,y,z,color,ax=0,opt=false){
+  let e=LB[k];if(!e){e=LB[k]=document.createElement('div');e.className='lb'+(opt?' opt':'');e.style.color=color;view.insertBefore(e,$('mag'))}
+  if(e._h!==html){e.innerHTML=html;e._h=html}
+  const p=v3(x,y,z).project(cam);
+  e.style.transform=`translate(${(p.x+1)/2*view.clientWidth}px,${(1-p.y)/2*view.clientHeight}px) translate(${ax}%,-50%)`;
+}
+/* ========== 放大鏡 ========== */
+function ctx(c){const w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio||1,2);
+  if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+const FT='"Noto Sans TC","Microsoft JhengHei",sans-serif';
+function drawMag(){
+  const[g,w,h]=ctx($('mag')),sm=w<200,hd=sm?20:28,half=w/2;
+  [['左管',yL(),true],['右管',yR(),false]].forEach(([name,y,isL],i)=>{
+    const ox=i*half;g.save();g.beginPath();g.rect(ox,0,half,h);g.clip();
+    g.fillStyle='#e9eef5';g.font=`${sm?12:15}px ${FT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(name+'水銀面',ox+half/2,hd/2);
+    const cy=hd+(h-hd)/2,sc=(h-hd)/2.4,Y=v=>cy-(v-y)*sc,tx=ox+half*0.1,tw=half*0.3,rx=ox+half*0.46;
+    g.beginPath();g.rect(ox,hd,half,h-hd);g.clip();
+    g.fillStyle='#16202b';g.fillRect(tx,hd,tw,h);
+    g.fillStyle='#e02424';g.beginPath();g.moveTo(tx,h);g.lineTo(tx,cy+5);g.quadraticCurveTo(tx+tw/2,cy-5,tx+tw,cy+5);g.lineTo(tx+tw,h);g.fill();
+    g.strokeStyle='#a9d4f5';g.lineWidth=1.5;g.beginPath();g.moveTo(tx,hd);g.lineTo(tx,h);g.moveTo(tx+tw,hd);g.lineTo(tx+tw,h);g.stroke();
+    g.fillStyle='#d9c48f';g.fillRect(rx,hd,half*0.46,h);g.fillStyle='#1a1408';
+    for(let m=Math.ceil((y-1.4)*10);m<=(y+1.4)*10;m++){const b=m%10===0,c=m%5===0;g.fillRect(rx,Y(m/10)-(b?1:0.5),half*(b?0.16:c?0.12:0.07),b?2:1);
+      if(b){g.font=`bold ${sm?12:16}px Arial`;g.textAlign='left';g.fillText(String(m/10).replace('-','−'),rx+half*0.19,Y(m/10))}}
+    g.strokeStyle='#ff8a8a';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();g.moveTo(tx+tw,cy);g.lineTo(rx+half*0.18,cy);g.stroke();g.setLineDash([]);
+    if(isL&&Math.abs(y)<1.3){g.strokeStyle='#4db8ff';g.lineWidth=3;g.beginPath();g.moveTo(tx-4,Y(0));g.lineTo(tx+tw+4,Y(0));g.stroke();
+      g.fillStyle='#4db8ff';g.font=`bold italic ${sm?13:17}px serif`;g.textAlign='center';g.fillText('S',tx+tw/2,Y(0)-(sm?9:12))}
+    g.restore()});
+  g.strokeStyle='#273140';g.beginPath();g.moveTo(half,0);g.lineTo(half,h);g.stroke();
+}
+/* ========== 圖表 ========== */
+function axes(c,x0,x1,dx,y0,y1,dy){
+  const[g,w,h]=ctx(c),l=48,r=14,t=24,b=42,X=v=>l+(v-x0)/(x1-x0)*(w-l-r),Y=v=>h-b-(v-y0)/(y1-y0)*(h-t-b);
+  g.font=`13px ${FT}`;g.fillStyle='#9fb0c4';g.strokeStyle='#1f2937';g.lineWidth=1;
+  g.textAlign='center';g.textBaseline='top';for(let v=Math.ceil(x0/dx)*dx;v<=x1;v+=dx){g.beginPath();g.moveTo(X(v),t);g.lineTo(X(v),h-b);g.stroke();g.fillText(String(v).replace('-','−'),X(v),h-b+4)}
+  g.textAlign='right';g.textBaseline='middle';for(let v=Math.ceil(y0/dy)*dy;v<=y1;v+=dy){g.beginPath();g.moveTo(l,Y(v));g.lineTo(w-r,Y(v));g.stroke();g.fillText(v,l-6,Y(v))}
+  g.textAlign='center';g.textBaseline='bottom';g.fillText('溫度（°C）',(l+w-r)/2,h-2);g.textAlign='left';g.textBaseline='top';g.fillText('壓力（cmHg）',4,2);
+  return{g,X,Y,ln(a,b2,c2,e,col,dash){g.strokeStyle=col;g.lineWidth=2;g.setLineDash(dash||[]);g.beginPath();g.moveTo(X(a),Y(b2));g.lineTo(X(c2),Y(e));g.stroke();g.setLineDash([])},
+    pt(a,b2,col,rr=5){g.fillStyle=col;g.beginPath();g.arc(X(a),Y(b2),rr,0,7);g.fill()}}
+}
+function chart1(){
+  const q=axes($('c1'),-40,120,20,60,115,10),p=t=>S.P0*(K0+t)/K0;
+  q.ln(-40,p(-40),120,p(120),'#4db8ff',[6,5]);q.g.fillStyle='#4db8ff';q.g.textAlign='left';q.g.fillText('V = 100 mL',q.X(-34),q.Y(84));
+  q.pt(0,S.P0,'#9fb0c4');
+  const ok=aligned();q.pt(S.T,P(),ok?'#4ade80':'#ff8a8a',7);q.g.fillStyle=ok?'#4ade80':'#ff8a8a';
+  const rt=S.T>50;q.g.textAlign=rt?'right':'left';q.g.fillText(`V = ${num(V())} mL`,q.X(S.T)+(rt?-12:12),q.Y(P())+(ok?-26:10));
+}
+const COL={0.8:'#4db8ff',1:'#ffd166',1.2:'#ff8ad0'};let data=[],ext=false;
+function fitLine(f){
+  const a=data.filter(d=>d.f===f);if(a.length<2)return null;
+  const n=a.length,mx=a.reduce((s,d)=>s+d.t,0)/n,my=a.reduce((s,d)=>s+d.p,0)/n,sx=a.reduce((s,d)=>s+(d.t-mx)**2,0);
+  const m=a.reduce((s,d)=>s+(d.t-mx)*(d.p-my),0)/sx;
+  return{m,c:my-m*mx,z:mx-my/m,lo:Math.min(...a.map(d=>d.t)),hi:Math.max(...a.map(d=>d.t)),get span(){return this.hi-this.lo}}
+}
+function chart3(){
+  const q=axes($('c3'),-300,120,50,0,140,20);
+  for(const f of[0.8,1,1.2]){const L=fitLine(f);
+    if(L&&L.span>=40){const y=t=>L.c+L.m*t;q.ln(L.lo,y(L.lo),L.hi,y(L.hi),COL[f]);if(ext){q.ln(L.z,0,L.lo,y(L.lo),COL[f],[6,5]);q.pt(L.z,0,'#fff',4)}}}
+  data.forEach(d=>q.pt(d.t,d.p,COL[d.f],4.5));
+  if(S.tab===3){q.g.strokeStyle='#fff';q.g.lineWidth=2;q.g.beginPath();q.g.arc(q.X(S.T),q.Y(P()),8,0,7);q.g.stroke()}
+}
+function fitText(){
+  $('fit').innerHTML=!ext?'':[0.8,1,1.2].map(f=>{const L=fitLine(f),nm=`<span style="color:${COL[f]}">${f.toFixed(1)}<var>n</var>₀</span>`;
+    return L&&L.span>=40?`<div>${nm}：<var>P</var> = 0 時，<var>t</var> ≈ ${num(L.z)} °C</div>`:`<div>${nm}：至少記錄 2 點，溫度相差 40 °C 以上</div>`}).join('')+'<div style="color:var(--mu)">理論值為 −273.15 °C，差異來自讀數只取到 0.1 cm。</div>';
+}
+
+/* ========== 介面 ========== */
+let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('s');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('s'),2200)}
+const on=(id,f)=>$(id).addEventListener('click',f);
+function setTab(n){
+  stopFive();S.tab=n;S.f=1;S.P0=n===2?+$('p0').value:76;S.T=S.Tt=0;S.d=0;S.dt=null;S.step=1;
+  all('nav button').forEach(b=>b.classList.toggle('on',+b.dataset.tab===n));
+  [1,2,3].forEach(i=>{$('p'+i).classList.toggle('on',i===n);$('q'+i).classList.toggle('on',i===n)});
+  const[l,h]=LIM[n];$('dd').min=l;$('dd').max=h;$('t3').value=0;
+  setD(0);fit();fitText();ui();document.querySelector('aside').scrollTop=0;
+}
+function setStep(n){S.step=n;
+  if(n===1){S.Tt=0;S.dt=0}else{S.Tt=S.tab===1?+$('t1').value:S.unknown;if(n===2)S.dt=0}
+  ui()}
+function moveD(d,snap){
+  if(S.tab!==3&&S.step===1){toast(S.tab===1?'先按步驟二，讓燒瓶接觸待測物':'先放入待測物，再調整右管');return}
+  stopFive();if(S.tab===1&&S.step===2)S.step=3;
+  S.dt=null;if(snap&&settled()&&Math.abs(d-dFor(0))<0.25)d=dFor(0);
+  setD(d,true);
+}
+all('nav button').forEach(b=>b.onclick=()=>setTab(+b.dataset.tab));
+all('[data-step]').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
+$('t1').oninput=()=>{if(S.step>1)S.Tt=+$('t1').value;ui()};
+$('dd').oninput=e=>moveD(+e.target.value,true);
+on('up',()=>moveD(S.d+0.1));on('dn',()=>moveD(S.d-0.1));
+on('auto1',()=>{if(S.step===1)return toast('先按步驟二，讓燒瓶接觸待測物');S.step=3;S.dt='S'});
+on('wrong',()=>{S.wrong=!S.wrong;if(S.wrong)setStep(2)});
+// 分頁二
+function pickT(){let t;do t=Math.round((-20+120*Math.random())*10)/10;while(Math.abs(t)<8);S.unknown=t}
+function clearIn(){$('ih').value=$('it').value='';$('fb').textContent=''}
+$('p0').oninput=()=>{S.P0=+$('p0').value;S.T=S.Tt=0;S.dt=null;S.step=1;S.d=0;setD(0);clearIn();ui()};
+on('ice',()=>setStep(1));on('unk',()=>setStep(2));
+on('new',()=>{pickT();clearIn();setStep(1);toast('已換待測物，燒瓶回到冰水')});
+const rec=[];
+function drawRec(){$('rec').innerHTML=rec.length?'<tr><th>次</th><th><var>P</var>₀</th><th><var>h</var></th><th>算出 <var>T</var>₂</th><th>實際 <var>T</var>₂</th></tr>'+rec.map((r,i)=>`<tr><td>${i+1}</td><td>${num(r.P)}</td><td>${num(r.h)}</td><td>${num(r.t)}</td><td>${num(r.T)}</td></tr>`).join(''):''}
+on('chk',()=>{
+  const fb=(s,ok)=>{$('fb').textContent=s;$('fb').style.color=ok?'var(--ok)':'var(--ye)'};
+  const rd=id=>{const s=$(id).value.trim().replace(/[−－–]/g,'-').replace('．','.');return s===''?NaN:Number(s)},h=rd('ih'),t=rd('it');
+  if(S.step===1)return fb('先放入待測物。');
+  if(!settled())return fb('溫度還在變化，稍等一下。');
+  if(!aligned())return fb('左管水銀面還沒回到 S，氣體體積已改變，不能代公式。');
+  if(!isFinite(h)||!isFinite(t))return fb('h 和 T₂ 都要填數字。');
+  const ht=H(),tc=(S.P0+h)/S.P0*K0-K0;
+  if(Math.abs(h-ht)>0.151)return fb(Math.abs(h+ht)<=0.151?'h 的正負號反了。右管較高時 h 為正，較低時為負。':'h 讀得不準，看放大鏡中右管水銀面的刻度。');
+  if(Math.abs(t-tc)>0.5)return fb(Math.abs(t-tc-K0)<1.2?'這是絕對溫度，題目要的是攝氏溫度。':'h 正確，但 T₂ 算錯了，再檢查一次公式。');
+  fb(`正確！實際溫度為 ${num(S.unknown)} °C。`,true);
+  const L=rec[rec.length-1];if(!L||L.id!==S.unknown||L.P!==S.P0){rec.push({P:S.P0,h,t,T:S.unknown,id:S.unknown});drawRec()}
+});
+// 分頁三
+let five=0;function stopFive(){five++;$('five').classList.remove('on')}
+all('[data-f]').forEach(b=>b.onclick=()=>{stopFive();S.f=+b.dataset.f;S.dt=null;setD(S.d);ui()});
+$('t3').oninput=()=>{stopFive();S.Tt=+$('t3').value;ui()};
+on('auto3',()=>{stopFive();S.dt='S'});
+function record(){const o={f:S.f,t:S.Tt,p:Math.round(P()*10)/10};data=data.filter(d=>d.f!==o.f||d.t!==o.t);data.push(o);fitText()}
+on('add',()=>{if(!aligned())return toast('左管水銀面回到 S 才能記錄');record()});
+on('five',async()=>{stopFive();const id=five;$('five').classList.add('on');
+  for(const t of[0,25,50,75,100]){S.Tt=t;$('t3').value=t;S.dt='S';ui();
+    do await new Promise(r=>setTimeout(r,120));while(id===five&&!(S.T===S.Tt&&S.dt===null));
+    if(id!==five)return;record();await new Promise(r=>setTimeout(r,250));if(id!==five)return}
+  $('five').classList.remove('on')});
+on('ext',()=>{ext=!ext;$('ext').classList.toggle('on',ext);fitText()});
+on('clr',()=>{stopFive();data=[];fitText()});
+on('front',()=>{yaw=pitch=0;fit()});
+
+const M1=['','燒瓶放在冰水中，<var>T</var>₁ = 0 °C。兩管水銀面等高，氣體壓力等於大氣壓，在左管標記 <var>S</var>。',
+ '燒瓶接觸待測物，氣體體積和壓力都改變，左管水銀面離開 <var>S</var>。','拖曳右管（或用下方滑桿），讓左管水銀面回到 <var>S</var>，再讀高度差 <var>h</var>。'];
+function ui(){
+  all('[data-step]').forEach(b=>b.classList.toggle('on',+b.dataset.step===S.step));
+  all('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===S.f));
+  $('m1').innerHTML=M1[S.step];
+  $('m2').innerHTML=S.step===1?'燒瓶在冰水中，兩管水銀面等高。按「放入待測物」開始測量。':'調整右管，讓左管水銀面回到 <var>S</var>，再從放大鏡讀出右管刻度。直尺的 0 在 <var>S</var>。';
+  $('ice').classList.toggle('on',S.step===1);$('unk').classList.toggle('on',S.step!==1);
+  $('o1').textContent=num(+$('t1').value,0)+' °C';$('o3').textContent=num(+$('t3').value,0)+' °C';$('op').textContent=num(S.P0)+' cm';
+}
+const set=(e,h)=>{if(e._h!==h){e.innerHTML=h;e._h=h}};
+const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+function live(){
+  all('[data-step]').forEach(b=>b.classList.toggle('on',+b.dataset.step===S.step));set($('m1'),M1[S.step]);
+  if(document.activeElement!==$('dd')||Math.abs($('dd').value-S.d)>0.3)$('dd').value=S.d;
+  const ok=aligned(),l=$('lamp');l.classList.toggle('ok',ok);
+  set(l.lastElementChild,!settled()?'溫度變化中…':ok?'左管水銀面在 <var>S</var>，可以讀數':S.x>0?'左管水銀面低於 <var>S</var>，提高右管':'左管水銀面高於 <var>S</var>，降低右管');
+  if(S.tab===1){
+    set($('ro'),row('高度差（右 − 左）',num(H())+' cm')+row('氣體壓力 <var>P</var>',num(P())+' cmHg')+row('氣體體積 <var>V</var>',num(V())+' mL'));
+    const hh=Math.round(H()*10)/10,t2=(S.P0+hh)/S.P0*K0-K0;
+    set($('fm'),`<span class="fr"><b>76</b><span>273.15 + 0</span></span> = <span class="fr"><b>76 ${ok&&S.step>1?(hh<0?'− ':'+ ')+Math.abs(hh).toFixed(1):'+ <var>h</var>'}</b><span>273.15 + <var>T</var>₂</span></span>`+
+      (S.step===1?'<div class="wait">放入待測物後，由 <var>h</var> 求 <var>T</var>₂</div>':ok?`<div class="res"><var>T</var>₂ = ${num(t2)} °C</div>`:'<div class="wait">左管水銀面回到 <var>S</var> 才能代入</div>'));
+    const b=$('bad');b.hidden=!S.wrong;$('wrong').classList.toggle('on',S.wrong);$('wrong').setAttribute('aria-pressed',S.wrong);
+    if(S.wrong)set(b,Math.abs(S.x)<=TOL?'左管水銀面現在就在 <var>S</var>，體積沒有改變，讀數可以使用。換成其他溫度並回到步驟二再比較。':
+      `現在直接讀高度差 ${num(H())} cm 代入，會算出 <b>${num(P()/S.P0*K0-K0)} °C</b>，但實際是 <b>${num(S.T)} °C</b>。<br>原因：氣體體積已由 100 mL 變成 ${num(V())} mL，不是定容。`);
+    chart1();
+  }else if(S.tab===3){
+    set($('ro3'),row('高度差 <var>h</var>',num(H())+' cm')+row('氣體壓力 <var>P</var> = 76 + <var>h</var>',num(P())+' cmHg')+row('氣體體積 <var>V</var>',num(V())+' mL'));chart3();
+  }
+}
+/* ========== 拖曳 ========== */
+const gl=$('gl'),ray=new THREE.Raycaster();let drag=null;
+function hit(e){const r=gl.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray.intersectObject(pick).length>0}
+gl.addEventListener('pointerdown',e=>{if(drag)return;const t=hit(e);drag={id:e.pointerId,t,x:e.clientX,y:e.clientY,d:S.d,yaw,pitch};gl.setPointerCapture(e.pointerId);gl.style.cursor=t?'ns-resize':'grabbing'});
+gl.addEventListener('pointermove',e=>{
+  if(!drag){gl.style.cursor=hit(e)?'ns-resize':'grab';return}
+  if(e.pointerId!==drag.id)return;
+  if(drag.t){if(Math.abs(e.clientY-drag.y)>1)moveD(drag.d+(drag.y-e.clientY)*unit,true)}
+  else{yaw=clamp(drag.yaw-(e.clientX-drag.x)*0.006,-1.1,1.1);pitch=clamp(drag.pitch+(e.clientY-drag.y)*0.005,-0.15,0.7);fit()}});
+for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{if(drag&&e.pointerId===drag.id){drag=null;gl.style.cursor='grab'}});
+
+/* ========== 主迴圈 ========== */
+const cold=new THREE.Color(0x3c8fd0),hot=new THREE.Color(0xff6f8f);
+let last=performance.now(),time=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;time+=dt;tick(dt);
+  setL(yL());setRt(S.x);right.position.y=S.d;updHose();updMol(dt);
+  const secret=S.tab===2&&S.step!==1, col=secret?0.5:clamp(S.T/100,0,1);
+  bathM.color.copy(cold).lerp(hot,col);
+  ice.visible=!secret&&S.T<=0.5;bub.visible=!secret&&S.T>98.5;
+  if(bub.visible)bub.children.forEach(b=>{b.position.y=-35+((b.userData.p+time*0.5)%1)*23.5});
+  const h=H(),a=Math.abs(h),show=a>0.3;hBar.visible=show;hU.visible=hD.visible=a>4.5;lvL.visible=Math.abs(S.x)>0.2;lvR.visible=show;
+  lvL.position.y=yL();lvR.position.y=yR();
+  if(show){hBar.scale.y=a;hBar.position.y=(yL()+yR())/2;hU.position.y=Math.max(yL(),yR())-0.9;hD.position.y=Math.min(yL(),yR())+0.9;hD.rotation.x=Math.PI}
+  label('S','記號 <var>S</var>',-2.4,0,0,'#4db8ff',-100);
+  label('P0',`↓ <var>P</var>₀<br>${num(S.P0)} cmHg`,XR+2,Math.min(S.d+26,S.tab===3?70:49),0,'#7cc8ff',0);
+  label('T',S.tab===2&&S.step!==1?'氣體 <var>T</var>₂ = ?':`氣體 ${num(S.T,0)} °C`,XF,YF,RF,'#ffffff',-50);
+  const bt=secret?'待測物':S.T>-0.5&&S.T<0.5?'冰水':S.tab===1?'待測物':'恆溫槽';
+  label('B',bt,XF,-41,0,'#c8d4e2',-50);
+  label('G','玻璃管',-12,20.5,0,'#c8d4e2',-50,true);label('M','水銀',-2.4,-18,0,'#ff8a8a',-100,true);
+  label('R','軟橡皮管',-1.5,YB-7,0,'#d79a70',-100,true);const gy=S.d+YB+5,inBar=show&&gy>Math.min(yL(),yR())-3&&gy<Math.max(yL(),yR())+3;
+  label('D',inBar?'':'拖曳',XR+6.8,S.d+YB+5,0,'#7cc8ff',0);
+  label('H',!show?'':S.tab===2?'<var>h</var> = ?':(Math.abs(S.x)<=TOL?'<var>h</var> = ':'')+num(h)+' cm',28.2,(yL()+yR())/2,1.5,'#ff8ad0',0);
+  drawMag();live();R.render(scene,cam);requestAnimationFrame(frame);
+}
+pickT();setTab(1);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
